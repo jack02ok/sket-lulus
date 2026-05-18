@@ -1,0 +1,242 @@
+import { useParams, useNavigate } from 'react-router-dom';
+import { useDocument } from 'react-firebase-hooks/firestore';
+import { doc } from 'firebase/firestore';
+import { db } from '../lib/firebase';
+import { Student, SchoolConfig, EnvelopeConfig } from '../types';
+import { ChevronLeft, Printer, Download, Loader2 } from 'lucide-react';
+import { useRef, useState, forwardRef } from 'react';
+import html2pdf from 'html2pdf.js';
+import { cn } from '../lib/utils';
+
+export const DEFAULT_ENVELOPE_CONFIG: EnvelopeConfig = {
+  layout: {
+    paperSize: '230x110',
+    orientation: 'landscape',
+    margins: { top: 10, right: 10, bottom: 10, left: 10 },
+    fontSize: 12,
+    fontFamily: 'sans-serif',
+    useColor: true,
+    showLogo: true,
+    fullHeaderHeight: 30,
+    logoSize: 96
+  },
+  recipient: {
+    paddingLeft: 120,
+    paddingTop: 50,
+    fontSize: 16
+  }
+};
+
+export function PrintEnvelope() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [studentDoc, studentLoading] = useDocument(doc(db, 'students', id || 'placeholder'));
+  const [schoolDoc, schoolLoading] = useDocument(doc(db, 'settings', 'school'));
+  const [envDoc, envLoading] = useDocument(doc(db, 'settings', 'envelope'));
+  
+  const [isExporting, setIsExporting] = useState(false);
+  const templateRef = useRef<HTMLDivElement>(null);
+
+  const student = studentDoc?.data() as Student;
+  const school = schoolDoc?.data() as SchoolConfig;
+  const envelope = (envDoc?.data() as EnvelopeConfig) || DEFAULT_ENVELOPE_CONFIG;
+
+  if (studentLoading || schoolLoading || envLoading) return <div className="p-8 text-center text-gray-400">Memuat data...</div>;
+  if (!student || !school) return <div className="p-8 text-center">Data tidak ditemukan.</div>;
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const handleDownloadPDF = async () => {
+    if (!templateRef.current || !student || !envelope) return;
+    
+    setIsExporting(true);
+    const element = templateRef.current;
+    
+    const opt = {
+      margin: 0,
+      filename: `Amplop_${student.name.replace(/\s+/g, '_')}.pdf`,
+      image: { type: 'jpeg' as const, quality: 1.0 },
+      html2canvas: { 
+        scale: 4, 
+        useCORS: true, 
+        logging: false,
+        letterRendering: true,
+      },
+      jsPDF: { 
+        unit: 'mm', 
+        format: envelope.layout.paperSize === '230x110' ? ([230, 110] as [number, number]) : (envelope.layout.paperSize as any),
+        orientation: envelope.layout.orientation,
+        compress: true
+      }
+    };
+    
+    try {
+      await html2pdf().from(element).set(opt).save();
+    } catch (error) {
+      console.error('PDF Export Error:', error);
+      alert('Gagal mengekspor PDF.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 pb-20">
+      <div className="sticky top-0 z-10 flex items-center justify-between border-b bg-white bg-opacity-80 px-6 py-4 backdrop-blur-md print:hidden">
+        <div className="flex items-center gap-4">
+          <button 
+            onClick={() => navigate(-1)}
+            className="rounded-full p-2 hover:bg-gray-100 transition-colors"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <div>
+            <h1 className="text-lg font-bold text-gray-900">Cetak Amplop</h1>
+            <p className="text-xs text-gray-500">{student.name} • {student.nisn}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <button 
+            onClick={handleDownloadPDF}
+            disabled={isExporting}
+            className={cn(
+              "flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-semibold text-orange-700 hover:bg-orange-100 shadow-sm transition-colors",
+              isExporting && "opacity-50 cursor-not-allowed"
+            )}
+          >
+            {isExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            {isExporting ? 'Memproses...' : 'Simpan PDF'}
+          </button>
+          <button 
+            onClick={handlePrint}
+            className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-md transition-all hover:bg-blue-700 hover:shadow-lg active:scale-95"
+          >
+            <Printer className="h-4 w-4" />
+            Cetak Sekarang
+          </button>
+        </div>
+      </div>
+
+      <div className="flex justify-center p-4 print:p-0 print:m-0 bg-gray-100/50 rounded-2xl border border-dashed border-gray-200 mt-8 mx-4">
+         <div className="py-8">
+            <EnvelopeTemplate ref={templateRef} student={student} school={school} config={envelope} />
+         </div>
+      </div>
+    </div>
+  );
+}
+
+export const EnvelopeTemplate = forwardRef<HTMLDivElement, { student: Student; school: SchoolConfig; config: EnvelopeConfig }>(({ student, school, config }, ref) => {
+  const layout = config?.layout || DEFAULT_ENVELOPE_CONFIG.layout;
+  const recipient = config?.recipient || DEFAULT_ENVELOPE_CONFIG.recipient;
+  
+  const header = school.headerSettings || {
+    fontSizeKab: 14,
+    fontSizeDinas: 16,
+    fontSizeSchool: 24,
+    fontSizeAddress: 12,
+    fontFamily: 'sans-serif',
+    alignment: 'center',
+    logoSize: 96
+  };
+
+  const paperWidth = layout.paperSize === '230x110' ? '230mm' : (layout.paperSize === 'A4' ? '210mm' : '215mm');
+  const paperHeight = layout.paperSize === '230x110' ? '110mm' : (layout.paperSize === 'A4' ? '297mm' : '330mm');
+
+  return (
+    <div 
+      ref={ref}
+      className={cn(
+        "bg-white shadow-2xl border print:shadow-none print:border-none print:m-0 overflow-hidden break-inside-avoid relative",
+        !layout.useColor && "print:grayscale"
+      )}
+      style={{ 
+        width: layout.orientation === 'landscape' ? paperWidth : paperHeight,
+        height: layout.orientation === 'landscape' ? paperHeight : paperWidth,
+        padding: `${layout.margins.top}mm ${layout.margins.right}mm ${layout.margins.bottom}mm ${layout.margins.left}mm`,
+        fontFamily: layout.fontFamily,
+        boxSizing: 'border-box',
+        color: '#000000',
+        backgroundColor: '#ffffff'
+      }}
+    >
+      <style dangerouslySetInnerHTML={{ __html: `
+        @page {
+          size: ${layout.paperSize === '230x110' ? '230mm 110mm' : layout.paperSize} ${layout.orientation};
+          margin: 0;
+        }
+      `}} />
+
+      {/* School Header */}
+      {school.useEnvelopeHeaderImage && school.envelopeHeaderUrl ? (
+        <div className="mb-6 w-full" style={{ height: `${layout.fullHeaderHeight}mm` }}>
+          <img 
+            referrerPolicy="no-referrer"
+            src={school.envelopeHeaderUrl} 
+            alt="Kop Amplop" 
+            className="w-full h-full object-contain"
+          />
+        </div>
+      ) : school.useFullHeaderImage && school.fullHeaderUrl ? (
+        <div className="mb-6 w-full" style={{ height: `${layout.fullHeaderHeight}mm` }}>
+          <img 
+            referrerPolicy="no-referrer"
+            src={school.fullHeaderUrl} 
+            alt="Kop Surat" 
+            className="w-full h-full object-contain"
+          />
+        </div>
+      ) : (
+        <div className={cn("flex items-center gap-4 border-b-2 border-black pb-4 mb-4", header.alignment === 'center' ? "text-center flex-col" : "text-left")}>
+          <div className="flex items-center gap-4 w-full">
+            {layout.showLogo && school.logoUrl && (
+              <img 
+                referrerPolicy="no-referrer"
+                src={school.logoUrl} 
+                alt="Logo" 
+                style={{ width: `${layout.logoSize}px`, height: 'auto' }}
+                className="print:block"
+              />
+            )}
+            <div className="flex-1">
+              <div style={{ fontSize: `${header.fontSizeKab}px` }} className="font-bold uppercase leading-tight">
+                PEMERINTAH {school.kabupaten}
+              </div>
+              <div style={{ fontSize: `${header.fontSizeDinas}px` }} className="font-bold uppercase leading-tight">
+                DINAS PENDIDIKAN DAN KEBUDAYAAN
+              </div>
+              <div style={{ fontSize: `${header.fontSizeSchool}px` }} className="font-black uppercase leading-tight">
+                {school.schoolName}
+              </div>
+              <div style={{ fontSize: `${header.fontSizeAddress}px` }} className="italic mt-1">
+                {school.address} - Kodepos {school.zipCode}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Recipient Details */}
+      <div 
+        className="flex"
+        style={{ 
+          paddingTop: `${recipient.paddingTop}mm`,
+          paddingLeft: `${recipient.paddingLeft}mm`
+        }}
+      >
+        <div className="w-full">
+           <div className="pl-4 py-2">
+              <p style={{ fontSize: `${layout.fontSize}px` }} className="uppercase font-bold text-gray-700 mb-1">Kepada Yth.</p>
+              <h2 style={{ fontSize: `${recipient.fontSize}px` }} className="font-bold uppercase border-b border-black pb-1 mb-2 inline-block">
+                {student.name}
+              </h2>
+              <p style={{ fontSize: `${layout.fontSize}px` }} className="font-mono">No. Peserta: <span className="font-bold">{student.examNumber || '-'}</span></p>
+              <p style={{ fontSize: `${layout.fontSize}px` }} className="font-mono">NISN: <span className="font-bold">{student.nisn}</span></p>
+           </div>
+        </div>
+      </div>
+    </div>
+  );
+});

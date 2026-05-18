@@ -1,0 +1,1189 @@
+import React, { useState, useEffect } from 'react';
+import { useDocument } from 'react-firebase-hooks/firestore';
+import { doc, setDoc } from 'firebase/firestore';
+import { db, auth } from '../lib/firebase';
+import { SchoolConfig, GraduationConfig, Student, TranscriptConfig, EnvelopeConfig, GoodConductConfig } from '../types';
+import { Save, School, Award, CheckCircle2, Layout as LayoutIcon, Image as ImageIcon, Loader2, Maximize2, Move, Type, Paperclip, X, FileText, Mail, Settings as SettingsIcon, ShieldCheck } from 'lucide-react';
+import { OperationType, handleFirestoreError, cn } from '../lib/utils';
+import { SKLTemplate } from './PrintSKL';
+import { TranscriptTemplate } from './PrintTranscript';
+import { EnvelopeTemplate } from './PrintEnvelope';
+import { SKKBTemplate } from './PrintGoodConduct';
+
+export function Settings() {
+  const [schoolDoc, schoolLoading] = useDocument(doc(db, 'settings', 'school'));
+  const [gradDoc, gradLoading] = useDocument(doc(db, 'settings', 'graduation'));
+  const [transDoc, transLoading] = useDocument(doc(db, 'settings', 'transcript'));
+  const [envDoc, envLoading] = useDocument(doc(db, 'settings', 'envelope'));
+  const [skkbDoc, skkbLoading] = useDocument(doc(db, 'settings', 'good_conduct'));
+
+  const [activeTab, setActiveTab] = useState<'school' | 'skl' | 'transcript' | 'envelope' | 'skkb'>('school');
+
+  const [schoolState, setSchoolState] = useState<SchoolConfig>({
+    kabupaten: 'BOGOR',
+    dinas: 'DINAS PENDIDIKAN',
+    schoolName: 'SDN CIHERANG 04',
+    kecamatan: 'DRAMAGA',
+    zipCode: '',
+    address: 'Jl. Ciherang Gede Desa Ciherang Kec. Dramaga Kab. Bogor',
+    nss: '101020230011',
+    npsn: '20230463',
+    email: 'ciherang04dramaga@gmail.com',
+    logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Lambang_Kabupaten_Bogor.svg/1200px-Lambang_Kabupaten_Bogor.svg.png',
+    headerSettings: {
+      fontSizeKab: 14,
+      fontSizeDinas: 16,
+      fontSizeSchool: 24,
+      fontSizeAddress: 12,
+      fontFamily: 'sans-serif',
+      alignment: 'center',
+      logoSize: 96
+    },
+    fullHeaderUrl: '',
+    envelopeHeaderUrl: '',
+    useFullHeaderImage: false,
+    useEnvelopeHeaderImage: false,
+    principalName: 'Ukar, S.Pd.SD',
+    principalNip: '196701011993011002'
+  });
+
+  const [gradState, setGradState] = useState<GraduationConfig>({
+    skNumber: '400.3.11/ 0.01-20230463',
+    skDate: '2 Juni 2025',
+    sklDate: '2 Juni 2025',
+    academicYear: '2024/2025',
+    weighting: {
+      rapor: 70,
+      us: 30
+    },
+    layout: {
+      fontSize: 14,
+      showGrades: true,
+      useColor: false,
+      paperSize: 'A4',
+      orientation: 'portrait',
+      margins: { top: 1, right: 1, bottom: 1, left: 1 },
+      fontFamily: 'serif',
+      lineHeight: 1.25
+    }
+  });
+
+  const [transState, setTransState] = useState<TranscriptConfig>({
+    skNumber: '400.3.11/ 0.01-20230463',
+    transcriptDate: '30 Juni 2025',
+    location: 'Kab. Bogor',
+    layout: {
+      fontSize: 14,
+      useColor: false,
+      paperSize: 'A4',
+      orientation: 'portrait',
+      margins: { top: 1, right: 1, bottom: 1, left: 1 },
+      fontFamily: 'serif'
+    }
+  });
+
+  const [envState, setEnvState] = useState<EnvelopeConfig>({
+    layout: {
+      paperSize: '230x110', 
+      orientation: 'landscape',
+      margins: { top: 10, right: 10, bottom: 10, left: 10 },
+      fontSize: 12,
+      fontFamily: 'sans-serif',
+      useColor: true,
+      showLogo: true,
+      fullHeaderHeight: 30,
+      logoSize: 96
+    },
+    recipient: {
+      paddingLeft: 120,
+      paddingTop: 50,
+      fontSize: 16
+    }
+  });
+
+  const [skkbState, setSkkbState] = useState<GoodConductConfig>({
+    layout: {
+      fontSize: 12,
+      fontFamily: 'serif',
+      showGrades: false,
+      useColor: true
+    },
+    content: {
+      letterNumber: '.../.../.../2026',
+      openingText: 'Kepala Sekolah Dasar Negeri Pasir Angin 01 Kecamatan Megamendung Kabupaten Bogor, dengan ini menerangkan bahwa:',
+      closingText: 'Demikian surat keterangan ini dibuat dengan sebenarnya agar dapat dipergunakan sebagaimana mestinya.',
+      place: 'Megamendung',
+      date: '2026-06-15'
+    }
+  });
+
+  const dummySubject = (val: number) => ({
+    rapor: { s9: val, s10: val, s11: val, s12: val },
+    us: val
+  });
+
+  const dummyStudent: Student = {
+    name: 'CONTOH NAMA SISWA',
+    nisn: '0123456789',
+    birthPlace: 'BOGOR',
+    birthDate: '1 JANUARI 2013',
+    graduated: 'LULUS',
+    grades: {
+      pabp: dummySubject(90.5),
+      pancasila: dummySubject(85.0),
+      indonesia: dummySubject(88.75),
+      matematika: dummySubject(82.0),
+      ipas: dummySubject(84.5),
+      pjok: dummySubject(86.0),
+      seni: dummySubject(87.25),
+      inggris: dummySubject(85.0),
+      mulok: dummySubject(89.0)
+    }
+  };
+
+  const [showToast, setShowToast] = useState(false);
+
+  useEffect(() => {
+    if (schoolDoc?.exists()) {
+      const data = schoolDoc.data() as SchoolConfig;
+      setSchoolState(prev => ({ 
+        ...prev, 
+        ...data,
+        headerSettings: { ...prev.headerSettings, ...data.headerSettings }
+      }));
+    }
+    if (gradDoc?.exists()) {
+      const data = gradDoc.data() as GraduationConfig;
+      setGradState(prev => ({ 
+        ...prev, 
+        ...data,
+        layout: { ...prev.layout, ...data.layout } 
+      }));
+    }
+    if (transDoc?.exists()) {
+      const data = transDoc.data() as TranscriptConfig;
+      setTransState(prev => ({ 
+        ...prev, 
+        ...data,
+        layout: { ...prev.layout, ...data.layout } 
+      }));
+    }
+    if (envDoc?.exists()) {
+      const data = envDoc.data() as EnvelopeConfig;
+      setEnvState(prev => ({ 
+        ...prev, 
+        ...data,
+        layout: { ...prev.layout, ...data.layout },
+        recipient: { ...prev.recipient, ...data.recipient }
+      }));
+    }
+    if (skkbDoc?.exists()) {
+      const data = skkbDoc.data() as GoodConductConfig;
+      setSkkbState(prev => ({ 
+        ...prev, 
+        ...data,
+        layout: { ...prev.layout, ...data.layout },
+        content: { ...prev.content, ...data.content }
+      }));
+    }
+  }, [schoolDoc, gradDoc, transDoc, envDoc, skkbDoc]);
+
+  const handleFileUpload = (field: 'logoUrl' | 'stampUrl' | 'signatureUrl' | 'fullHeaderUrl' | 'envelopeHeaderUrl') => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Check if it's an image
+    if (!file.type.startsWith('image/')) {
+      alert('Mohon pilih file gambar.');
+      return;
+    }
+
+    if (file.size > 800000) { // Limit to 800KB for Firestore (Base64 adds ~33% overhead, doc limit 1MB)
+      alert('Ukuran file terlalu besar. Maksimal 800KB agar bisa disimpan di database.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      const base64 = evt.target?.result as string;
+      setSchoolState(prev => ({ ...prev, [field]: base64 }));
+    };
+    reader.readAsDataURL(file);
+    // Clear input so same file can be selected again
+    e.target.value = '';
+  };
+
+  const handleRemoveFile = (field: 'logoUrl' | 'stampUrl' | 'signatureUrl' | 'fullHeaderUrl' | 'envelopeHeaderUrl') => {
+    setSchoolState(prev => ({ ...prev, [field]: '' }));
+  };
+
+  const handleSave = async () => {
+    try {
+      await setDoc(doc(db, 'settings', 'school'), schoolState);
+      await setDoc(doc(db, 'settings', 'graduation'), gradState);
+      await setDoc(doc(db, 'settings', 'transcript'), transState);
+      await setDoc(doc(db, 'settings', 'envelope'), envState);
+      await setDoc(doc(db, 'settings', 'good_conduct'), skkbState);
+      setShowToast(true);
+      setTimeout(() => setShowToast(false), 3000);
+    } catch (e) {
+      handleFirestoreError(e, OperationType.WRITE, 'settings', auth);
+    }
+  };
+
+  if (schoolLoading || gradLoading || transLoading || envLoading || skkbLoading) return (
+    <div className="flex h-64 items-center justify-center text-gray-400">
+      <Loader2 className="h-8 w-8 animate-spin" />
+    </div>
+  );
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-8 font-sans">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-black tracking-tight text-gray-900">Pengaturan</h1>
+          <p className="text-gray-500 font-medium">Sesuaikan format dokumen dan identitas sekolah.</p>
+        </div>
+        <button 
+          onClick={handleSave}
+          className="flex items-center gap-2 rounded-xl bg-blue-600 px-8 py-3 font-bold text-white shadow-xl shadow-blue-200 transition-all hover:bg-blue-700 active:scale-95"
+        >
+          <Save className="h-5 w-5" />
+          Simpan Semua
+        </button>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex gap-2 border-b">
+        <TabButton active={activeTab === 'school'} onClick={() => setActiveTab('school')} icon={School} label="Identitas Sekolah" />
+        <TabButton active={activeTab === 'skl'} onClick={() => setActiveTab('skl')} icon={Award} label="Format SKL" />
+        <TabButton active={activeTab === 'transcript'} onClick={() => setActiveTab('transcript')} icon={FileText} label="Format Transkrip" />
+        <TabButton active={activeTab === 'envelope'} onClick={() => setActiveTab('envelope')} icon={Mail} label="Format Amplop" />
+        <TabButton active={activeTab === 'skkb'} onClick={() => setActiveTab('skkb')} icon={ShieldCheck} label="Format SKKB" />
+      </div>
+
+      <div className="space-y-8 animate-in fade-in duration-500">
+        {activeTab === 'school' && (
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+            <div className="space-y-8">
+              <div className="rounded-2xl border bg-white p-8 shadow-sm">
+                <div className="mb-6 flex items-center gap-3 border-b pb-4">
+                  <School className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Identitas Sekolah</h2>
+                </div>
+                <div className="space-y-6">
+                  <Input label="Header Atas (KABUPATEN)" value={schoolState.kabupaten} onChange={v => setSchoolState({...schoolState, kabupaten: v})} />
+                  <Input label="Dinas Pendidikan" value={schoolState.dinas} onChange={v => setSchoolState({...schoolState, dinas: v})} />
+                  <Input label="Nama Sekolah" value={schoolState.schoolName} onChange={v => setSchoolState({...schoolState, schoolName: v})} />
+                  <div className="grid grid-cols-2 gap-4">
+                    <Input label="Kecamatan" value={schoolState.kecamatan} onChange={v => setSchoolState({...schoolState, kecamatan: v})} />
+                    <Input label="Kodepos" value={schoolState.zipCode} onChange={v => setSchoolState({...schoolState, zipCode: v})} />
+                  </div>
+                  <Input label="Alamat Lengkap" value={schoolState.address} onChange={v => setSchoolState({...schoolState, address: v})} />
+                  <div className="grid grid-cols-2 gap-4">
+                    <Input label="NPSN" value={schoolState.npsn} onChange={v => setSchoolState({...schoolState, npsn: v})} />
+                    <Input label="NSS" value={schoolState.nss} onChange={v => setSchoolState({...schoolState, nss: v})} />
+                  </div>
+                  <Input label="E-mail Sekolah" value={schoolState.email} onChange={v => setSchoolState({...schoolState, email: v})} />
+                  <div className="grid grid-cols-2 gap-4 pt-4 border-t">
+                    <Input label="Nama Kepala Sekolah" value={schoolState.principalName} onChange={v => setSchoolState({...schoolState, principalName: v})} />
+                    <Input label="NIP Kepala Sekolah" value={schoolState.principalNip} onChange={v => setSchoolState({...schoolState, principalNip: v})} />
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border bg-white p-8 shadow-sm">
+                <div className="mb-6 flex items-center gap-3 border-b pb-4">
+                  <ImageIcon className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Kop & Media</h2>
+                </div>
+                <div className="space-y-6">
+                  <div className="flex items-center justify-between pb-4 border-b">
+                    <div>
+                      <h3 className="text-sm font-bold text-gray-900">Gunakan Gambar Kop Lengkap</h3>
+                      <p className="text-[10px] text-gray-500">Jika aktif, sistem menggunakan satu gambar penuh sebagai kop surat.</p>
+                    </div>
+                    <button 
+                      onClick={() => setSchoolState({...schoolState, useFullHeaderImage: !schoolState.useFullHeaderImage})}
+                      className={cn(
+                        "relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none",
+                        schoolState.useFullHeaderImage ? "bg-blue-600" : "bg-gray-200"
+                      )}
+                    >
+                      <span className={cn(
+                        "inline-block h-4 w-4 transform rounded-full bg-white transition-transform",
+                        schoolState.useFullHeaderImage ? "translate-x-6" : "translate-x-1"
+                      )} />
+                    </button>
+                  </div>
+
+                  {schoolState.useFullHeaderImage ? (
+                    <FileUpload 
+                      label="Gambar Kop Surat Lengkap" 
+                      currentUrl={schoolState.fullHeaderUrl} 
+                      onFileChange={handleFileUpload('fullHeaderUrl')}
+                      onRemove={() => handleRemoveFile('fullHeaderUrl')}
+                    />
+                  ) : (
+                    <>
+                      <FileUpload 
+                        label="Logo Sekolah" 
+                        currentUrl={schoolState.logoUrl} 
+                        onFileChange={handleFileUpload('logoUrl')}
+                        onRemove={() => handleRemoveFile('logoUrl')}
+                      />
+                      <div className="space-y-1">
+                        <div className="flex justify-between items-center">
+                          <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Ukuran Logo (px)</label>
+                          <span className="text-xs font-black text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">{schoolState.headerSettings?.logoSize}px</span>
+                        </div>
+                        <input 
+                          type="range" min="60" max="150" 
+                          value={schoolState.headerSettings?.logoSize || 96}
+                          onChange={e => setSchoolState({
+                            ...schoolState,
+                            headerSettings: { ...schoolState.headerSettings!, logoSize: parseInt(e.target.value) }
+                          })}
+                          className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                        />
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-8">
+              <div className="rounded-2xl border bg-white p-8 shadow-sm">
+                <div className="mb-6 flex items-center gap-3 border-b pb-4">
+                  <Type className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Custom Kop Surat</h2>
+                </div>
+                {!schoolState.useFullHeaderImage ? (
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1">
+                        <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Jenis Font Kop</label>
+                        <select 
+                          className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                          value={schoolState.headerSettings?.fontFamily || 'sans-serif'}
+                          onChange={e => setSchoolState({
+                            ...schoolState,
+                            headerSettings: { ...schoolState.headerSettings!, fontFamily: e.target.value }
+                          })}
+                        >
+                          <option value="serif">Times New Roman (Serif)</option>
+                          <option value="sans-serif">Arial / Helvetica (Sans-Serif)</option>
+                          <option value="mono">Courier / Consolas (Monospace)</option>
+                        </select>
+                      </div>
+                      <div className="space-y-1">
+                        <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Posisi Isi Kop</label>
+                        <select 
+                          className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                          value={schoolState.headerSettings?.alignment || 'center'}
+                          onChange={e => setSchoolState({
+                            ...schoolState,
+                            headerSettings: { ...schoolState.headerSettings!, alignment: e.target.value as any }
+                          })}
+                        >
+                          <option value="left">Rata Kiri</option>
+                          <option value="center">Rata Tengah</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-6">
+                      <FontSlider label="Font KABUPATEN" value={schoolState.headerSettings?.fontSizeKab || 14} min={10} max={24} onChange={v => setSchoolState({...schoolState, headerSettings: {...schoolState.headerSettings!, fontSizeKab: v}})} />
+                      <FontSlider label="Font DINAS" value={schoolState.headerSettings?.fontSizeDinas || 16} min={10} max={28} onChange={v => setSchoolState({...schoolState, headerSettings: {...schoolState.headerSettings!, fontSizeDinas: v}})} />
+                      <FontSlider label="Font SEKOLAH" value={schoolState.headerSettings?.fontSizeSchool || 24} min={12} max={36} onChange={v => setSchoolState({...schoolState, headerSettings: {...schoolState.headerSettings!, fontSizeSchool: v}})} />
+                      <FontSlider label="Font ALAMAT" value={schoolState.headerSettings?.fontSizeAddress || 12} min={8} max={16} onChange={v => setSchoolState({...schoolState, headerSettings: {...schoolState.headerSettings!, fontSizeAddress: v}})} />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-8 text-center border-2 border-dashed border-gray-200 rounded-xl bg-gray-50">
+                    <LayoutIcon className="h-10 w-10 text-gray-300 mx-auto mb-2" />
+                    <p className="text-xs font-bold text-gray-400">Pengaturan Custom Kop dinonaktifkan karena menggunakan Gambar Kop Lengkap.</p>
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-2xl border bg-white p-8 shadow-sm">
+                <div className="mb-6 flex items-center gap-3 border-b pb-4">
+                  <ImageIcon className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Tanda Tangan & Stempel</h2>
+                </div>
+                <div className="space-y-6">
+                  <FileUpload 
+                    label="Tanda Tangan Kepala Sekolah" 
+                    currentUrl={schoolState.signatureUrl} 
+                    onFileChange={handleFileUpload('signatureUrl')}
+                    onRemove={() => handleRemoveFile('signatureUrl')}
+                  />
+                  <FileUpload 
+                    label="Stempel Sekolah (Cap)" 
+                    currentUrl={schoolState.stampUrl} 
+                    onFileChange={handleFileUpload('stampUrl')}
+                    onRemove={() => handleRemoveFile('stampUrl')}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'skl' && (
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+            <div className="space-y-8">
+              <div className="rounded-2xl border bg-white p-8 shadow-sm">
+                <div className="mb-6 flex items-center gap-3 border-b pb-4">
+                  <Award className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Keterangan Lulus (SKL)</h2>
+                </div>
+                <div className="space-y-6">
+                  <Input label="Nomor SK" value={gradState.skNumber} onChange={v => setGradState({...gradState, skNumber: v})} />
+                  <Input label="Tanggal SK" value={gradState.skDate} onChange={v => setGradState({...gradState, skDate: v})} />
+                  <Input label="Tanggal Terbit SKL" value={gradState.sklDate} onChange={v => setGradState({...gradState, sklDate: v})} />
+                  <Input label="Tahun Pelajaran" value={gradState.academicYear} onChange={v => setGradState({...gradState, academicYear: v})} />
+                </div>
+              </div>
+
+              <div className="rounded-2xl border bg-white p-8 shadow-sm">
+                <div className="mb-6 flex items-center gap-3 border-b pb-4">
+                  <SettingsIcon className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Pembobotan Nilai</h2>
+                </div>
+                <div className="space-y-6">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Bobot Rapor (%)</label>
+                      <input 
+                        type="number" 
+                        value={gradState.weighting?.rapor || 70} 
+                        onChange={e => {
+                          const rapor = parseInt(e.target.value) || 0;
+                          setGradState({...gradState, weighting: { rapor, us: 100 - rapor }});
+                        }}
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Bobot US (%)</label>
+                      <input 
+                        type="number" 
+                        value={gradState.weighting?.us || 30} 
+                        onChange={e => {
+                          const us = parseInt(e.target.value) || 0;
+                          setGradState({...gradState, weighting: { us, rapor: 100 - us }});
+                        }}
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border bg-white p-8 shadow-sm">
+                <div className="mb-6 flex items-center gap-3 border-b pb-4">
+                  <LayoutIcon className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Tata Letak (Layout)</h2>
+                </div>
+                <div className="space-y-6">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Ukuran Kertas</label>
+                      <select 
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                        value={gradState.layout?.paperSize || 'A4'}
+                        onChange={e => setGradState({
+                          ...gradState,
+                          layout: { ...gradState.layout!, paperSize: e.target.value as any }
+                        })}
+                      >
+                        <option value="A4">A4 (210 x 297 mm)</option>
+                        <option value="F4">F4 / Folio (215 x 330 mm)</option>
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Orientasi</label>
+                      <select 
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                        value={gradState.layout?.orientation || 'portrait'}
+                        onChange={e => setGradState({
+                          ...gradState,
+                          layout: { ...gradState.layout!, orientation: e.target.value as any }
+                        })}
+                      >
+                        <option value="portrait">Potret (Tegak)</option>
+                        <option value="landscape">Lanskap (Mendatar)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Margin Halaman (Inchi)</label>
+                    <div className="grid grid-cols-4 gap-2">
+                      {(['top', 'right', 'bottom', 'left'] as const).map(dir => (
+                        <div key={dir}>
+                          <input 
+                            type="number" step="0.1"
+                            className="w-full rounded-lg border bg-gray-50 px-2 py-2 text-center text-xs font-bold focus:bg-white outline-none"
+                            value={gradState.layout?.margins?.[dir] || 0}
+                            onChange={e => setGradState({
+                              ...gradState,
+                              layout: { ...gradState.layout!, margins: { ...gradState.layout!.margins!, [dir]: parseFloat(e.target.value) || 0 } }
+                            })}
+                          />
+                          <p className="mt-1 text-center text-[10px] uppercase text-gray-400 font-bold">{dir === 'top' ? 'Atas' : dir === 'right' ? 'Kanan' : dir === 'bottom' ? 'Bawah' : 'Kiri'}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-4 pt-2">
+                    <ToggleSwitch label="Tampilkan Nilai" active={!!gradState.layout?.showGrades} onClick={() => setGradState({...gradState, layout: {...gradState.layout!, showGrades: !gradState.layout?.showGrades}})} />
+                    <ToggleSwitch label="Warna Logo" active={!!gradState.layout?.useColor} onClick={() => setGradState({...gradState, layout: {...gradState.layout!, useColor: !gradState.layout?.useColor}})} />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Font Konten</label>
+                    <select 
+                      className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                      value={gradState.layout?.fontFamily || 'serif'}
+                      onChange={e => setGradState({
+                        ...gradState,
+                        layout: { ...gradState.layout!, fontFamily: e.target.value }
+                      })}
+                    >
+                      <option value="serif">Times New Roman (Serif)</option>
+                      <option value="sans-serif">Arial / Helvetica (Sans-Serif)</option>
+                      <option value="mono">Courier / Consolas (Monospace)</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-4">
+                    <FontSlider label="Ukuran Huruf" value={gradState.layout?.fontSize || 14} min={10} max={24} onChange={v => setGradState({...gradState, layout: {...gradState.layout!, fontSize: v}})} />
+                    <div className="space-y-1">
+                      <div className="flex justify-between items-center">
+                        <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Jarak Baris</label>
+                        <span className="text-xs font-black text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">{gradState.layout?.lineHeight}</span>
+                      </div>
+                      <input 
+                        type="range" min="1" max="2.5" step="0.05"
+                        value={gradState.layout?.lineHeight || 1.25}
+                        onChange={e => setGradState({
+                          ...gradState,
+                          layout: { ...gradState.layout!, lineHeight: parseFloat(e.target.value) || 1.25 }
+                        })}
+                        className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border bg-white p-8 shadow-sm">
+              <div className="mb-6 flex items-center justify-between border-b pb-4">
+                <div className="flex items-center gap-3">
+                  <Maximize2 className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Pratinjau SKL</h2>
+                </div>
+              </div>
+              <div className="flex justify-center bg-gray-100/30 p-6 rounded-xl overflow-hidden min-h-[400px]">
+                <div className="scale-[0.4] origin-top shadow-2xl">
+                  <SKLTemplate student={dummyStudent} school={schoolState} grad={gradState} />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'transcript' && (
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+            <div className="space-y-8">
+              <div className="rounded-2xl border bg-white p-8 shadow-sm">
+                <div className="mb-6 flex items-center gap-3 border-b pb-4">
+                  <FileText className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Detail Transkrip</h2>
+                </div>
+                <div className="space-y-6">
+                  <Input label="Nomor Surat" value={transState.skNumber} onChange={v => setTransState({...transState, skNumber: v})} />
+                  <Input label="Tempat Tanda Tangan" value={transState.location} onChange={v => setTransState({...transState, location: v})} />
+                  <Input label="Tanggal Transkrip" value={transState.transcriptDate} onChange={v => setTransState({...transState, transcriptDate: v})} />
+                </div>
+              </div>
+
+              <div className="rounded-2xl border bg-white p-8 shadow-sm">
+                <div className="mb-6 flex items-center gap-3 border-b pb-4">
+                  <SettingsIcon className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Pembobotan Nilai</h2>
+                </div>
+                <div className="space-y-6">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Bobot Rapor (%)</label>
+                      <input 
+                        type="number" 
+                        value={transState.weighting?.rapor || 70} 
+                        onChange={e => {
+                          const rapor = parseInt(e.target.value) || 0;
+                          setTransState({...transState, weighting: { rapor, us: 100 - rapor }});
+                        }}
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Bobot US (%)</label>
+                      <input 
+                        type="number" 
+                        value={transState.weighting?.us || 30} 
+                        onChange={e => {
+                          const us = parseInt(e.target.value) || 0;
+                          setTransState({...transState, weighting: { us, rapor: 100 - us }});
+                        }}
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border bg-white p-8 shadow-sm">
+                <div className="mb-6 flex items-center gap-3 border-b pb-4">
+                  <LayoutIcon className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Layout Transkrip</h2>
+                </div>
+                <div className="space-y-6">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Ukuran Kertas</label>
+                      <select 
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                        value={transState.layout?.paperSize || 'A4'}
+                        onChange={e => setTransState({
+                          ...transState,
+                          layout: { ...transState.layout!, paperSize: e.target.value as any }
+                        })}
+                      >
+                        <option value="A4">A4 (210 x 297 mm)</option>
+                        <option value="F4">F4 / Folio (215 x 330 mm)</option>
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Orientasi</label>
+                      <select 
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                        value={transState.layout?.orientation || 'portrait'}
+                        onChange={e => setTransState({
+                          ...transState,
+                          layout: { ...transState.layout!, orientation: e.target.value as any }
+                        })}
+                      >
+                        <option value="portrait">Potret (Tegak)</option>
+                        <option value="landscape">Lanskap (Mendatar)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Margin Halaman (Inchi)</label>
+                    <div className="grid grid-cols-4 gap-2">
+                      {(['top', 'right', 'bottom', 'left'] as const).map(dir => (
+                        <div key={dir}>
+                          <input 
+                            type="number" step="0.1"
+                            className="w-full rounded-lg border bg-gray-50 px-2 py-2 text-center text-xs font-bold focus:bg-white outline-none"
+                            value={transState.layout?.margins?.[dir] || 0}
+                            onChange={e => setTransState({
+                              ...transState,
+                              layout: { ...transState.layout!, margins: { ...transState.layout!.margins!, [dir]: parseFloat(e.target.value) || 0 } }
+                            })}
+                          />
+                          <p className="mt-1 text-center text-[10px] uppercase text-gray-400 font-bold">{dir === 'top' ? 'Atas' : dir === 'right' ? 'Kanan' : dir === 'bottom' ? 'Bawah' : 'Kiri'}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1 pt-2">
+                    <ToggleSwitch label="Gunakan Warna" active={!!transState.layout?.useColor} onClick={() => setTransState({...transState, layout: {...transState.layout!, useColor: !transState.layout?.useColor}})} />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Font Konten</label>
+                    <select 
+                      className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                      value={transState.layout?.fontFamily || 'serif'}
+                      onChange={e => setTransState({
+                        ...transState,
+                        layout: { ...transState.layout!, fontFamily: e.target.value }
+                      })}
+                    >
+                      <option value="serif">Times New Roman (Serif)</option>
+                      <option value="sans-serif">Arial / Helvetica (Sans-Serif)</option>
+                      <option value="mono">Courier / Consolas (Monospace)</option>
+                    </select>
+                  </div>
+
+                  <FontSlider label="Ukuran Huruf" value={transState.layout?.fontSize || 14} min={10} max={24} onChange={v => setTransState({...transState, layout: {...transState.layout!, fontSize: v}})} />
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border bg-white p-8 shadow-sm">
+              <div className="mb-6 flex items-center justify-between border-b pb-4">
+                <div className="flex items-center gap-3">
+                  <Maximize2 className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Pratinjau Transkrip</h2>
+                </div>
+              </div>
+              <div className="flex justify-center bg-gray-100/30 p-6 rounded-xl overflow-hidden min-h-[400px]">
+                <div className="scale-[0.4] origin-top shadow-2xl">
+                  <TranscriptTemplate student={dummyStudent} school={schoolState} grad={transState as any} />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'envelope' && (
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+            <div className="space-y-8">
+              <div className="rounded-2xl border bg-white p-8 shadow-sm">
+                <div className="mb-6 flex items-center gap-3 border-b pb-4">
+                  <Mail className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Format Amplop</h2>
+                </div>
+                <div className="space-y-6">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Ukuran Kertas</label>
+                      <select 
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                        value={envState.layout.paperSize}
+                        onChange={e => setEnvState({
+                          ...envState,
+                          layout: { ...envState.layout, paperSize: e.target.value }
+                        })}
+                      >
+                        <option value="230x110">Amplop DL (230 x 110 mm)</option>
+                        <option value="A4">A4 (210 x 297 mm)</option>
+                        <option value="F4">F4 / Folio (215 x 330 mm)</option>
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Orientasi</label>
+                      <select 
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                        value={envState.layout.orientation}
+                        onChange={e => setEnvState({
+                          ...envState,
+                          layout: { ...envState.layout, orientation: e.target.value as any }
+                        })}
+                      >
+                        <option value="portrait">Potret (Tegak)</option>
+                        <option value="landscape">Lanskap (Mendatar)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <ToggleSwitch label="Tampilkan Logo" active={envState.layout.showLogo} onClick={() => setEnvState({...envState, layout: {...envState.layout, showLogo: !envState.layout.showLogo}})} />
+                    <ToggleSwitch label="Gunakan Warna" active={envState.layout.useColor} onClick={() => setEnvState({...envState, layout: {...envState.layout, useColor: !envState.layout.useColor}})} />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Font Konten</label>
+                    <select 
+                      className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                      value={envState.layout.fontFamily}
+                      onChange={e => setEnvState({
+                        ...envState,
+                        layout: { ...envState.layout, fontFamily: e.target.value }
+                      })}
+                    >
+                      <option value="serif">Times New Roman (Serif)</option>
+                      <option value="sans-serif">Arial / Helvetica (Sans-Serif)</option>
+                      <option value="mono">Courier / Consolas (Monospace)</option>
+                    </select>
+                  </div>
+
+                  <FontSlider label="Ukuran Font Keterangan" value={envState.layout.fontSize} min={8} max={20} onChange={v => setEnvState({...envState, layout: {...envState.layout, fontSize: v}})} />
+
+                  <div className="pt-4 border-t space-y-4">
+                    <h3 className="text-sm font-bold text-gray-900 border-b pb-2">Kop Amplop Khusus</h3>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="text-xs font-bold text-gray-900 uppercase">Gunakan Kop Amplop Khusus</h3>
+                        <p className="text-[10px] text-gray-500">Gunakan gambar kop yang berbeda khusus untuk amplop.</p>
+                      </div>
+                      <button 
+                        onClick={() => setSchoolState({...schoolState, useEnvelopeHeaderImage: !schoolState.useEnvelopeHeaderImage})}
+                        className={cn(
+                          "relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none",
+                          schoolState.useEnvelopeHeaderImage ? "bg-blue-600" : "bg-gray-200"
+                        )}
+                      >
+                        <span className={cn(
+                          "inline-block h-4 w-4 transform rounded-full bg-white transition-transform",
+                          schoolState.useEnvelopeHeaderImage ? "translate-x-6" : "translate-x-1"
+                        )} />
+                      </button>
+                    </div>
+
+                    {schoolState.useEnvelopeHeaderImage && (
+                      <div className="animate-in slide-in-from-top-2 duration-300">
+                        <FileUpload 
+                          label="Upload Kop Amplop" 
+                          currentUrl={schoolState.envelopeHeaderUrl || ''} 
+                          onFileChange={handleFileUpload('envelopeHeaderUrl')}
+                          onRemove={() => handleRemoveFile('envelopeHeaderUrl')}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="pt-4 border-t space-y-4">
+                    <h3 className="text-sm font-bold text-gray-900 border-b pb-2">Ukuran Kop Surat</h3>
+                    {schoolState.useEnvelopeHeaderImage || schoolState.useFullHeaderImage ? (
+                      <div className="space-y-1">
+                        <div className="flex justify-between items-center">
+                          <label className="text-xs font-bold uppercase tracking-widest text-gray-400">Tinggi Kop Full (mm)</label>
+                          <span className="text-xs font-black text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">{envState.layout.fullHeaderHeight}mm</span>
+                        </div>
+                        <input 
+                          type="range" min="10" max="100" 
+                          value={envState.layout.fullHeaderHeight}
+                          onChange={e => setEnvState({
+                            ...envState,
+                            layout: { ...envState.layout, fullHeaderHeight: parseInt(e.target.value) }
+                          })}
+                          className="w-full h-1 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                        />
+                      </div>
+                    ) : (
+                      <div className="space-y-1">
+                        <div className="flex justify-between items-center">
+                          <label className="text-xs font-bold uppercase tracking-widest text-gray-400">Ukuran Logo (px)</label>
+                          <span className="text-xs font-black text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">{envState.layout.logoSize}px</span>
+                        </div>
+                        <input 
+                          type="range" min="40" max="200" 
+                          value={envState.layout.logoSize}
+                          onChange={e => setEnvState({
+                            ...envState,
+                            layout: { ...envState.layout, logoSize: parseInt(e.target.value) }
+                          })}
+                          className="w-full h-1 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                        />
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border bg-white p-8 shadow-sm">
+                <div className="mb-6 flex items-center gap-3 border-b pb-4">
+                  <Move className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Posisi Penerima</h2>
+                </div>
+                <div className="space-y-6">
+                  <div className="space-y-4">
+                    <div className="space-y-1">
+                      <div className="flex justify-between items-center">
+                        <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Jarak dari Kiri (mm)</label>
+                        <span className="text-xs font-black text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">{envState.recipient.paddingLeft}mm</span>
+                      </div>
+                      <input 
+                        type="range" min="0" max="150" 
+                        value={envState.recipient.paddingLeft}
+                        onChange={e => setEnvState({
+                          ...envState,
+                          recipient: { ...envState.recipient, paddingLeft: parseInt(e.target.value) }
+                        })}
+                        className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex justify-between items-center">
+                        <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Jarak dari Atas (mm)</label>
+                        <span className="text-xs font-black text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">{envState.recipient.paddingTop}mm</span>
+                      </div>
+                      <input 
+                        type="range" min="0" max="80" 
+                        value={envState.recipient.paddingTop}
+                        onChange={e => setEnvState({
+                          ...envState,
+                          recipient: { ...envState.recipient, paddingTop: parseInt(e.target.value) }
+                        })}
+                        className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                      />
+                    </div>
+                    <FontSlider label="Ukuran Nama Penerima" value={envState.recipient.fontSize} min={12} max={32} onChange={v => setEnvState({...envState, recipient: {...envState.recipient, fontSize: v}})} />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Preview Section - to be implemented with common component or partial */}
+            <div className="rounded-2xl border bg-white p-8 shadow-sm">
+               <div className="mb-6 flex items-center gap-3 border-b pb-4">
+                  <Maximize2 className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Pratinjau Amplop</h2>
+                </div>
+                <p className="text-xs text-gray-400 mb-4 italic">Catatan: Tampilan pratinjau dikecilkan sesuai skala.</p>
+                <div className="flex justify-center bg-gray-100/30 p-6 rounded-xl overflow-hidden min-h-[300px]">
+                   <div className="scale-[0.4] origin-top shadow-2xl">
+                      <EnvelopeTemplate student={dummyStudent} school={schoolState} config={envState} />
+                   </div>
+                </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'skkb' && (
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+            <div className="space-y-8">
+              <div className="rounded-2xl border bg-white p-8 shadow-sm">
+                <div className="mb-6 flex items-center gap-3 border-b pb-4">
+                  <ShieldCheck className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Format SKKB</h2>
+                </div>
+                <div className="space-y-6">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold uppercase tracking-widest text-gray-400">Nomor Surat</label>
+                    <input 
+                      type="text" 
+                      value={skkbState.content.letterNumber} 
+                      onChange={e => setSkkbState({...skkbState, content: {...skkbState.content, letterNumber: e.target.value}})}
+                      className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold uppercase tracking-widest text-gray-400">Kalimat Pembuka</label>
+                    <textarea 
+                      rows={3}
+                      value={skkbState.content.openingText} 
+                      onChange={e => setSkkbState({...skkbState, content: {...skkbState.content, openingText: e.target.value}})}
+                      className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold uppercase tracking-widest text-gray-400">Kalimat Penutup</label>
+                    <textarea 
+                      rows={3}
+                      value={skkbState.content.closingText} 
+                      onChange={e => setSkkbState({...skkbState, content: {...skkbState.content, closingText: e.target.value}})}
+                      className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-400">Tempat Penerbitan</label>
+                      <input 
+                        type="text" 
+                        value={skkbState.content.place} 
+                        onChange={e => setSkkbState({...skkbState, content: {...skkbState.content, place: e.target.value}})}
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-400">Tanggal Penerbitan</label>
+                      <input 
+                        type="date" 
+                        value={skkbState.content.date} 
+                        onChange={e => setSkkbState({...skkbState, content: {...skkbState.content, date: e.target.value}})}
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border bg-white p-8 shadow-sm">
+                <div className="mb-6 flex items-center gap-3 border-b pb-4">
+                  <LayoutIcon className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Tata Letak (Layout)</h2>
+                </div>
+                <div className="space-y-6">
+                  <div className="space-y-4">
+                    <ToggleSwitch label="Gunakan Warna" active={skkbState.layout.useColor} onClick={() => setSkkbState({...skkbState, layout: {...skkbState.layout, useColor: !skkbState.layout.useColor}})} />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Font Konten</label>
+                    <select 
+                      className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                      value={skkbState.layout.fontFamily}
+                      onChange={e => setSkkbState({
+                        ...skkbState,
+                        layout: { ...skkbState.layout, fontFamily: e.target.value }
+                      })}
+                    >
+                      <option value="serif">Times New Roman (Serif)</option>
+                      <option value="sans-serif">Arial / Helvetica (Sans-Serif)</option>
+                      <option value="mono">Courier / Consolas (Monospace)</option>
+                    </select>
+                  </div>
+                  <FontSlider label="Ukuran Font" value={skkbState.layout.fontSize} min={10} max={18} onChange={v => setSkkbState({...skkbState, layout: {...skkbState.layout, fontSize: v}})} />
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border bg-white p-8 shadow-sm">
+               <div className="mb-6 flex items-center gap-3 border-b pb-4">
+                  <Maximize2 className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Pratinjau SKKB</h2>
+                </div>
+                <p className="text-xs text-gray-400 mb-4 italic">Catatan: Tampilan pratinjau dikompresi.</p>
+                <div className="flex justify-center bg-gray-100/30 p-6 rounded-xl overflow-hidden min-h-[300px]">
+                   <div className="bg-white shadow-2xl origin-top scale-[0.4]" style={{ width: '210mm', height: '297mm' }}>
+                      <SKKBTemplate student={dummyStudent} school={schoolState} config={skkbState} />
+                   </div>
+                </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {showToast && (
+        <div className="fixed bottom-8 right-8 z-50 flex items-center gap-3 rounded-2xl bg-gray-900 px-6 py-4 text-white shadow-2xl animate-in fade-in slide-in-from-right-8 duration-300">
+          <div className="rounded-full bg-green-500 p-1">
+            <CheckCircle2 className="h-4 w-4" />
+          </div>
+          <span className="font-bold">Konfigurasi Berhasil Disimpan</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TabButton({ active, onClick, icon: Icon, label }: { active: boolean, onClick: () => void, icon: any, label: string }) {
+  return (
+    <button 
+      onClick={onClick}
+      className={cn(
+        "flex items-center gap-2 px-6 py-4 text-sm font-bold transition-all border-b-2 outline-none",
+        active 
+          ? "border-blue-600 text-blue-600 bg-blue-50/30" 
+          : "border-transparent text-gray-400 hover:text-gray-600 hover:bg-gray-50"
+      )}
+    >
+      <Icon className={cn("h-4 w-4", active ? "text-blue-600" : "text-gray-300")} />
+      {label}
+    </button>
+  );
+}
+
+function ToggleSwitch({ label, active, onClick }: { label: string, active: boolean, onClick: () => void }) {
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-sm font-bold text-gray-700">{label}</span>
+      <button 
+        onClick={onClick}
+        className={cn(
+          "h-6 w-11 rounded-full transition-colors relative shadow-inner",
+          active ? "bg-blue-600" : "bg-gray-200"
+        )}
+      >
+        <div className={cn(
+          "absolute top-1 h-4 w-4 rounded-full bg-white transition-all shadow-md",
+          active ? "left-6" : "left-1"
+        )} />
+      </button>
+    </div>
+  );
+}
+
+function FontSlider({ label, value, min, max, onChange }: { label: string, value: number, min: number, max: number, onChange: (v: number) => void }) {
+  return (
+    <div className="space-y-1">
+      <div className="flex justify-between items-center">
+        <label className="text-[10px] font-bold uppercase tracking-widest text-gray-400">{label}</label>
+        <span className="text-[10px] font-black text-blue-600">{value}px</span>
+      </div>
+      <input 
+        type="range" min={min} max={max} 
+        value={value}
+        onChange={e => onChange(parseInt(e.target.value))}
+        className="w-full h-1 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+      />
+    </div>
+  );
+}
+
+function ToggleButton({ active, onClick }: { active: boolean, onClick: () => void }) {
+  return (
+    <button 
+      onClick={onClick}
+      className={cn(
+        "h-6 w-11 rounded-full transition-colors relative shadow-inner",
+        active ? "bg-blue-600" : "bg-gray-200"
+      )}
+    >
+      <div className={cn(
+        "absolute top-1 h-4 w-4 rounded-full bg-white transition-all shadow-md",
+        active ? "left-6" : "left-1"
+      )} />
+    </button>
+  );
+}
+
+function FileUpload({ label, currentUrl, onFileChange, onRemove }: { label: string, currentUrl?: string, onFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void, onRemove: () => void }) {
+  return (
+    <div className="space-y-2">
+      <label className="text-xs font-bold uppercase tracking-wider text-gray-500">{label}</label>
+      <div className={cn(
+        "group relative flex items-center gap-4 rounded-xl border border-dashed p-4 transition-all",
+        currentUrl ? "border-blue-200 bg-blue-50/30" : "border-gray-200 bg-gray-50 hover:bg-gray-100"
+      )}>
+        {currentUrl ? (
+          <div className="relative">
+            <img src={currentUrl} alt={label} className="h-16 w-16 rounded-lg object-contain bg-white p-1 shadow-sm border border-blue-100" />
+            <button 
+              onClick={onRemove}
+              className="absolute -top-2 -right-2 rounded-full bg-red-500 p-1 text-white shadow-lg hover:bg-red-600 transition-colors z-30"
+              title="Hapus Gambar"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </div>
+        ) : (
+          <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-white shadow-sm border border-gray-100">
+            <ImageIcon className="h-8 w-8 text-gray-200" />
+          </div>
+        )}
+        <div className="flex-1 overflow-hidden">
+          <p className="truncate text-sm font-bold text-gray-700">
+            {currentUrl ? 'File Tersimpan' : 'Pilih File Gambar'}
+          </p>
+          <p className="text-[10px] text-gray-400 font-medium">{currentUrl ? 'Klik untuk ganti file' : 'Klik atau seret gambar ke sini'}</p>
+          <input 
+            type="file" 
+            accept="image/*" 
+            className="absolute inset-0 cursor-pointer opacity-0 z-20" 
+            onChange={onFileChange}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Input({ label, value, onChange }: { label: string, value: string, onChange: (v: string) => void }) {
+  return (
+    <div className="space-y-1">
+      <label className="text-xs font-bold uppercase tracking-wider text-gray-500">{label}</label>
+      <input 
+        type="text" 
+        value={value || ''} 
+        onChange={e => onChange(e.target.value)}
+        className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-medium transition-all focus:border-blue-500 focus:bg-white focus:outline-none"
+      />
+    </div>
+  );
+}

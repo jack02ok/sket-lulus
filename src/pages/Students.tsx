@@ -1,0 +1,553 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useCollection } from 'react-firebase-hooks/firestore';
+import { collection, addDoc, deleteDoc, doc, updateDoc, serverTimestamp, query, orderBy } from 'firebase/firestore';
+import { db, auth } from '../lib/firebase';
+import { Student } from '../types';
+import { Trash2, Edit, Plus, FileUp, Search, Download, X, Printer, Loader2, Table, Check, Mail, FileText, MoreVertical, AlertCircle, FileDown, ShieldCheck } from 'lucide-react';
+import { cn, formatGrade, OperationType, handleFirestoreError, calculateAverage } from '../lib/utils';
+import * as XLSX from 'xlsx';
+
+export function Students() {
+  const navigate = useNavigate();
+  const [studentsValue, loading, error] = useCollection(
+    query(collection(db, 'students'), orderBy('name', 'asc'))
+  );
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingStudent, setEditingStudent] = useState<Student | null>(null);
+
+  const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
+
+  const students = studentsValue?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Student)) || [];
+  const filteredStudents = students.filter(s => 
+    s.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    s.nisn.includes(searchTerm)
+  );
+
+  const handleDelete = async (id: string | undefined) => {
+    if (!id || !window.confirm('Yakin ingin menghapus data siswa ini?')) return;
+    try {
+      await deleteDoc(doc(db, 'students', id));
+      setSelectedIds(prev => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    } catch (e) {
+      handleFirestoreError(e, OperationType.DELETE, `students/${id}`, auth);
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+    if (!window.confirm(`Yakin ingin menghapus ${selectedIds.size} siswa yang terpilih?`)) return;
+    
+    const idsToDelete = Array.from(selectedIds).filter((id): id is string => !!id);
+    try {
+      await Promise.all(idsToDelete.map(id => deleteDoc(doc(db, 'students', id))));
+      setSelectedIds(new Set());
+    } catch (e) {
+      handleFirestoreError(e, OperationType.DELETE, `bulk_delete_students`, auth);
+    }
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.size === filteredStudents.length && filteredStudents.length > 0) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredStudents.map(s => s.id).filter((id): id is string => !!id)));
+    }
+  };
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const downloadTemplate = () => {
+    const subjects = [
+      { key: 'pabp', label: 'PABP' },
+      { key: 'pancasila', label: 'Pancasila' },
+      { key: 'indonesia', label: 'B. Indonesia' },
+      { key: 'matematika', label: 'Matematika' },
+      { key: 'ipas', label: 'IPAS' },
+      { key: 'pjok', label: 'PJOK' },
+      { key: 'seni', label: 'Seni Budaya' },
+      { key: 'inggris', label: 'B. Inggris' },
+      { key: 'mulok', label: 'Mulok' },
+    ];
+
+    const templateData: any = {
+      'Nama Lengkap': 'AHMAD SUKRI',
+      'NISN': '0123456789',
+      'Tempat Lahir': 'BOGOR',
+      'Tanggal Lahir': '12 MEI 2012',
+      'Status Kelulusan (LULUS/TIDAK LULUS)': 'LULUS',
+      'Nomor Peserta Ujian': '1-26-02-01-0001-001',
+      'Nomor Ijazah': 'DN-01/D-SD/K13/240001',
+    };
+
+    subjects.forEach(sub => {
+      templateData[`${sub.label} SMT 9`] = 80;
+      templateData[`${sub.label} SMT 10`] = 80;
+      templateData[`${sub.label} SMT 11`] = 80;
+      templateData[`${sub.label} SMT 12`] = 80;
+      templateData[`${sub.label} US`] = 80;
+    });
+
+    const worksheet = XLSX.utils.json_to_sheet([templateData]);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Template Siswa');
+    XLSX.writeFile(workbook, 'Format_Impor_Siswa.xlsx');
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">Data Siswa</h1>
+          <p className="text-gray-500">Kelola data siswa dan nilai ujian sekolah.</p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          {selectedIds.size > 0 && (
+            <div className="flex gap-2">
+              <button 
+                onClick={() => navigate(`/bulk-print-envelope?ids=${Array.from(selectedIds).join(',')}`)}
+                className="flex items-center gap-2 rounded-lg bg-indigo-50 px-4 py-2 text-sm font-medium text-indigo-600 border border-indigo-200 shadow-sm transition-all hover:bg-indigo-100 animate-in zoom-in duration-200"
+              >
+                <Printer className="h-4 w-4" />
+                Cetak Amplop ({selectedIds.size})
+              </button>
+              <button 
+                onClick={() => navigate(`/bulk-print-skkb?ids=${Array.from(selectedIds).join(',')}`)}
+                className="flex items-center gap-2 rounded-lg bg-amber-50 px-4 py-2 text-sm font-medium text-amber-600 border border-amber-200 shadow-sm transition-all hover:bg-amber-100 animate-in zoom-in duration-200"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                Cetak SKKB ({selectedIds.size})
+              </button>
+              <button 
+                onClick={handleBulkDelete}
+                className="flex items-center gap-2 rounded-lg bg-red-50 px-4 py-2 text-sm font-medium text-red-600 border border-red-200 shadow-sm transition-all hover:bg-red-100 animate-in zoom-in duration-200"
+              >
+                <Trash2 className="h-4 w-4" />
+                Hapus Terpilih ({selectedIds.size})
+              </button>
+            </div>
+          )}
+          <button 
+            onClick={downloadTemplate}
+            className="flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm transition-colors hover:bg-gray-50"
+          >
+            <Download className="h-4 w-4 text-green-600" />
+            Download Format Excel
+          </button>
+          <button 
+            onClick={() => setIsExcelModalOpen(true)}
+            className="flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm transition-colors hover:bg-gray-50"
+          >
+            <FileUp className="h-4 w-4" />
+            Impor Excel/CSV
+          </button>
+          <button 
+            onClick={() => { setEditingStudent(null); setIsModalOpen(true); }}
+            className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-blue-700"
+          >
+            <Plus className="h-4 w-4" />
+            Tambah Siswa
+          </button>
+        </div>
+      </div>
+
+      <div className="rounded-xl border bg-white shadow-sm overflow-hidden">
+        <div className="border-b p-4">
+          <div className="relative max-w-sm">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <input 
+              type="text" 
+              placeholder="Cari nama atau NISN..." 
+              className="w-full rounded-lg border border-gray-200 bg-gray-50 py-2 pl-10 pr-4 text-sm focus:border-blue-500 focus:outline-none"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-gray-50 text-xs font-semibold uppercase text-gray-500">
+              <tr>
+                <th className="px-6 py-4 w-10">
+                  <input 
+                    type="checkbox" 
+                    className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                    checked={filteredStudents.length > 0 && selectedIds.size === filteredStudents.length}
+                    onChange={toggleSelectAll}
+                  />
+                </th>
+                <th className="px-6 py-4">Siswa</th>
+                <th className="px-6 py-4">NISN</th>
+                <th className="px-6 py-4">Status</th>
+                <th className="px-6 py-4">Nilai Rata-rata</th>
+                <th className="px-6 py-4 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 italic font-mono">
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-12 text-center text-gray-400">Loading data...</td>
+                </tr>
+              ) : filteredStudents.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-12 text-center text-gray-400">Tidak ada data siswa ditemukan.</td>
+                </tr>
+              ) : filteredStudents.map((student) => {
+                const avg = calculateAverage(student.grades);
+                const isSelected = selectedIds.has(student.id!);
+                return (
+                  <tr key={student.id} className={cn(
+                    "hover:bg-gray-50 transition-colors",
+                    isSelected ? "bg-blue-50/50" : ""
+                  )}>
+                    <td className="px-6 py-4">
+                      <input 
+                        type="checkbox" 
+                        className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                        checked={isSelected}
+                        onChange={() => toggleSelect(student.id!)}
+                      />
+                    </td>
+                    <td className="px-6 py-4 text-left">
+                      <div className="font-semibold text-gray-900 not-italic font-sans">{student.name}</div>
+                      <div className="text-xs text-gray-500">{student.birthPlace}, {student.birthDate}</div>
+                    </td>
+                    <td className="px-6 py-4 font-mono text-gray-600">{student.nisn}</td>
+                    <td className="px-6 py-4">
+                      <span className={cn(
+                        "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium not-italic font-sans",
+                        student.graduated === 'LULUS' ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                      )}>
+                        {student.graduated}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 font-mono font-bold text-blue-600">{formatGrade(avg)}</td>
+                    <td className="px-6 py-4 text-right">
+                      <div className="flex justify-end gap-2 text-indigo-600">
+                        <div className="group relative">
+                          <button 
+                            onClick={() => navigate(`/print-envelope/${student.id}`)}
+                            className="p-1 text-gray-400 hover:text-indigo-600 transition-colors"
+                            title="Cetak Amplop"
+                          >
+                            <Mail className="h-5 w-5" />
+                          </button>
+                          <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-800 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Amplop</span>
+                        </div>
+
+                        <div className="group relative">
+                           <button 
+                              onClick={() => window.open(`/print/skl/${student.id}`, '_blank')}
+                              className="p-1 text-gray-400 hover:text-blue-600 transition-colors"
+                              title="Cetak SKL (Tab Baru)"
+                            >
+                              <Printer className="h-5 w-5" />
+                            </button>
+                            <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-800 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">SKL</span>
+                         </div>
+
+                         <div className="group relative">
+                           <button 
+                              onClick={() => window.open(`/print/transcript/${student.id}`, '_blank')}
+                              className="p-1 text-gray-400 hover:text-green-600 transition-colors"
+                              title="Cetak Transkrip (Tab Baru)"
+                            >
+                              <FileUp className="h-5 w-5" />
+                            </button>
+                            <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-800 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Transkrip</span>
+                         </div>
+                         
+                         <div className="group relative">
+                           <Link 
+                              to={`/print-skl/${student.id}`} 
+                              className="p-1 text-gray-400 hover:text-blue-600 transition-colors"
+                              title="Detail Cetak SKL"
+                            >
+                              <Printer className="h-5 w-5 border-b-2 border-blue-600" />
+                            </Link>
+                            <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-800 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Preview SKL</span>
+                         </div>
+
+                         <div className="group relative">
+                           <Link 
+                              to={`/print-transcript/${student.id}`} 
+                              className="p-1 text-gray-400 hover:text-green-600 transition-colors"
+                              title="Detail Cetak Transkrip"
+                            >
+                              <FileUp className="h-5 w-5 rotate-180 border-b-2 border-green-600" />
+                            </Link>
+                            <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-800 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Preview Transkrip</span>
+                         </div>
+                         <div className="group relative">
+                           <button 
+                              onClick={() => window.open(`/print/skkb/${student.id}`, '_blank')}
+                              className="p-1 text-gray-400 hover:text-amber-600 transition-colors"
+                              title="Cetak SKKB (Tab Baru)"
+                            >
+                              <ShieldCheck className="h-5 w-5" />
+                            </button>
+                            <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-800 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">SKKB</span>
+                         </div>
+
+                        <button 
+                          onClick={() => { setEditingStudent(student); setIsModalOpen(true); }}
+                          className="p-1 text-gray-400 hover:text-blue-600 transition-colors"
+                        >
+                          <Edit className="h-5 w-5" />
+                        </button>
+                        <button 
+                          onClick={() => handleDelete(student.id)}
+                          className="p-1 text-gray-400 hover:text-red-600 transition-colors"
+                        >
+                          <Trash2 className="h-5 w-5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {isModalOpen && (
+        <StudentModal 
+          student={editingStudent} 
+          onClose={() => setIsModalOpen(false)} 
+        />
+      )}
+
+      {isExcelModalOpen && (
+        <ExcelImportModal onClose={() => setIsExcelModalOpen(false)} />
+      )}
+    </div>
+  );
+}
+
+function ExcelImportModal({ onClose }: { onClose: () => void }) {
+  const [fileData, setFileData] = useState<any[]>([]);
+  const [headers, setHeaders] = useState<string[]>([]);
+  const [mapping, setMapping] = useState<Record<string, string>>({});
+  const [step, setStep] = useState<'upload' | 'mapping' | 'importing'>('upload');
+
+  const baseFields = [
+    { key: 'name', label: 'Nama Lengkap' },
+    { key: 'nisn', label: 'NISN' },
+    { key: 'birthPlace', label: 'Tempat Lahir' },
+    { key: 'birthDate', label: 'Tanggal Lahir' },
+    { key: 'graduated', label: 'Status Kelulusan (LULUS/TIDAK LULUS)' },
+    { key: 'examNumber', label: 'Nomor Peserta Ujian' },
+    { key: 'diplomaNumber', label: 'Nomor Ijazah' },
+  ];
+
+  const subjectFields: { key: string, label: string }[] = [];
+  const subjectsMapping = [
+    { key: 'pabp', label: 'PABP' },
+    { key: 'pancasila', label: 'Pancasila' },
+    { key: 'indonesia', label: 'B. Indonesia' },
+    { key: 'matematika', label: 'Matematika' },
+    { key: 'ipas', label: 'IPAS' },
+    { key: 'pjok', label: 'PJOK' },
+    { key: 'seni', label: 'Seni Budaya' },
+    { key: 'inggris', label: 'B. Inggris' },
+    { key: 'mulok', label: 'Mulok' },
+  ];
+
+  subjectsMapping.forEach(sub => {
+    subjectFields.push({ key: `${sub.key}_s9`, label: `${sub.label} SMT 9` });
+    subjectFields.push({ key: `${sub.key}_s10`, label: `${sub.label} SMT 10` });
+    subjectFields.push({ key: `${sub.key}_s11`, label: `${sub.label} SMT 11` });
+    subjectFields.push({ key: `${sub.key}_s12`, label: `${sub.label} SMT 12` });
+    subjectFields.push({ key: `${sub.key}_us`, label: `${sub.label} US` });
+  });
+
+  const requiredFields = [...baseFields, ...subjectFields];
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      const bstr = evt.target?.result;
+      const wb = XLSX.read(bstr, { type: 'binary' });
+      const wsname = wb.SheetNames[0];
+      const ws = wb.Sheets[wsname];
+      const data = XLSX.utils.sheet_to_json(ws, { header: 1 }) as any[][];
+      
+      if (data.length > 0) {
+        const fileHeaders = data[0].map(h => String(h));
+        const fileRows = XLSX.utils.sheet_to_json(ws) as any[];
+        setHeaders(fileHeaders);
+        setFileData(fileRows);
+        
+        // Auto-mapping logic
+        const initialMapping: Record<string, string> = {};
+        requiredFields.forEach(field => {
+          const match = fileHeaders.find(h => 
+            h.toLowerCase().includes(field.label.toLowerCase()) || 
+            h.toLowerCase().includes(field.key.toLowerCase())
+          );
+          if (match) initialMapping[field.key] = match;
+        });
+        setMapping(initialMapping);
+        setStep('mapping');
+      }
+    };
+    reader.readAsBinaryString(file);
+  };
+
+  const handleImport = async () => {
+    setStep('importing');
+    let successCount = 0;
+
+    for (const row of fileData) {
+      try {
+        const getVal = (key: string) => row[mapping[key]];
+        const parseGradeValue = (val: any) => parseFloat(String(val || 0).replace(',', '.')) || 0;
+
+        const createGradeObj = (subKey: string) => {
+          const s9 = parseGradeValue(getVal(`${subKey}_s9`));
+          const s10 = parseGradeValue(getVal(`${subKey}_s10`));
+          const s11 = parseGradeValue(getVal(`${subKey}_s11`));
+          const s12 = parseGradeValue(getVal(`${subKey}_s12`));
+          const us = parseGradeValue(getVal(`${subKey}_us`));
+          return {
+            rapor: { s9, s10, s11, s12 },
+            us
+          };
+        };
+
+        const graduatedVal = String(getVal('graduated') || 'LULUS').toUpperCase();
+        const graduatedStatus = graduatedVal.includes('TIDAK') ? 'TIDAK LULUS' : 'LULUS';
+
+        await addDoc(collection(db, 'students'), {
+          name: String(getVal('name') || ''),
+          nisn: String(getVal('nisn') || ''),
+          birthPlace: String(getVal('birthPlace') || ''),
+          birthDate: String(getVal('birthDate') || ''),
+          graduated: graduatedStatus,
+          examNumber: String(getVal('examNumber') || ''),
+          diplomaNumber: String(getVal('diplomaNumber') || ''),
+          grades: {
+            pabp: createGradeObj('pabp'),
+            pancasila: createGradeObj('pancasila'),
+            indonesia: createGradeObj('indonesia'),
+            matematika: createGradeObj('matematika'),
+            ipas: createGradeObj('ipas'),
+            pjok: createGradeObj('pjok'),
+            seni: createGradeObj('seni'),
+            inggris: createGradeObj('inggris'),
+            mulok: createGradeObj('mulok'),
+          },
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        successCount++;
+      } catch (err) {
+        console.error('Error row:', row, err);
+      }
+    }
+    alert(`Berhasil mengimpor ${successCount} siswa.`);
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto font-sans">
+      <div className="w-full max-w-3xl rounded-2xl bg-white p-8 shadow-2xl my-8">
+        <div className="mb-8 flex items-center justify-between border-b pb-4">
+          <div className="flex items-center gap-3">
+            <div className="rounded-lg bg-blue-100 p-2">
+              <Table className="h-6 w-6 text-blue-600" />
+            </div>
+            <h2 className="text-2xl font-black tracking-tight text-gray-900">Impor Data Siswa</h2>
+          </div>
+          <button onClick={onClose} className="rounded-full p-2 hover:bg-gray-100 transition-colors">
+            <X className="h-6 w-6 text-gray-400" />
+          </button>
+        </div>
+
+        {step === 'upload' && (
+          <div className="flex flex-col items-center justify-center py-12 border-2 border-dashed border-gray-200 rounded-2xl bg-gray-50 hover:bg-gray-100 transition-colors cursor-pointer relative">
+            <FileUp className="h-12 w-12 text-gray-300 mb-4" />
+            <p className="text-sm font-semibold text-gray-900">Klik atau seret file Excel/CSV ke sini</p>
+            <p className="text-xs text-gray-500 mt-1">Hanya file .xlsx, .xls, .csv</p>
+            <input 
+              type="file" 
+              accept=".xlsx,.xls,.csv" 
+              className="absolute inset-0 opacity-0 cursor-pointer" 
+              onChange={handleFileUpload}
+            />
+          </div>
+        )}
+
+        {step === 'mapping' && (
+          <div className="space-y-6">
+            <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 italic text-sm text-blue-700">
+              Sesuaikan kolom dari file Anda dengan data yang dibutuhkan aplikasi.
+            </div>
+            
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+              {requiredFields.map((field) => (
+                <div key={field.key} className="space-y-1">
+                  <label className="text-xs font-bold uppercase tracking-wider text-gray-500">{field.label}</label>
+                  <select 
+                    className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none"
+                    value={mapping[field.key] || ''}
+                    onChange={(e) => setMapping({ ...mapping, [field.key]: e.target.value })}
+                  >
+                    <option value="">-- Pilih Kolom --</option>
+                    {headers.map(h => <option key={h} value={h}>{h}</option>)}
+                  </select>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex justify-end gap-3 pt-6 border-t">
+              <button 
+                onClick={() => setStep('upload')}
+                className="rounded-lg px-6 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-100 transition-colors"
+              >
+                Kembali
+              </button>
+              <button 
+                onClick={handleImport}
+                disabled={!mapping.name || !mapping.nisn}
+                className="flex items-center gap-2 rounded-lg bg-blue-600 px-8 py-3 font-bold text-white shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-95 transition-all disabled:opacity-50 disabled:scale-100"
+              >
+                <Check className="h-5 w-5" />
+                Mulai Impor Siswa
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 'importing' && (
+          <div className="flex flex-col items-center justify-center py-20">
+            <Loader2 className="h-12 w-12 animate-spin text-blue-600 mb-4" />
+            <p className="text-lg font-bold text-gray-900">Sedang memproses data...</p>
+            <p className="text-sm text-gray-500 mt-2">Mohon tunggu sebentar, jangan menutup jendela ini.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+import { StudentModal } from '../components/StudentModal';
+import { Link } from 'react-router-dom';

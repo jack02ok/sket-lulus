@@ -1,0 +1,77 @@
+{
+  "entities": {
+    "student": {
+      "title": "Student",
+      "description": "Student graduation information and grades",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Full name of the student" },
+        "birthPlace": { "type": "string", "description": "Place of birth" },
+        "birthDate": { "type": "string", "format": "date", "description": "Date of birth" },
+        "nisn": { "type": "string", "description": "National Student ID Number" },
+        "graduated": { "type": "string", "enum": ["LULUS", "TIDAK LULUS"], "description": "Graduation status" },
+        "grades": {
+          "type": "object",
+          "description": "Subject grades",
+          "properties": {
+            "pabp": { "type": "number", "description": "Pendidikan Agama dan Budi Pekerti" },
+            "pancasila": { "type": "number", "description": "Pendidikan Pancasila" },
+            "indonesia": { "type": "number", "description": "Bahasa Indonesia" },
+            "matematika": { "type": "number", "description": "Matematika" },
+            "ipas": { "type": "number", "description": "Ilmu Pengetahuan Alam dan Sosial" },
+            "pjok": { "type": "number", "description": "Pendidikan Jasmani Olahraga dan Kesehatan" },
+            "seni": { "type": "number", "description": "Seni dan Budaya" },
+            "inggris": { "type": "number", "description": "Bahasa Inggris" },
+            "mulok": { "type": "number", "description": "Muatan Lokal" }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "nisn", "graduated"]
+    },
+    "schoolConfig": {
+      "title": "School Configuration",
+      "description": "Information about the school and header for SKL",
+      "type": "object",
+      "properties": {
+        "kabupaten": { "type": "string", "description": "Pemerintah Kabupaten/Kota" },
+        "dinas": { "type": "string", "description": "Dinas Pendidikan" },
+        "schoolName": { "type": "string", "description": "Name of the school" },
+        "kecamatan": { "type": "string", "description": "Kecamatan" },
+        "address": { "type": "string", "description": "Full address" },
+        "nss": { "type": "string", "description": "NSS" },
+        "npsn": { "type": "string", "description": "NPSN" },
+        "email": { "type": "string", "description": "School email" },
+        "logoUrl": { "type": "string", "description": "School logo URL" }
+      }
+    },
+    "graduationConfig": {
+      "title": "Graduation Configuration",
+      "description": "Metadata for the graduation year and signer",
+      "type": "object",
+      "properties": {
+        "skNumber": { "type": "string", "description": "SK Graduation Number" },
+        "skDate": { "type": "string", "description": "SK Date" },
+        "sklDate": { "type": "string", "description": "SKL Date (date of document issuance)" },
+        "academicYear": { "type": "string", "description": "Academic Year (e.g. 2024/2025)" },
+        "principalName": { "type": "string", "description": "Principal name with titles" },
+        "principalNip": { "type": "string", "description": "Principal NIP" }
+      }
+    }
+  },
+  "firestore": {
+    "students": {
+      "schema": "student",
+      "description": "Collection of students data"
+    },
+    "settings/school": {
+      "schema": "schoolConfig",
+      "description": "Singleton for school settings"
+    },
+    "settings/graduation": {
+      "schema": "graduationConfig",
+      "description": "Singleton for graduation settings"
+    }
+  }
+}

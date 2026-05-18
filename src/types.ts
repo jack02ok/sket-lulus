@@ -1,0 +1,147 @@
+export interface SubjectGrade {
+  rapor: {
+    s9: number;
+    s10: number;
+    s11: number;
+    s12: number;
+  };
+  us: number;
+}
+
+export interface Student {
+  id?: string;
+  name: string;
+  birthPlace: string;
+  birthDate: string;
+  nisn: string;
+  examNumber?: string;
+  diplomaNumber?: string;
+  graduated: 'LULUS' | 'TIDAK LULUS';
+  grades: {
+    pabp: SubjectGrade;
+    pancasila: SubjectGrade;
+    indonesia: SubjectGrade;
+    matematika: SubjectGrade;
+    ipas: SubjectGrade;
+    pjok: SubjectGrade;
+    seni: SubjectGrade;
+    inggris: SubjectGrade;
+    mulok: SubjectGrade;
+  };
+  createdAt?: any;
+  updatedAt?: any;
+}
+
+export interface SchoolConfig {
+  kabupaten: string;
+  dinas: string;
+  schoolName: string;
+  kecamatan: string;
+  zipCode: string;
+  address: string;
+  nss: string;
+  npsn: string;
+  email: string;
+  logoUrl: string;
+  stampUrl?: string;
+  signatureUrl?: string;
+  headerSettings?: {
+    fontSizeKab: number;
+    fontSizeDinas: number;
+    fontSizeSchool: number;
+    fontSizeAddress: number;
+    fontFamily: string;
+    alignment: 'left' | 'center';
+    logoSize: number;
+  };
+  fullHeaderUrl?: string;
+  envelopeHeaderUrl?: string;
+  useFullHeaderImage?: boolean;
+  useEnvelopeHeaderImage?: boolean;
+  principalName: string;
+  principalNip: string;
+}
+
+export interface GoodConductConfig {
+  layout: {
+    fontSize: number;
+    fontFamily: string;
+    showGrades: boolean;
+    useColor: boolean;
+  };
+  content: {
+    letterNumber: string;
+    openingText: string;
+    closingText: string;
+    place: string;
+    date: string;
+  };
+}
+
+export interface GraduationConfig {
+  skNumber: string;
+  skDate: string;
+  sklDate: string;
+  academicYear: string;
+  weighting?: {
+    rapor: number;
+    us: number;
+  };
+  layout?: {
+    fontSize: number;
+    showGrades: boolean;
+    useColor: boolean;
+    paperSize: 'A4' | 'F4';
+    orientation: 'portrait' | 'landscape';
+    margins: {
+      top: number;
+      right: number;
+      bottom: number;
+      left: number;
+    };
+    fontFamily: string;
+    lineHeight: number;
+  };
+}
+
+export interface TranscriptConfig {
+  skNumber: string;
+  transcriptDate: string;
+  location: string;
+  weighting?: {
+    rapor: number;
+    us: number;
+  };
+  layout?: {
+    fontSize: number;
+    useColor: boolean;
+    paperSize: 'A4' | 'F4';
+    orientation: 'portrait' | 'landscape';
+    margins: {
+      top: number;
+      right: number;
+      bottom: number;
+      left: number;
+    };
+    fontFamily: string;
+  };
+}
+
+export interface EnvelopeConfig {
+  layout: {
+    paperSize: string; // e.g. [230, 110]
+    orientation: 'portrait' | 'landscape';
+    margins: { top: number; right: number; bottom: number; left: number };
+    fontSize: number;
+    fontFamily: string;
+    useColor: boolean;
+    showLogo: boolean;
+    fullHeaderHeight: number;
+    logoSize: number;
+  };
+  recipient: {
+    paddingLeft: number;
+    paddingTop: number;
+    fontSize: number;
+  };
+}

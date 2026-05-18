@@ -1,0 +1,47 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { AuthGuard } from './components/AuthGuard';
+import { Layout } from './components/Layout';
+import { Dashboard } from './pages/Dashboard';
+import { Students } from './pages/Students';
+import { Settings } from './pages/Settings';
+import { PrintSKL } from './pages/PrintSKL';
+import { PrintTranscript } from './pages/PrintTranscript';
+import { BulkPrint } from './pages/BulkPrint';
+import { BulkPrintTranscript } from './pages/BulkPrintTranscript';
+
+import { BulkPrintEnvelope } from './pages/BulkPrintEnvelope';
+import { PrintEnvelope } from './pages/PrintEnvelope';
+import { PrintGoodConduct } from './pages/PrintGoodConduct';
+import { BulkPrintGoodConduct } from './pages/BulkPrintGoodConduct';
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthGuard>
+        <Routes>
+          <Route path="/" element={<Layout><Dashboard /></Layout>} />
+          <Route path="/students" element={<Layout><Students /></Layout>} />
+          <Route path="/settings" element={<Layout><Settings /></Layout>} />
+          <Route path="/print-skl/:id" element={<Layout><PrintSKL /></Layout>} />
+          <Route path="/print-transcript/:id" element={<Layout><PrintTranscript /></Layout>} />
+          <Route path="/print-envelope/:id" element={<Layout><PrintEnvelope /></Layout>} />
+          <Route path="/bulk-print" element={<Layout><BulkPrint /></Layout>} />
+          <Route path="/bulk-print-transcript" element={<Layout><BulkPrintTranscript /></Layout>} />
+          <Route path="/bulk-print-envelope" element={<Layout><BulkPrintEnvelope /></Layout>} />
+          <Route path="/bulk-print-skkb" element={<Layout><BulkPrintGoodConduct /></Layout>} />
+          <Route path="/print/skl/:id" element={<PrintSKL />} />
+          <Route path="/print/transcript/:id" element={<PrintTranscript />} />
+          <Route path="/print/envelope/:id" element={<PrintEnvelope />} />
+          <Route path="/print/skkb/:id" element={<PrintGoodConduct />} />
+          <Route path="/print/bulk" element={<BulkPrint />} />
+          <Route path="/print/transcript-bulk" element={<BulkPrintTranscript />} />
+        </Routes>
+      </AuthGuard>
+    </BrowserRouter>
+  );
+}

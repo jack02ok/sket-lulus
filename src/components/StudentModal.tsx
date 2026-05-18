@@ -1,0 +1,276 @@
+import React, { useState } from 'react';
+import { addDoc, doc, updateDoc, serverTimestamp, collection } from 'firebase/firestore';
+import { db, auth } from '../lib/firebase';
+import { Student, SubjectGrade } from '../types';
+import { X } from 'lucide-react';
+import { OperationType, handleFirestoreError, calculateSubjectFinal, cn } from '../lib/utils';
+
+const SUBJECT_LABELS: Record<string, string> = {
+  pabp: 'Pendidikan Agama & Budi Pekerti',
+  pancasila: 'Pendidikan Pancasila',
+  indonesia: 'Bahasa Indonesia',
+  matematika: 'Matematika',
+  ipas: 'IPAS (IPA & IPS)',
+  pjok: 'PJOK',
+  seni: 'Seni Budaya',
+  inggris: 'Bahasa Inggris',
+  mulok: 'Muatan Lokal'
+};
+
+const initialSubjectGrade = (): SubjectGrade => ({
+  rapor: { s9: 0, s10: 0, s11: 0, s12: 0 },
+  us: 0
+});
+
+export function StudentModal({ student, onClose }: { student: Student | null, onClose: () => void }) {
+  const normalizeGrades = (grades: any) => {
+    const normalized: Record<string, SubjectGrade> = {};
+    Object.keys(SUBJECT_LABELS).forEach(key => {
+      const val = grades?.[key];
+      if (typeof val === 'number') {
+        normalized[key] = {
+          rapor: { s9: val, s10: val, s11: val, s12: val },
+          us: val
+        };
+      } else if (val && val.rapor) {
+        normalized[key] = val;
+      } else {
+        normalized[key] = initialSubjectGrade();
+      }
+    });
+    return normalized;
+  };
+
+  const [formData, setFormData] = useState<Partial<Student>>(() => {
+    if (student) {
+      return {
+        ...student,
+        grades: normalizeGrades(student.grades)
+      } as any;
+    }
+    return {
+      name: '',
+      nisn: '',
+      examNumber: '',
+      diplomaNumber: '',
+      birthPlace: '',
+      birthDate: '',
+      graduated: 'LULUS',
+      grades: normalizeGrades({})
+    };
+  });
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      if (student?.id) {
+        await updateDoc(doc(db, 'students', student.id), {
+          ...formData,
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        await addDoc(collection(db, 'students'), {
+          ...formData,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      }
+      onClose();
+    } catch (err) {
+      handleFirestoreError(err, student ? OperationType.UPDATE : OperationType.CREATE, 'students', auth);
+    }
+  };
+
+  const handleGradeChange = (subject: string, field: 'us' | 's9' | 's10' | 's11' | 's12', value: number) => {
+    const currentGrades = { ...formData.grades } as Record<string, SubjectGrade>;
+    const subjectGrade = { ...currentGrades[subject] };
+
+    if (field === 'us') {
+      subjectGrade.us = value;
+    } else {
+      subjectGrade.rapor = { ...subjectGrade.rapor, [field]: value };
+    }
+
+    setFormData({
+      ...formData,
+      grades: {
+        ...currentGrades,
+        [subject]: subjectGrade
+      } as any
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 overflow-y-auto">
+      <div className="w-full max-w-5xl rounded-2xl bg-white p-6 shadow-2xl my-8">
+        <div className="mb-6 flex items-center justify-between border-b pb-4">
+          <h2 className="text-2xl font-black text-gray-900 tracking-tight">
+            {student ? 'Edit Data Siswa' : 'Tambah Siswa Baru'}
+          </h2>
+          <button onClick={onClose} className="rounded-full p-2 hover:bg-gray-100 transition-colors">
+            <X className="h-6 w-6 text-gray-400" />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-8 font-sans">
+          <div className="bg-gray-50 p-6 rounded-xl border border-gray-100">
+            <h3 className="text-xs font-bold uppercase tracking-widest text-blue-600 mb-4">Informasi Identitas</h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Nama Lengkap</label>
+                <input 
+                  required
+                  type="text" 
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                  value={formData.name || ''}
+                  onChange={e => setFormData({...formData, name: e.target.value})}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">NISN</label>
+                <input 
+                  required
+                  type="text" 
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                  value={formData.nisn || ''}
+                  onChange={e => setFormData({...formData, nisn: e.target.value})}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Status Kelulusan</label>
+                <select 
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                  value={formData.graduated || 'LULUS'}
+                  onChange={e => setFormData({...formData, graduated: e.target.value as any})}
+                >
+                  <option value="LULUS">LULUS</option>
+                  <option value="TIDAK LULUS">TIDAK LULUS</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Tempat Lahir</label>
+                <input 
+                  type="text" 
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                  value={formData.birthPlace || ''}
+                  onChange={e => setFormData({...formData, birthPlace: e.target.value})}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Tanggal Lahir</label>
+                <input 
+                  type="text" 
+                  placeholder="2 Mei 2013"
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                  value={formData.birthDate || ''}
+                  onChange={e => setFormData({...formData, birthDate: e.target.value})}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">No. Peserta Ujian</label>
+                <input 
+                  type="text" 
+                  placeholder="X-XX-XX-X-XXX-XXX-X"
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                  value={formData.examNumber || ''}
+                  onChange={e => setFormData({...formData, examNumber: e.target.value})}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Nomor Ijazah</label>
+                <input 
+                  type="text" 
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                  value={formData.diplomaNumber || ''}
+                  onChange={e => setFormData({...formData, diplomaNumber: e.target.value})}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-xl border border-gray-100 shadow-sm">
+            <div className="bg-gray-50/50 p-4 border-b">
+              <h3 className="text-sm font-bold text-gray-900 border-l-4 border-blue-600 pl-3">Input Nilai Rapor & US</h3>
+              <p className="text-[10px] text-gray-500 mt-1 pl-4 uppercase tracking-widest font-bold">Bobot: Rata-rata Rapor (70%) + US (30%)</p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-gray-50 text-gray-500 font-bold uppercase tracking-wider">
+                    <th className="px-4 py-3 border-b">Mata Pelajaran</th>
+                    <th className="px-2 py-3 border-b text-center bg-blue-50/50">Smt 9</th>
+                    <th className="px-2 py-3 border-b text-center bg-blue-50/50">Smt 10</th>
+                    <th className="px-2 py-3 border-b text-center bg-blue-50/50">Smt 11</th>
+                    <th className="px-2 py-3 border-b text-center bg-blue-50/50">Smt 12</th>
+                    <th className="px-4 py-3 border-b text-center bg-amber-50/50 text-amber-700">US</th>
+                    <th className="px-4 py-3 border-b text-center bg-green-50/50 text-green-700 border-l">AKHIR</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {Object.keys(SUBJECT_LABELS).map((key) => {
+                    const grade = (formData.grades as any)?.[key] as SubjectGrade;
+                    const final = calculateSubjectFinal(grade);
+                    return (
+                      <tr key={key} className="hover:bg-gray-50/50 transition-colors">
+                        <td className="px-4 py-3 font-semibold text-gray-700 whitespace-nowrap">{SUBJECT_LABELS[key]}</td>
+                        <td className="px-1 py-1 bg-blue-50/20">
+                          <input 
+                            type="number" step="0.01" className="w-16 mx-auto block rounded border border-gray-100 p-1.5 text-center focus:border-blue-400 focus:bg-white outline-none"
+                            value={grade.rapor.s9} onChange={e => handleGradeChange(key, 's9', parseFloat(e.target.value) || 0)}
+                          />
+                        </td>
+                        <td className="px-1 py-1 bg-blue-50/20">
+                          <input 
+                            type="number" step="0.01" className="w-16 mx-auto block rounded border border-gray-100 p-1.5 text-center focus:border-blue-400 focus:bg-white outline-none"
+                            value={grade.rapor.s10} onChange={e => handleGradeChange(key, 's10', parseFloat(e.target.value) || 0)}
+                          />
+                        </td>
+                        <td className="px-1 py-1 bg-blue-50/20">
+                          <input 
+                            type="number" step="0.01" className="w-16 mx-auto block rounded border border-gray-100 p-1.5 text-center focus:border-blue-400 focus:bg-white outline-none"
+                            value={grade.rapor.s11} onChange={e => handleGradeChange(key, 's11', parseFloat(e.target.value) || 0)}
+                          />
+                        </td>
+                        <td className="px-1 py-1 bg-blue-50/20">
+                          <input 
+                            type="number" step="0.01" className="w-16 mx-auto block rounded border border-gray-100 p-1.5 text-center focus:border-blue-400 focus:bg-white outline-none"
+                            value={grade.rapor.s12} onChange={e => handleGradeChange(key, 's12', parseFloat(e.target.value) || 0)}
+                          />
+                        </td>
+                        <td className="px-2 py-1 bg-amber-50/20">
+                          <input 
+                            type="number" step="0.01" className="w-20 mx-auto block rounded border border-amber-200/50 p-1.5 text-center font-bold text-amber-700 focus:border-amber-400 focus:bg-white outline-none shadow-sm"
+                            value={grade.us} onChange={e => handleGradeChange(key, 'us', parseFloat(e.target.value) || 0)}
+                          />
+                        </td>
+                        <td className="px-4 py-3 text-center font-mono font-black text-green-700 bg-green-50/30 border-l border-green-100">
+                          {final.toFixed(2).replace('.', ',')}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-3 pt-4">
+            <button 
+              type="button" 
+              onClick={onClose}
+              className="rounded-lg px-8 py-3 text-sm font-bold text-gray-500 hover:bg-gray-100 transition-colors uppercase tracking-widest"
+            >
+              Batal
+            </button>
+            <button 
+              type="submit"
+              className="rounded-lg bg-blue-600 px-10 py-3 text-sm font-bold text-white shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-95 transition-all uppercase tracking-widest"
+            >
+              Simpan Data
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

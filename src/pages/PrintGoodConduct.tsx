@@ -1,0 +1,263 @@
+import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
+import { useDocument } from 'react-firebase-hooks/firestore';
+import { doc } from 'firebase/firestore';
+import { db } from '../lib/firebase';
+import { Student, SchoolConfig, GoodConductConfig } from '../types';
+import { ChevronLeft, Printer, Download, Loader2 } from 'lucide-react';
+import { cn } from '../lib/utils';
+import { useRef, useState, forwardRef, useEffect } from 'react';
+import html2pdf from 'html2pdf.js';
+
+export function PrintGoodConduct() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const isRaw = location.pathname.startsWith('/print/skkb/');
+  
+  const [studentDoc, studentLoading] = useDocument(id ? doc(db, 'students', id) : null);
+  const [schoolDoc, schoolLoading] = useDocument(doc(db, 'settings', 'school'));
+  const [skkbDoc, skkbLoading] = useDocument(doc(db, 'settings', 'good_conduct'));
+  
+  const [isExporting, setIsExporting] = useState(false);
+  const templateRef = useRef<HTMLDivElement>(null);
+
+  const student = studentDoc?.data() as Student;
+  const school = schoolDoc?.data() as SchoolConfig;
+  const config = skkbDoc?.data() as GoodConductConfig;
+
+  useEffect(() => {
+    if (isRaw && !studentLoading && student && school && config) {
+      const timer = setTimeout(() => {
+        window.print();
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [isRaw, studentLoading, student, school, config]);
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const handleDownloadPDF = async () => {
+    if (!templateRef.current || !student || !config) return;
+    
+    setIsExporting(true);
+    const element = templateRef.current;
+    
+    const opt = {
+      margin: 0,
+      filename: `SKKB_${student.name.replace(/\s+/g, '_')}.pdf`,
+      image: { type: 'jpeg' as const, quality: 1.0 },
+      html2canvas: { scale: 4, useCORS: true },
+      jsPDF: { 
+        unit: 'mm', 
+        format: 'a4', 
+        orientation: 'portrait' as const,
+        compress: true
+      }
+    };
+    
+    try {
+      await html2pdf().from(element).set(opt).save();
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  if (studentLoading || schoolLoading || skkbLoading) return (
+    <div className="flex h-64 items-center justify-center text-gray-400">
+      <Loader2 className="h-8 w-8 animate-spin" />
+    </div>
+  );
+
+  if (!student || !school || !config) return <div className="p-8 text-center bg-white rounded-2xl border">Data tidak ditemukan. Silakan cek Pengaturan.</div>;
+
+  if (isRaw) {
+    return (
+      <div className="flex justify-center bg-gray-50 min-h-screen p-8 print:p-0">
+        <SKKBTemplate ref={templateRef} student={student} school={school} config={config} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-8 animate-in fade-in duration-700 pb-20">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
+        <div>
+          <button 
+            onClick={() => navigate(-1)}
+            className="group flex items-center gap-2 text-sm font-bold text-gray-500 transition-colors hover:text-blue-600"
+          >
+            <ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
+            Kembali
+          </button>
+          <h1 className="mt-2 text-3xl font-black tracking-tight text-gray-900 uppercase">
+            Print <span className="text-blue-600">Surat Keterangan Kelakuan Baik</span>
+          </h1>
+          <p className="text-gray-500 font-medium">{student.name} • {student.nisn}</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <button 
+            onClick={handleDownloadPDF}
+            disabled={isExporting}
+            className="flex items-center gap-2 rounded-xl bg-white border-2 border-gray-100 px-6 py-3 font-bold text-gray-700 shadow-sm transition-all hover:bg-gray-50 disabled:opacity-50"
+          >
+            {isExporting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
+            PDF
+          </button>
+          <button 
+            onClick={handlePrint}
+            className="flex items-center gap-2 rounded-xl bg-blue-600 px-8 py-3 font-bold text-white shadow-lg shadow-blue-200 transition-all hover:bg-blue-700 hover:shadow-blue-300 active:scale-95"
+          >
+            <Printer className="h-5 w-5" />
+            Cetak Sekarang
+          </button>
+        </div>
+      </div>
+
+      <div className="flex justify-center p-4 print:p-0 print:m-0 bg-gray-100/50 rounded-2xl border border-dashed border-gray-200">
+         <div className="py-8">
+            <SKKBTemplate ref={templateRef} student={student} school={school} config={config} />
+         </div>
+      </div>
+    </div>
+  );
+}
+
+export const SKKBTemplate = forwardRef<HTMLDivElement, { student: Student; school: SchoolConfig; config: GoodConductConfig }>(({ student, school, config }, ref) => {
+  const layout = config?.layout || {
+    fontSize: 12,
+    fontFamily: 'serif',
+    showGrades: false,
+    useColor: true
+  };
+  const content = config?.content || {
+    letterNumber: '.../.../.../2026',
+    openingText: 'Kepala Sekolah Dasar Negeri Pasir Angin 01 Kecamatan Megamendung Kabupaten Bogor, dengan ini menerangkan bahwa:',
+    closingText: 'Demikian surat keterangan ini dibuat dengan sebenarnya agar dapat dipergunakan sebagaimana mestinya.',
+    place: 'Megamendung',
+    date: '2026-06-15'
+  };
+  const header = school.headerSettings || {
+    fontSizeKab: 14,
+    fontSizeDinas: 16,
+    fontSizeSchool: 20,
+    fontSizeAddress: 12,
+    alignment: 'center',
+    logoSize: 96
+  };
+
+  return (
+    <div 
+      ref={ref}
+      className={cn(
+        "bg-white shadow-2xl border print:shadow-none print:border-none print:m-0 overflow-hidden break-inside-avoid relative",
+        !layout.useColor && "print:grayscale"
+      )}
+      style={{ 
+        width: '210mm',
+        height: '297mm',
+        padding: '20mm',
+        fontFamily: layout.fontFamily === 'serif' ? 'serif' : (layout.fontFamily === 'mono' ? 'monospace' : 'sans-serif'),
+        boxSizing: 'border-box',
+        color: '#000000'
+      }}
+    >
+      <style dangerouslySetInnerHTML={{ __html: `
+        @page {
+          size: A4 portrait;
+          margin: 0;
+        }
+      `}} />
+
+      {/* School Header */}
+      {school.useFullHeaderImage && school.fullHeaderUrl ? (
+        <div className="mb-6 w-full h-auto">
+          <img 
+            referrerPolicy="no-referrer"
+            src={school.fullHeaderUrl} 
+            alt="Kop Surat" 
+            className="w-full object-contain"
+          />
+        </div>
+      ) : (
+        <div className={cn("flex items-center gap-4 border-b-4 border-double border-black pb-4 mb-6", header.alignment === 'center' ? "text-center flex-col" : "text-left")}>
+          <div className="flex items-center gap-4 w-full">
+            {school.logoUrl && (
+              <img 
+                referrerPolicy="no-referrer"
+                src={school.logoUrl} 
+                alt="Logo" 
+                style={{ width: `${header.logoSize}px`, height: 'auto' }}
+                className="print:block"
+              />
+            )}
+            <div className="flex-1">
+              <div style={{ fontSize: `${header.fontSizeKab}px` }} className="font-bold uppercase leading-tight">
+                PEMERINTAH {school.kabupaten}
+              </div>
+              <div style={{ fontSize: `${header.fontSizeDinas}px` }} className="font-bold uppercase leading-tight text-blue-900 print:text-black">
+                DINAS PENDIDIKAN DAN KEBUDAYAAN
+              </div>
+              <div style={{ fontSize: `${header.fontSizeSchool}px` }} className="font-black uppercase leading-tight text-blue-950 print:text-black">
+                {school.schoolName}
+              </div>
+              <div style={{ fontSize: `${header.fontSizeAddress}px` }} className="text-gray-600 print:text-black italic mt-1">
+                {school.address} - Kodepos {school.zipCode}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="text-center mb-8">
+        <h2 className="text-xl font-bold uppercase underline decoration-2 underline-offset-4">SURAT KETERANGAN KELAKUAN BAIK</h2>
+        <p className="text-sm font-medium">Nomor: {content.letterNumber}</p>
+      </div>
+
+      <div className="space-y-6 text-justify mb-8" style={{ fontSize: `${layout.fontSize}pt`, lineHeight: 1.6 }}>
+        <p>{content.openingText}</p>
+
+        <div className="mx-auto w-[85%] space-y-3 my-8">
+          <div className="flex">
+            <span className="w-40 shrink-0">Nama Lengkap</span>
+            <span className="mr-2">:</span>
+            <span className="font-bold uppercase">{student.name}</span>
+          </div>
+          <div className="flex">
+            <span className="w-40 shrink-0">NISN</span>
+            <span className="mr-2">:</span>
+            <span className="font-bold">{student.nisn}</span>
+          </div>
+          <div className="flex">
+            <span className="w-40 shrink-0">Tempat, Tanggal Lahir</span>
+            <span className="mr-2">:</span>
+            <span className="uppercase">{student.birthPlace}, {student.birthDate}</span>
+          </div>
+        </div>
+
+        <p>
+          Berdasarkan catatan yang ada pada kami, bahwa nama yang tersebut di atas selama menjadi siswa/i di 
+          <span className="font-bold"> {school.schoolName}</span> berkelakuan baik dan tidak pernah terlibat dengan 
+          masalah hukum atau narkoba, serta selalu mentaati peraturan yang berlaku di sekolah.
+        </p>
+
+        <p>{content.closingText}</p>
+      </div>
+
+      <div className="flex justify-end mt-20">
+        <div className="w-64 text-center space-y-16">
+          <div className="space-y-1">
+            <p className="text-sm">{content.place}, {content.date || school.headerSettings?.date || '-'}</p>
+            <p className="text-sm font-bold">Kepala Sekolah,</p>
+          </div>
+          
+          <div className="space-y-1">
+            <p className="text-base font-bold uppercase underline">{school.principalName || '-'}</p>
+            <p className="text-xs">NIP. {school.principalNip || '-'}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+});

@@ -1,0 +1,306 @@
+import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useCollection, useDocument } from 'react-firebase-hooks/firestore';
+import { collection, doc, query, orderBy } from 'firebase/firestore';
+import { db } from '../lib/firebase';
+import { Student, SchoolConfig, EnvelopeConfig } from '../types';
+import { ChevronLeft, Printer, Download, Search, Loader2, FileJson } from 'lucide-react';
+import { useRef, useState, forwardRef } from 'react';
+import html2pdf from 'html2pdf.js';
+import { cn } from '../lib/utils';
+
+import { DEFAULT_ENVELOPE_CONFIG } from './PrintEnvelope';
+
+export function BulkPrintEnvelope() {
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const idsFromUrl = searchParams.get('ids')?.split(',') || [];
+  
+  const [studentsSnapshot, loading] = useCollection(
+    query(collection(db, 'students'), orderBy('name', 'asc'))
+  );
+  const [schoolDoc, schoolLoading] = useDocument(doc(db, 'settings', 'school'));
+  const [envDoc, envLoading] = useDocument(doc(db, 'settings', 'envelope'));
+  
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set(idsFromUrl));
+  const [searchTerm, setSearchTerm] = useState('');
+  const [isExporting, setIsExporting] = useState(false);
+  const printRef = useRef<HTMLDivElement>(null);
+
+  const students = studentsSnapshot?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Student)) || [];
+  const school = schoolDoc?.data() as SchoolConfig;
+  const envelope = (envDoc?.data() as EnvelopeConfig) || DEFAULT_ENVELOPE_CONFIG;
+
+  const filteredStudents = students.filter(s => 
+    s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    s.nisn.includes(searchTerm)
+  );
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.size === filteredStudents.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(filteredStudents.map(s => s.id!)));
+    }
+  };
+
+  const selectedStudents = students.filter(s => selectedIds.has(s.id!));
+
+  const handleDownloadPDF = async () => {
+    if (!printRef.current || selectedStudents.length === 0) return;
+    
+    setIsExporting(true);
+    const element = printRef.current;
+    
+    const opt = {
+      margin: 0,
+      filename: `Amplop_Masal_${new Date().toLocaleDateString()}.pdf`,
+      image: { type: 'jpeg' as const, quality: 1.0 },
+      html2canvas: { 
+        scale: 3, 
+        useCORS: true, 
+        logging: false,
+        letterRendering: true
+      },
+      jsPDF: { 
+        unit: 'mm', 
+        format: envelope.layout.paperSize === '230x110' ? ([230, 110] as [number, number]) : (envelope.layout.paperSize as any),
+        orientation: envelope.layout.orientation,
+        compress: true
+      },
+      pagebreak: { mode: 'css' as const, before: '.break-before-page' }
+    };
+    
+    try {
+      await html2pdf().from(element).set(opt).save();
+    } catch (err) {
+      console.error(err);
+      alert('Gagal mendownload PDF');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-50 flex flex-col">
+      {/* Header */}
+      <div className="sticky top-0 z-20 flex items-center justify-between border-b bg-white/80 px-6 py-4 backdrop-blur-md print:hidden">
+        <div className="flex items-center gap-4">
+          <button onClick={() => navigate(-1)} className="rounded-full p-2 hover:bg-gray-100 transition-colors">
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <h1 className="text-xl font-bold text-gray-900">Cetak Amplop Masal</h1>
+        </div>
+        
+        <div className="flex items-center gap-3">
+          <div className="relative mr-4">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <input 
+              type="text" 
+              placeholder="Cari nama/NISN..."
+              className="w-64 rounded-lg border border-gray-200 py-2 pl-10 pr-4 text-sm outline-none ring-blue-500 transition-all focus:ring-2"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+
+          <button 
+            disabled={selectedIds.size === 0 || isExporting}
+            onClick={handleDownloadPDF}
+            className="flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-bold text-orange-700 hover:bg-orange-100 shadow-sm transition-all disabled:opacity-50"
+          >
+            {isExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileJson className="h-4 w-4" />}
+            {isExporting ? 'Proses...' : `PDF (${selectedIds.size})`}
+          </button>
+
+          <button 
+            disabled={selectedIds.size === 0}
+            onClick={handlePrint}
+            className="flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-2 text-sm font-bold text-white shadow-md transition-all hover:bg-blue-700 hover:shadow-lg active:scale-95 disabled:bg-gray-300"
+          >
+            <Printer className="h-4 w-4" />
+            Cetak ({selectedIds.size})
+          </button>
+        </div>
+      </div>
+
+      <div className="flex flex-1 overflow-hidden p-6 gap-6">
+        {/* Student Selector Sidebar */}
+        <div className="w-80 overflow-y-auto rounded-2xl border bg-white p-4 shadow-sm print:hidden">
+          <div className="mb-4 flex items-center justify-between border-b pb-4">
+            <span className="text-sm font-bold text-gray-700">{selectedIds.size} Terpilih</span>
+            <button onClick={toggleSelectAll} className="text-xs font-semibold text-blue-600 hover:underline">
+              {selectedIds.size === filteredStudents.length ? 'Batal Semua' : 'Pilih Semua'}
+            </button>
+          </div>
+          
+          <div className="space-y-1">
+            {loading || schoolLoading || envLoading ? (
+              <div className="py-8 text-center text-gray-400">Loading data...</div>
+            ) : filteredStudents.map(student => (
+              <label 
+                key={student.id} 
+                className={cn(
+                  "flex cursor-pointer items-center gap-3 rounded-lg p-3 transition-all hover:bg-gray-50",
+                  selectedIds.has(student.id!) && "bg-blue-50/50 ring-1 ring-blue-100"
+                )}
+              >
+                <input 
+                  type="checkbox" 
+                  className="h-4 w-4 rounded border-gray-300 text-blue-600 accent-blue-600"
+                  checked={selectedIds.has(student.id!)}
+                  onChange={() => toggleSelect(student.id!)}
+                />
+                <div className="flex-1 overflow-hidden">
+                  <div className="truncate text-sm font-bold text-gray-900">{student.name}</div>
+                  <div className="text-[10px] text-gray-500">{student.nisn}</div>
+                </div>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        {/* Preview Area */}
+        <div className="flex-1 overflow-y-auto rounded-2xl border border-dashed bg-gray-100/50 p-8 shadow-inner print:p-0 print:m-0 print:border-none print:shadow-none print:bg-white print:overflow-visible">
+          {selectedStudents.length === 0 ? (
+            <div className="flex h-full items-center justify-center text-gray-400">
+              Pilih siswa di sebelah kiri untuk melihat pratinjau.
+            </div>
+          ) : (
+            <div ref={printRef} className="mx-auto space-y-8 flex flex-col items-center">
+              {selectedStudents.map((student, idx) => (
+                <div key={student.id} className={cn(
+                  "print:m-0",
+                  idx > 0 && "break-before-page"
+                )}>
+                  <EnvelopeTemplate student={student} school={school} config={envelope} />
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const EnvelopeTemplate = ({ student, school, config }: { student: Student; school: SchoolConfig; config: EnvelopeConfig }) => {
+  const header = school.headerSettings || {
+    fontSizeKab: 14,
+    fontSizeDinas: 16,
+    fontSizeSchool: 24,
+    fontSizeAddress: 12,
+    fontFamily: 'sans-serif',
+    alignment: 'center',
+    logoSize: 96
+  };
+
+  const paperWidth = config.layout.paperSize === '230x110' ? '230mm' : (config.layout.paperSize === 'A4' ? '210mm' : '215mm');
+  const paperHeight = config.layout.paperSize === '230x110' ? '110mm' : (config.layout.paperSize === 'A4' ? '297mm' : '330mm');
+
+  return (
+    <div 
+      className={cn(
+        "bg-white shadow-2xl border print:shadow-none print:border-none print:m-0 overflow-hidden break-inside-avoid relative",
+        !config.layout.useColor && "print:grayscale"
+      )}
+      style={{ 
+        width: config.layout.orientation === 'landscape' ? paperWidth : paperHeight,
+        height: config.layout.orientation === 'landscape' ? paperHeight : paperWidth,
+        padding: `${config.layout.margins.top}mm ${config.layout.margins.right}mm ${config.layout.margins.bottom}mm ${config.layout.margins.left}mm`,
+        fontFamily: config.layout.fontFamily,
+        boxSizing: 'border-box',
+        color: '#000000',
+        backgroundColor: '#ffffff'
+      }}
+    >
+      <style dangerouslySetInnerHTML={{ __html: `
+        @page {
+          size: ${config.layout.paperSize === '230x110' ? '230mm 110mm' : config.layout.paperSize} ${config.layout.orientation};
+          margin: 0;
+        }
+      `}} />
+
+      {/* School Header */}
+      {school.useEnvelopeHeaderImage && school.envelopeHeaderUrl ? (
+        <div className="mb-6 w-full" style={{ height: `${config.layout.fullHeaderHeight}mm` }}>
+          <img 
+            referrerPolicy="no-referrer"
+            src={school.envelopeHeaderUrl} 
+            alt="Kop Amplop" 
+            className="w-full h-full object-contain"
+          />
+        </div>
+      ) : school.useFullHeaderImage && school.fullHeaderUrl ? (
+        <div className="mb-6 w-full" style={{ height: `${config.layout.fullHeaderHeight}mm` }}>
+          <img 
+            referrerPolicy="no-referrer"
+            src={school.fullHeaderUrl} 
+            alt="Kop Surat" 
+            className="w-full h-full object-contain"
+          />
+        </div>
+      ) : (
+        <div className={cn("flex items-center gap-4 border-b-2 border-black pb-4 mb-4", header.alignment === 'center' ? "text-center flex-col" : "text-left")}>
+          <div className="flex items-center gap-4 w-full">
+            {config.layout.showLogo && school.logoUrl && (
+              <img 
+                referrerPolicy="no-referrer"
+                src={school.logoUrl} 
+                alt="Logo" 
+                style={{ width: `${config.layout.logoSize}px`, height: 'auto' }}
+                className="print:block"
+              />
+            )}
+            <div className="flex-1">
+              <div style={{ fontSize: `${header.fontSizeKab}px` }} className="font-bold uppercase leading-tight">
+                PEMERINTAH {school.kabupaten}
+              </div>
+              <div style={{ fontSize: `${header.fontSizeDinas}px` }} className="font-bold uppercase leading-tight">
+                DINAS PENDIDIKAN DAN KEBUDAYAAN
+              </div>
+              <div style={{ fontSize: `${header.fontSizeSchool}px` }} className="font-black uppercase leading-tight">
+                {school.schoolName}
+              </div>
+              <div style={{ fontSize: `${header.fontSizeAddress}px` }} className="italic mt-1">
+                {school.address} - Kodepos {school.zipCode}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Recipient Details */}
+      <div 
+        className="flex"
+        style={{ 
+          paddingTop: `${config.recipient.paddingTop}mm`,
+          paddingLeft: `${config.recipient.paddingLeft}mm`
+        }}
+      >
+        <div className="w-full">
+           <div className="pl-4 py-2">
+              <p style={{ fontSize: `${config.layout.fontSize}px` }} className="uppercase font-bold text-gray-700 mb-1">Kepada Yth.</p>
+              <h2 style={{ fontSize: `${config.recipient.fontSize}px` }} className="font-bold uppercase border-b border-black pb-1 mb-2 inline-block">
+                {student.name}
+              </h2>
+              <p style={{ fontSize: `${config.layout.fontSize}px` }} className="font-mono">No. Peserta: <span className="font-bold">{student.examNumber || '-'}</span></p>
+              <p style={{ fontSize: `${config.layout.fontSize}px` }} className="font-mono">NISN: <span className="font-bold">{student.nisn}</span></p>
+           </div>
+        </div>
+      </div>
+    </div>
+  );
+};
