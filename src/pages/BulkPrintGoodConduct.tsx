@@ -93,7 +93,7 @@ export function BulkPrintGoodConduct() {
 
   return (
     <div className="space-y-8 pb-20 animate-in fade-in duration-700">
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between print:hidden">
+      <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between print:hidden" data-html2canvas-ignore>
         <div>
           <h1 className="text-3xl font-black tracking-tight text-gray-900 uppercase">
             Cetak Masal <span className="text-blue-600">SKKB</span>
@@ -122,7 +122,7 @@ export function BulkPrintGoodConduct() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 print:hidden">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 print:hidden" data-html2canvas-ignore>
         <div className="lg:col-span-4 space-y-4">
           <div className="rounded-2xl border bg-white p-6 shadow-sm">
             <div className="mb-4 relative">
