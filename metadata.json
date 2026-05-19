@@ -1,6 +1,6 @@
 {
-  "name": "Remix: SKL 2026",
-  "description": "Aplikasi manajemen dan cetak Surat Keterangan Kelulusan (SKL) untuk Sekolah Dasar dengan format yang dapat disesuaikan.",
+  "name": "App SKL Pro",
+  "description": "Sistem Informasi Manajemen Kelulusan (SKL) Sekolah Dasar - Professional Edition oleh Jaka Saputra & Aziz Zulkarnaen",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

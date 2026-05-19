@@ -39,7 +39,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <div className="rounded-lg bg-blue-600 p-2 text-white">
                 <GraduationCap className="h-6 w-6" />
               </div>
-              <span className="text-xl font-black tracking-tight text-gray-900">SKL PRO</span>
+              <span className="text-xl font-black tracking-tight text-gray-900">APP SKL PRO</span>
             </div>
             <button className="lg:hidden" onClick={() => setIsSidebarOpen(false)}>
               <X className="h-6 w-6 text-gray-400" />
@@ -106,9 +106,28 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </button>
         </header>
 
-        <div className="px-6 py-8">
+        <div className="flex-1 px-6 py-8">
           {children}
         </div>
+
+        {/* Footer */}
+        <footer className="border-t bg-white px-6 py-8">
+          <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 md:flex-row">
+            <div className="text-center md:text-left">
+              <p className="text-sm text-gray-500">
+                &copy; {new Date().getFullYear()} <span className="font-semibold text-gray-900">App SKL Pro</span>. Seluruh Hak Cipta Dilindungi.
+              </p>
+            </div>
+            <div className="text-center md:text-right">
+              <p className="text-xs font-medium text-gray-400">
+                Dikembangkan oleh:
+              </p>
+              <p className="text-sm font-semibold text-gray-700">
+                Jaka Saputra & Aziz Zulkarnaen
+              </p>
+            </div>
+          </div>
+        </footer>
       </main>
     </div>
   );

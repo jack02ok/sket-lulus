@@ -24,7 +24,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
               <LogIn className="h-8 w-8 text-blue-600" />
             </div>
           </div>
-          <h1 className="mb-2 text-center text-2xl font-bold text-gray-900">Admin SKL SD</h1>
+          <h1 className="mb-2 text-center text-2xl font-bold text-gray-900">App SKL Pro</h1>
           <p className="mb-8 text-center text-gray-600">Silakan masuk dengan akun Google Anda untuk mengelola SKL.</p>
           <button
             onClick={async () => {
