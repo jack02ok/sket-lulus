@@ -1,7 +1,7 @@
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { doc } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { db, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, GraduationConfig } from '../types';
 import { ChevronLeft, Printer, Download, Edit, ExternalLink, FileJson, Loader2, Mail } from 'lucide-react';
 import { calculateAverage, formatGrade, calculateSubjectFinal, cn } from '../lib/utils';
@@ -16,9 +16,9 @@ export function PrintSKL() {
   const navigate = useNavigate();
   const isRaw = location.pathname.startsWith('/print/skl/');
   
-  const [studentDoc, studentLoading] = useDocument(id ? doc(db, 'students', id) : null);
-  const [schoolDoc] = useDocument(doc(db, 'settings', 'school'));
-  const [gradDoc] = useDocument(doc(db, 'settings', 'graduation'));
+  const [studentDoc, studentLoading] = useDocument(id ? getUserDoc('students', id) : null);
+  const [schoolDoc] = useDocument(getUserDoc('settings', 'school'));
+  const [gradDoc] = useDocument(getUserDoc('settings', 'graduation'));
   
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
