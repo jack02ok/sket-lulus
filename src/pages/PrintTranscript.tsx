@@ -99,7 +99,7 @@ export function PrintTranscript() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden" data-html2canvas-ignore>
         <Link to="/students" className="flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors">
           <ChevronLeft className="h-4 w-4" />
           Kembali ke Data Siswa
@@ -140,7 +140,7 @@ export function PrintTranscript() {
         </div>
       </div>
 
-      <div className="flex justify-center p-4 min-h-[11in] print:p-0 print:m-0 bg-gray-100/50 rounded-2xl border border-dashed border-gray-200 overflow-x-auto">
+      <div className="flex justify-center p-4 min-h-[11in] print:p-0 print:m-0 rounded-2xl border border-dashed border-gray-200 overflow-x-auto" style={{ backgroundColor: 'rgba(243, 244, 246, 0.5)' }}>
          <div className="py-8">
             <TranscriptTemplate ref={templateRef} student={student} school={school} transcript={transcript} />
          </div>
@@ -212,8 +212,8 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
       }}
     >
       {/* Decorative page edges for preview */}
-      <div className="absolute top-0 left-0 w-full h-1 bg-gray-100 print:hidden" />
-      <div className="absolute top-0 left-0 w-1 h-full bg-gray-100 print:hidden" />
+      <div className="absolute top-0 left-0 w-full h-1 print:hidden" style={{ backgroundColor: '#f3f4f6' }} data-html2canvas-ignore />
+      <div className="absolute top-0 left-0 w-1 h-full print:hidden" style={{ backgroundColor: '#f3f4f6' }} data-html2canvas-ignore />
       
       <style dangerouslySetInnerHTML={{ __html: `
         @page {
