@@ -82,7 +82,7 @@ export function PrintGoodConduct() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-8 animate-in fade-in duration-700 pb-20">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between print:hidden">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between print:hidden" data-html2canvas-ignore>
         <div>
           <button 
             onClick={() => navigate(-1)}
@@ -115,7 +115,7 @@ export function PrintGoodConduct() {
         </div>
       </div>
 
-      <div className="flex justify-center p-4 print:p-0 print:m-0 bg-gray-100/50 rounded-2xl border border-dashed border-gray-200">
+      <div className="flex justify-center p-4 print:p-0 print:m-0 rounded-2xl border border-dashed border-gray-200" style={{ backgroundColor: 'rgba(243, 244, 246, 0.5)' }}>
          <div className="py-8">
             <SKKBTemplate ref={templateRef} student={student} school={school} config={config} />
          </div>
