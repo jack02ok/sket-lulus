@@ -1,6 +1,6 @@
 import { useCollection, useDocument } from 'react-firebase-hooks/firestore';
 import { collection, query, orderBy, doc, setDoc } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { db, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, GraduationConfig, TranscriptConfig } from '../types';
 import { Users, GraduationCap, CheckCircle, AlertCircle, FileText, Settings as SettingsIcon, Save } from 'lucide-react';
 import { calculateAverage } from '../lib/utils';
@@ -8,10 +8,10 @@ import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 
 export function Dashboard() {
-  const [studentsValue] = useCollection(collection(db, 'students'));
-  const [schoolDoc] = useDocument(doc(db, 'settings', 'school'));
-  const [gradDoc] = useDocument(doc(db, 'settings', 'graduation'));
-  const [transDoc] = useDocument(doc(db, 'settings', 'transcript'));
+  const [studentsValue] = useCollection(getUserCollection('students'));
+  const [schoolDoc] = useDocument(getUserDoc('settings', 'school'));
+  const [gradDoc] = useDocument(getUserDoc('settings', 'graduation'));
+  const [transDoc] = useDocument(getUserDoc('settings', 'transcript'));
   
   const [gradState, setGradState] = useState<GraduationConfig | null>(null);
   const [transState, setTransState] = useState<TranscriptConfig | null>(null);
@@ -30,9 +30,9 @@ export function Dashboard() {
     if (!gradState) return;
     setIsSaving(true);
     try {
-      await setDoc(doc(db, 'settings', 'graduation'), gradState);
+      await setDoc(getUserDoc('settings', 'graduation'), gradState);
       if (transState) {
-        await setDoc(doc(db, 'settings', 'transcript'), {
+        await setDoc(getUserDoc('settings', 'transcript'), {
           ...transState,
           weighting: gradState.weighting
         });
