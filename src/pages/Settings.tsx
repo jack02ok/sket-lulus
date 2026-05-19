@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { db, auth } from '../lib/firebase';
+import { db, auth, getUserDoc } from '../lib/firebase';
 import { SchoolConfig, GraduationConfig, Student, TranscriptConfig, EnvelopeConfig, GoodConductConfig } from '../types';
 import { Save, School, Award, CheckCircle2, Layout as LayoutIcon, Image as ImageIcon, Loader2, Maximize2, Move, Type, Paperclip, X, FileText, Mail, Settings as SettingsIcon, ShieldCheck } from 'lucide-react';
 import { OperationType, handleFirestoreError, cn } from '../lib/utils';
@@ -11,11 +11,11 @@ import { EnvelopeTemplate } from './PrintEnvelope';
 import { SKKBTemplate } from './PrintGoodConduct';
 
 export function Settings() {
-  const [schoolDoc, schoolLoading] = useDocument(doc(db, 'settings', 'school'));
-  const [gradDoc, gradLoading] = useDocument(doc(db, 'settings', 'graduation'));
-  const [transDoc, transLoading] = useDocument(doc(db, 'settings', 'transcript'));
-  const [envDoc, envLoading] = useDocument(doc(db, 'settings', 'envelope'));
-  const [skkbDoc, skkbLoading] = useDocument(doc(db, 'settings', 'good_conduct'));
+  const [schoolDoc, schoolLoading] = useDocument(getUserDoc('settings', 'school'));
+  const [gradDoc, gradLoading] = useDocument(getUserDoc('settings', 'graduation'));
+  const [transDoc, transLoading] = useDocument(getUserDoc('settings', 'transcript'));
+  const [envDoc, envLoading] = useDocument(getUserDoc('settings', 'envelope'));
+  const [skkbDoc, skkbLoading] = useDocument(getUserDoc('settings', 'good_conduct'));
 
   const [activeTab, setActiveTab] = useState<'school' | 'skl' | 'transcript' | 'envelope' | 'skkb'>('school');
 
@@ -220,11 +220,11 @@ export function Settings() {
   const handleSave = async () => {
     try {
       const ts = serverTimestamp();
-      await setDoc(doc(db, 'settings', 'school'), { ...schoolState, updatedAt: ts });
-      await setDoc(doc(db, 'settings', 'graduation'), { ...gradState, updatedAt: ts });
-      await setDoc(doc(db, 'settings', 'transcript'), { ...transState, updatedAt: ts });
-      await setDoc(doc(db, 'settings', 'envelope'), { ...envState, updatedAt: ts });
-      await setDoc(doc(db, 'settings', 'good_conduct'), { ...skkbState, updatedAt: ts });
+      await setDoc(getUserDoc('settings', 'school'), { ...schoolState, updatedAt: ts });
+      await setDoc(getUserDoc('settings', 'graduation'), { ...gradState, updatedAt: ts });
+      await setDoc(getUserDoc('settings', 'transcript'), { ...transState, updatedAt: ts });
+      await setDoc(getUserDoc('settings', 'envelope'), { ...envState, updatedAt: ts });
+      await setDoc(getUserDoc('settings', 'good_conduct'), { ...skkbState, updatedAt: ts });
       setShowToast(true);
       setTimeout(() => setShowToast(false), 3000);
     } catch (e) {
