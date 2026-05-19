@@ -172,16 +172,20 @@ export const SKKBTemplate = forwardRef<HTMLDivElement, { student: Student; schoo
 
       {/* School Header */}
       {school.useFullHeaderImage && school.fullHeaderUrl ? (
-        <div className="mb-6 w-full h-auto">
+        <div className="mb-6 border-b-4 border-double border-black pb-2" style={{ borderColor: '#000000' }}>
           <img 
             referrerPolicy="no-referrer"
             src={school.fullHeaderUrl} 
             alt="Kop Surat" 
-            className="w-full object-contain"
+            className="w-full h-auto object-contain"
+            style={{ maxHeight: '1.5in' }}
           />
         </div>
       ) : (
-        <div className={cn("flex items-center gap-4 border-b-4 border-double border-black pb-4 mb-6", header.alignment === 'center' ? "text-center flex-col" : "text-left")}>
+        <div className={cn(
+          "flex border-b-4 border-double border-black pb-2 mb-6",
+          header.alignment === 'center' ? "items-center flex-col text-center" : "items-start"
+        )} style={{ borderColor: '#000000' }}>
           <div className="flex items-center gap-4 w-full">
             {school.logoUrl && (
               <img 
