@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useDocument } from 'react-firebase-hooks/firestore';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db, auth } from '../lib/firebase';
 import { SchoolConfig, GraduationConfig, Student, TranscriptConfig, EnvelopeConfig, GoodConductConfig } from '../types';
 import { Save, School, Award, CheckCircle2, Layout as LayoutIcon, Image as ImageIcon, Loader2, Maximize2, Move, Type, Paperclip, X, FileText, Mail, Settings as SettingsIcon, ShieldCheck } from 'lucide-react';
@@ -219,11 +219,12 @@ export function Settings() {
 
   const handleSave = async () => {
     try {
-      await setDoc(doc(db, 'settings', 'school'), schoolState);
-      await setDoc(doc(db, 'settings', 'graduation'), gradState);
-      await setDoc(doc(db, 'settings', 'transcript'), transState);
-      await setDoc(doc(db, 'settings', 'envelope'), envState);
-      await setDoc(doc(db, 'settings', 'good_conduct'), skkbState);
+      const ts = serverTimestamp();
+      await setDoc(doc(db, 'settings', 'school'), { ...schoolState, updatedAt: ts });
+      await setDoc(doc(db, 'settings', 'graduation'), { ...gradState, updatedAt: ts });
+      await setDoc(doc(db, 'settings', 'transcript'), { ...transState, updatedAt: ts });
+      await setDoc(doc(db, 'settings', 'envelope'), { ...envState, updatedAt: ts });
+      await setDoc(doc(db, 'settings', 'good_conduct'), { ...skkbState, updatedAt: ts });
       setShowToast(true);
       setTimeout(() => setShowToast(false), 3000);
     } catch (e) {

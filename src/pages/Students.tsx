@@ -413,13 +413,23 @@ function ExcelImportModal({ onClose }: { onClose: () => void }) {
   };
 
   const handleImport = async () => {
+    if (!auth.currentUser) {
+      alert('Anda harus masuk terlebih dahulu.');
+      onClose();
+      return;
+    }
     setStep('importing');
     let successCount = 0;
+    let errorCount = 0;
 
     for (const row of fileData) {
       try {
         const getVal = (key: string) => row[mapping[key]];
-        const parseGradeValue = (val: any) => parseFloat(String(val || 0).replace(',', '.')) || 0;
+        const parseGradeValue = (val: any) => {
+          if (val === undefined || val === null || val === '') return 0;
+          const num = parseFloat(String(val).replace(',', '.'));
+          return isNaN(num) ? 0 : num;
+        };
 
         const createGradeObj = (subKey: string) => {
           const s9 = parseGradeValue(getVal(`${subKey}_s9`));
@@ -433,17 +443,26 @@ function ExcelImportModal({ onClose }: { onClose: () => void }) {
           };
         };
 
-        const graduatedVal = String(getVal('graduated') || 'LULUS').toUpperCase();
+        const graduatedVal = String(getVal('graduated') || 'LULUS').trim().toUpperCase();
         const graduatedStatus = graduatedVal.includes('TIDAK') ? 'TIDAK LULUS' : 'LULUS';
 
-        await addDoc(collection(db, 'students'), {
-          name: String(getVal('name') || ''),
-          nisn: String(getVal('nisn') || ''),
-          birthPlace: String(getVal('birthPlace') || ''),
-          birthDate: String(getVal('birthDate') || ''),
+        const studentName = String(getVal('name') || '').trim();
+        const studentNisn = String(getVal('nisn') || '').trim();
+
+        if (!studentName || !studentNisn) {
+          console.warn('Skipping row due to missing name or NISN:', row);
+          errorCount++;
+          continue;
+        }
+
+        const payload = {
+          name: studentName,
+          nisn: studentNisn,
+          birthPlace: String(getVal('birthPlace') || '').trim(),
+          birthDate: String(getVal('birthDate') || '').trim(),
           graduated: graduatedStatus,
-          examNumber: String(getVal('examNumber') || ''),
-          diplomaNumber: String(getVal('diplomaNumber') || ''),
+          examNumber: String(getVal('examNumber') || '').trim(),
+          diplomaNumber: String(getVal('diplomaNumber') || '').trim(),
           grades: {
             pabp: createGradeObj('pabp'),
             pancasila: createGradeObj('pancasila'),
@@ -457,19 +476,23 @@ function ExcelImportModal({ onClose }: { onClose: () => void }) {
           },
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
-        });
+        };
+
+        console.log('Attempting to add student:', payload);
+        await addDoc(collection(db, 'students'), payload);
         successCount++;
-      } catch (err) {
-        console.error('Error row:', row, err);
+      } catch (err: any) {
+        console.error('Error importing row:', row, 'Error:', err.message, 'Code:', err.code);
+        errorCount++;
       }
     }
-    alert(`Berhasil mengimpor ${successCount} siswa.`);
+    alert(`Impor selesai!\nBerhasil: ${successCount}\nGagal: ${errorCount}`);
     onClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto font-sans">
-      <div className="w-full max-w-3xl rounded-2xl bg-white p-8 shadow-2xl my-8">
+    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto font-sans pt-8 pb-12">
+      <div className="w-full max-w-3xl rounded-2xl bg-white p-8 shadow-2xl mb-8">
         <div className="mb-8 flex items-center justify-between border-b pb-4">
           <div className="flex items-center gap-3">
             <div className="rounded-lg bg-blue-100 p-2">

@@ -3,6 +3,7 @@ import { addDoc, doc, updateDoc, serverTimestamp, collection } from 'firebase/fi
 import { db, auth } from '../lib/firebase';
 import { Student, SubjectGrade } from '../types';
 import { X } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { OperationType, handleFirestoreError, calculateSubjectFinal, cn } from '../lib/utils';
 
 const SUBJECT_LABELS: Record<string, string> = {
@@ -62,17 +63,23 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!auth.currentUser) {
+      toast.error('Anda harus masuk terlebih dahulu.');
+      return;
+    }
     try {
+      const { id, ...dataToSave } = formData as any;
+      const finalData = {
+        ...dataToSave,
+        updatedAt: serverTimestamp()
+      };
+
       if (student?.id) {
-        await updateDoc(doc(db, 'students', student.id), {
-          ...formData,
-          updatedAt: serverTimestamp()
-        });
+        await updateDoc(doc(db, 'students', student.id), finalData);
       } else {
         await addDoc(collection(db, 'students'), {
-          ...formData,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp()
+          ...finalData,
+          createdAt: serverTimestamp()
         });
       }
       onClose();
@@ -101,10 +108,10 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 overflow-y-auto">
-      <div className="w-full max-w-5xl rounded-2xl bg-white p-6 shadow-2xl my-8">
-        <div className="mb-6 flex items-center justify-between border-b pb-4">
-          <h2 className="text-2xl font-black text-gray-900 tracking-tight">
+    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 bg-black/50 overflow-y-auto pt-8 pb-12">
+      <div className="w-full max-w-5xl rounded-2xl bg-white p-6 shadow-2xl mb-8">
+        <div className="mb-4 flex items-center justify-between border-b pb-3">
+          <h2 className="text-xl font-black text-gray-900 tracking-tight">
             {student ? 'Edit Data Siswa' : 'Tambah Siswa Baru'}
           </h2>
           <button onClick={onClose} className="rounded-full p-2 hover:bg-gray-100 transition-colors">
@@ -112,10 +119,10 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-8 font-sans">
-          <div className="bg-gray-50 p-6 rounded-xl border border-gray-100">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-blue-600 mb-4">Informasi Identitas</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <form onSubmit={handleSubmit} className="space-y-6 font-sans">
+          <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
+            <h3 className="text-[10px] font-bold uppercase tracking-widest text-blue-600 mb-3">Informasi Identitas</h3>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div className="space-y-1">
                 <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Nama Lengkap</label>
                 <input 

@@ -19,15 +19,16 @@ const firebaseConfig = {
   measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || localConfig.measurementId,
 };
 
-const databaseId = import.meta.env.VITE_FIREBASE_DATABASE_ID || (localConfig as any).firestoreDatabaseId || '(default)';
+const rawDatabaseId = import.meta.env.VITE_FIREBASE_DATABASE_ID || (localConfig as any).firestoreDatabaseId || '(default)';
+const databaseId = rawDatabaseId === firebaseConfig.projectId ? '(default)' : rawDatabaseId;
 
-// Use '(default)' if databaseId happens to be the projectId (common misconfiguration)
-const finalDatabaseId = (databaseId === firebaseConfig.projectId) 
-  ? '(default)' 
-  : databaseId;
+console.log('--- FIREBASE DEBUG ---');
+console.log('Project ID:', firebaseConfig.projectId);
+console.log('Database ID:', databaseId);
+console.log('----------------------');
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, finalDatabaseId);
+export const db = databaseId === '(default)' ? getFirestore(app) : getFirestore(app, databaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
@@ -55,18 +56,3 @@ export const signOut = async () => {
     toast.error('Gagal keluar.');
   }
 };
-
-async function testConnection() {
-  try {
-    // Only test connection if we have a real project ID and not a placeholder
-    const isPlaceholder = !firebaseConfig.projectId || firebaseConfig.projectId.includes('YOUR_PROJECT_ID');
-    if (!isPlaceholder) {
-      await getDocFromServer(doc(db, 'test', 'connection'));
-    }
-  } catch (error: any) {
-    // We silent this during development to avoid showing "offline" errors 
-    // when the cause is actually just unconfigured domain or missing DB.
-    console.debug("Firebase connection check (intended):", error.message);
-  }
-}
-testConnection();
