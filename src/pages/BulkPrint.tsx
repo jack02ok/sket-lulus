@@ -133,7 +133,7 @@ export function BulkPrint() {
   return (
     <div className="space-y-6">
       {/* Header - Hidden on Print */}
-      <div className="flex flex-col gap-4 border-b pb-6 print:hidden md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-4 border-b pb-6 print:hidden md:flex-row md:items-center md:justify-between" data-html2canvas-ignore>
         <div>
           <h1 className="text-3xl font-black tracking-tight text-gray-900">Cetak Masal</h1>
           <p className="text-gray-500 font-medium">Pilih siswa yang ingin dicetak SKL-nya.</p>
@@ -187,7 +187,7 @@ export function BulkPrint() {
 
       <div className="grid grid-cols-1 gap-8 print:block lg:grid-cols-4">
         {/* Selection Sidebar - Hidden on Print */}
-        <div className="space-y-4 print:hidden lg:col-span-1">
+        <div className="space-y-4 print:hidden lg:col-span-1" data-html2canvas-ignore>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <input 
@@ -241,7 +241,7 @@ export function BulkPrint() {
             </div>
           ) : (
               <div ref={printRef} className="space-y-8 flex flex-col items-center p-8 rounded-3xl border print:border-none print:p-0 print:bg-white print:block" style={{ backgroundColor: 'rgba(243, 244, 246, 0.1)' }}>
-                <div className="mb-4 text-xs font-bold uppercase tracking-widest text-blue-500 print:hidden px-4 py-2 rounded-full border border-blue-100 shadow-sm" style={{ backgroundColor: 'rgba(239, 246, 255, 1)' }}>
+                <div className="mb-4 text-xs font-bold uppercase tracking-widest text-blue-500 print:hidden px-4 py-2 rounded-full border border-blue-100 shadow-sm" style={{ backgroundColor: 'rgba(239, 246, 255, 1)' }} data-html2canvas-ignore>
                   Pratinjau Dokumen ({selectedIds.size} Lembar)
                 </div>
                 {selectedStudents.map((student, idx) => (
@@ -252,7 +252,7 @@ export function BulkPrint() {
                       <div className="p-8 text-red-500">Mohon lengkapi pengaturan sekolah.</div>
                     )}
                     {/* Page indicator for preview only */}
-                    <div className="preview-only absolute -top-6 -right-6 h-12 w-12 flex items-center justify-center rounded-full bg-white shadow-xl text-xs font-black text-gray-900 ring-4 ring-gray-100 print:hidden">
+                    <div className="preview-only absolute -top-6 -right-6 h-12 w-12 flex items-center justify-center rounded-full bg-white shadow-xl text-xs font-black text-gray-900 ring-4 ring-gray-100 print:hidden" data-html2canvas-ignore>
                       {idx + 1}
                     </div>
                   </div>
