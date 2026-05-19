@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useCollection } from 'react-firebase-hooks/firestore';
 import { collection, addDoc, deleteDoc, doc, updateDoc, serverTimestamp, query, orderBy } from 'firebase/firestore';
-import { db, auth } from '../lib/firebase';
+import { db, auth, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student } from '../types';
 import { Trash2, Edit, Plus, FileUp, Search, Download, X, Printer, Loader2, Table, Check, Mail, FileText, MoreVertical, AlertCircle, FileDown, ShieldCheck } from 'lucide-react';
 import { cn, formatGrade, OperationType, handleFirestoreError, calculateAverage } from '../lib/utils';
@@ -11,7 +11,7 @@ import * as XLSX from 'xlsx';
 export function Students() {
   const navigate = useNavigate();
   const [studentsValue, loading, error] = useCollection(
-    query(collection(db, 'students'), orderBy('name', 'asc'))
+    query(getUserCollection('students'), orderBy('name', 'asc'))
   );
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -29,7 +29,7 @@ export function Students() {
   const handleDelete = async (id: string | undefined) => {
     if (!id || !window.confirm('Yakin ingin menghapus data siswa ini?')) return;
     try {
-      await deleteDoc(doc(db, 'students', id));
+      await deleteDoc(getUserDoc('students', id));
       setSelectedIds(prev => {
         const next = new Set(prev);
         next.delete(id);
@@ -46,7 +46,7 @@ export function Students() {
     
     const idsToDelete = Array.from(selectedIds).filter((id): id is string => !!id);
     try {
-      await Promise.all(idsToDelete.map(id => deleteDoc(doc(db, 'students', id))));
+      await Promise.all(idsToDelete.map(id => deleteDoc(getUserDoc('students', id))));
       setSelectedIds(new Set());
     } catch (e) {
       handleFirestoreError(e, OperationType.DELETE, `bulk_delete_students`, auth);
@@ -479,7 +479,7 @@ function ExcelImportModal({ onClose }: { onClose: () => void }) {
         };
 
         console.log('Attempting to add student:', payload);
-        await addDoc(collection(db, 'students'), payload);
+        await addDoc(getUserCollection('students'), payload);
         successCount++;
       } catch (err: any) {
         console.error('Error importing row:', row, 'Error:', err.message, 'Code:', err.code);
