@@ -61,17 +61,29 @@
     }
   },
   "firestore": {
-    "students": {
+    "users/{userId}/students": {
       "schema": "student",
-      "description": "Collection of students data"
+      "description": "Collection of students data for a specific user"
     },
-    "settings/school": {
+    "users/{userId}/settings/school": {
       "schema": "schoolConfig",
-      "description": "Singleton for school settings"
+      "description": "School settings for a specific user"
     },
-    "settings/graduation": {
+    "users/{userId}/settings/graduation": {
       "schema": "graduationConfig",
-      "description": "Singleton for graduation settings"
+      "description": "Graduation settings for a specific user"
+    },
+    "users/{userId}/settings/transcript": {
+      "schema": "transcriptConfig",
+      "description": "Transcript settings for a specific user"
+    },
+    "users/{userId}/settings/envelope": {
+      "schema": "envelopeConfig",
+      "description": "Envelope settings for a specific user"
+    },
+    "users/{userId}/settings/good_conduct": {
+      "schema": "goodConductConfig",
+      "description": "Good conduct (SKKB) settings for a specific user"
     }
   }
 }
