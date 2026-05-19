@@ -123,7 +123,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 Dikembangkan oleh:
               </p>
               <p className="text-sm font-semibold text-gray-700">
-                Jaka Saputra & Aziz Zulkarnaen
+                Jaka Saputra & Aziz Zulkarnain
               </p>
             </div>
           </div>
