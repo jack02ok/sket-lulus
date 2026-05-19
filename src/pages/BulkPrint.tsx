@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useCollection, useDocument } from 'react-firebase-hooks/firestore';
-import { collection, query, orderBy, doc } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { query, orderBy } from 'firebase/firestore';
+import { db, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, GraduationConfig } from '../types';
 import { SKLTemplate } from './PrintSKL';
 import { Printer, Loader2, Search, CheckCircle2, Circle, GraduationCap, ExternalLink, FileJson } from 'lucide-react';
@@ -15,9 +15,9 @@ export function BulkPrint() {
   const isRaw = location.pathname.startsWith('/print/bulk');
   const idsFromUrl = searchParams.get('ids')?.split(',') || [];
 
-  const [studentsValue, loading] = useCollection(query(collection(db, 'students'), orderBy('name', 'asc')));
-  const [schoolDoc, schoolLoading] = useDocument(doc(db, 'settings', 'school'));
-  const [gradDoc, gradLoading] = useDocument(doc(db, 'settings', 'graduation'));
+  const [studentsValue, loading] = useCollection(query(getUserCollection('students'), orderBy('name', 'asc')));
+  const [schoolDoc, schoolLoading] = useDocument(getUserDoc('settings', 'school'));
+  const [gradDoc, gradLoading] = useDocument(getUserDoc('settings', 'graduation'));
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set(idsFromUrl));
   const [searchTerm, setSearchTerm] = useState('');
