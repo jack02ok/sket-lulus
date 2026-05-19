@@ -1,7 +1,7 @@
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { doc } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { db, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, GraduationConfig, TranscriptConfig } from '../types';
 import { ChevronLeft, Printer, Download, Edit, ExternalLink, FileJson, Loader2 } from 'lucide-react';
 import { calculateAverage, formatGrade, calculateSubjectFinal, cn } from '../lib/utils';
@@ -15,9 +15,9 @@ export function PrintTranscript() {
   const location = useLocation();
   const isRaw = location.pathname.startsWith('/print/transcript/');
   
-  const [studentDoc, studentLoading] = useDocument(id ? doc(db, 'students', id) : null);
-  const [schoolDoc, schoolLoading] = useDocument(doc(db, 'settings', 'school'));
-  const [transDoc, transLoading] = useDocument(doc(db, 'settings', 'transcript'));
+  const [studentDoc, studentLoading] = useDocument(id ? getUserDoc('students', id) : null);
+  const [schoolDoc, schoolLoading] = useDocument(getUserDoc('settings', 'school'));
+  const [transDoc, transLoading] = useDocument(getUserDoc('settings', 'transcript'));
   
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
