@@ -1,7 +1,7 @@
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { doc } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { db, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, GoodConductConfig } from '../types';
 import { ChevronLeft, Printer, Download, Loader2 } from 'lucide-react';
 import { cn } from '../lib/utils';
@@ -14,9 +14,9 @@ export function PrintGoodConduct() {
   const location = useLocation();
   const isRaw = location.pathname.startsWith('/print/skkb/');
   
-  const [studentDoc, studentLoading] = useDocument(id ? doc(db, 'students', id) : null);
-  const [schoolDoc, schoolLoading] = useDocument(doc(db, 'settings', 'school'));
-  const [skkbDoc, skkbLoading] = useDocument(doc(db, 'settings', 'good_conduct'));
+  const [studentDoc, studentLoading] = useDocument(id ? getUserDoc('students', id) : null);
+  const [schoolDoc, schoolLoading] = useDocument(getUserDoc('settings', 'school'));
+  const [skkbDoc, skkbLoading] = useDocument(getUserDoc('settings', 'good_conduct'));
   
   const [isExporting, setIsExporting] = useState(false);
   const templateRef = useRef<HTMLDivElement>(null);
