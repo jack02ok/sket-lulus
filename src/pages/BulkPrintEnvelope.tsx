@@ -1,7 +1,7 @@
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useCollection, useDocument } from 'react-firebase-hooks/firestore';
-import { collection, doc, query, orderBy } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { query, orderBy } from 'firebase/firestore';
+import { db, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, EnvelopeConfig } from '../types';
 import { ChevronLeft, Printer, Download, Search, Loader2, FileJson } from 'lucide-react';
 import { useRef, useState, forwardRef } from 'react';
@@ -16,10 +16,10 @@ export function BulkPrintEnvelope() {
   const idsFromUrl = searchParams.get('ids')?.split(',') || [];
   
   const [studentsSnapshot, loading] = useCollection(
-    query(collection(db, 'students'), orderBy('name', 'asc'))
+    query(getUserCollection('students'), orderBy('name', 'asc'))
   );
-  const [schoolDoc, schoolLoading] = useDocument(doc(db, 'settings', 'school'));
-  const [envDoc, envLoading] = useDocument(doc(db, 'settings', 'envelope'));
+  const [schoolDoc, schoolLoading] = useDocument(getUserDoc('settings', 'school'));
+  const [envDoc, envLoading] = useDocument(getUserDoc('settings', 'envelope'));
   
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set(idsFromUrl));
   const [searchTerm, setSearchTerm] = useState('');
