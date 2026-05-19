@@ -1,202 +1,137 @@
-import { useSearchParams, useNavigate } from 'react-router-dom';
-import { useCollection, useDocument } from 'react-firebase-hooks/firestore';
-import { query, orderBy } from 'firebase/firestore';
-import { db, getUserCollection, getUserDoc } from '../lib/firebase';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useDocument } from 'react-firebase-hooks/firestore';
+import { doc } from 'firebase/firestore';
+import { db, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, EnvelopeConfig } from '../types';
-import { ChevronLeft, Printer, Download, Search, Loader2, FileJson } from 'lucide-react';
+import { ChevronLeft, Printer, Download, Loader2 } from 'lucide-react';
 import { useRef, useState, forwardRef } from 'react';
 import html2pdf from 'html2pdf.js';
 import { cn } from '../lib/utils';
 
-import { DEFAULT_ENVELOPE_CONFIG } from './PrintEnvelope';
+export const DEFAULT_ENVELOPE_CONFIG: EnvelopeConfig = {
+  layout: {
+    paperSize: '230x110',
+    orientation: 'landscape',
+    margins: { top: 10, right: 10, bottom: 10, left: 10 },
+    fontSize: 12,
+    fontFamily: 'sans-serif',
+    useColor: true,
+    showLogo: true,
+    fullHeaderHeight: 30,
+    logoSize: 96
+  },
+  recipient: {
+    paddingLeft: 120,
+    paddingTop: 50,
+    fontSize: 16
+  }
+};
 
-export function BulkPrintEnvelope() {
-  const [searchParams] = useSearchParams();
+export function PrintEnvelope() {
+  const { id } = useParams();
   const navigate = useNavigate();
-  const idsFromUrl = searchParams.get('ids')?.split(',') || [];
-  
-  const [studentsSnapshot, loading] = useCollection(
-    query(getUserCollection('students'), orderBy('name', 'asc'))
-  );
+  const [studentDoc, studentLoading] = useDocument(getUserDoc('students', id || 'placeholder'));
   const [schoolDoc, schoolLoading] = useDocument(getUserDoc('settings', 'school'));
   const [envDoc, envLoading] = useDocument(getUserDoc('settings', 'envelope'));
   
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set(idsFromUrl));
-  const [searchTerm, setSearchTerm] = useState('');
   const [isExporting, setIsExporting] = useState(false);
-  const printRef = useRef<HTMLDivElement>(null);
+  const templateRef = useRef<HTMLDivElement>(null);
 
-  const students = studentsSnapshot?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Student)) || [];
+  const student = studentDoc?.data() as Student;
   const school = schoolDoc?.data() as SchoolConfig;
   const envelope = (envDoc?.data() as EnvelopeConfig) || DEFAULT_ENVELOPE_CONFIG;
 
-  const filteredStudents = students.filter(s => 
-    s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    s.nisn.includes(searchTerm)
-  );
+  if (studentLoading || schoolLoading || envLoading) return <div className="p-8 text-center text-gray-400">Memuat data...</div>;
+  if (!student || !school) return <div className="p-8 text-center">Data tidak ditemukan.</div>;
 
-  const toggleSelect = (id: string) => {
-    setSelectedIds(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  const handlePrint = () => {
+    window.print();
   };
-
-  const toggleSelectAll = () => {
-    if (selectedIds.size === filteredStudents.length) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(filteredStudents.map(s => s.id!)));
-    }
-  };
-
-  const selectedStudents = students.filter(s => selectedIds.has(s.id!));
 
   const handleDownloadPDF = async () => {
-    if (!printRef.current || selectedStudents.length === 0) return;
+    if (!templateRef.current || !student || !envelope) return;
     
     setIsExporting(true);
-    const element = printRef.current;
+    const element = templateRef.current;
     
     const opt = {
       margin: 0,
-      filename: `Amplop_Masal_${new Date().toLocaleDateString()}.pdf`,
+      filename: `Amplop_${student.name.replace(/\s+/g, '_')}.pdf`,
       image: { type: 'jpeg' as const, quality: 1.0 },
       html2canvas: { 
-        scale: 3, 
+        scale: 4, 
         useCORS: true, 
         logging: false,
-        letterRendering: true
+        letterRendering: true,
       },
       jsPDF: { 
         unit: 'mm', 
         format: envelope.layout.paperSize === '230x110' ? ([230, 110] as [number, number]) : (envelope.layout.paperSize as any),
         orientation: envelope.layout.orientation,
         compress: true
-      },
-      pagebreak: { mode: 'css' as const, before: '.break-before-page' }
+      }
     };
     
     try {
       await html2pdf().from(element).set(opt).save();
-    } catch (err) {
-      console.error(err);
-      alert('Gagal mendownload PDF');
+    } catch (error) {
+      console.error('PDF Export Error:', error);
+      alert('Gagal mengekspor PDF.');
     } finally {
       setIsExporting(false);
     }
   };
 
-  const handlePrint = () => {
-    window.print();
-  };
-
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      {/* Header */}
-      <div className="sticky top-0 z-20 flex items-center justify-between border-b bg-white/80 px-6 py-4 backdrop-blur-md print:hidden">
+    <div className="min-h-screen bg-gray-50 pb-20">
+      <div className="sticky top-0 z-10 flex items-center justify-between border-b bg-white bg-opacity-80 px-6 py-4 backdrop-blur-md print:hidden">
         <div className="flex items-center gap-4">
-          <button onClick={() => navigate(-1)} className="rounded-full p-2 hover:bg-gray-100 transition-colors">
+          <button 
+            onClick={() => navigate(-1)}
+            className="rounded-full p-2 hover:bg-gray-100 transition-colors"
+          >
             <ChevronLeft className="h-5 w-5" />
           </button>
-          <h1 className="text-xl font-bold text-gray-900">Cetak Amplop Masal</h1>
-        </div>
-        
-        <div className="flex items-center gap-3">
-          <div className="relative mr-4">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-            <input 
-              type="text" 
-              placeholder="Cari nama/NISN..."
-              className="w-64 rounded-lg border border-gray-200 py-2 pl-10 pr-4 text-sm outline-none ring-blue-500 transition-all focus:ring-2"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
+          <div>
+            <h1 className="text-lg font-bold text-gray-900">Cetak Amplop</h1>
+            <p className="text-xs text-gray-500">{student.name} • {student.nisn}</p>
           </div>
-
+        </div>
+        <div className="flex items-center gap-3">
           <button 
-            disabled={selectedIds.size === 0 || isExporting}
             onClick={handleDownloadPDF}
-            className="flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-bold text-orange-700 hover:bg-orange-100 shadow-sm transition-all disabled:opacity-50"
+            disabled={isExporting}
+            className={cn(
+              "flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-semibold text-orange-700 hover:bg-orange-100 shadow-sm transition-colors",
+              isExporting && "opacity-50 cursor-not-allowed"
+            )}
           >
-            {isExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileJson className="h-4 w-4" />}
-            {isExporting ? 'Proses...' : `PDF (${selectedIds.size})`}
+            {isExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            {isExporting ? 'Memproses...' : 'Simpan PDF'}
           </button>
-
           <button 
-            disabled={selectedIds.size === 0}
             onClick={handlePrint}
-            className="flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-2 text-sm font-bold text-white shadow-md transition-all hover:bg-blue-700 hover:shadow-lg active:scale-95 disabled:bg-gray-300"
+            className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-md transition-all hover:bg-blue-700 hover:shadow-lg active:scale-95"
           >
             <Printer className="h-4 w-4" />
-            Cetak ({selectedIds.size})
+            Cetak Sekarang
           </button>
         </div>
       </div>
 
-      <div className="flex flex-1 overflow-hidden p-6 gap-6">
-        {/* Student Selector Sidebar */}
-        <div className="w-80 overflow-y-auto rounded-2xl border bg-white p-4 shadow-sm print:hidden">
-          <div className="mb-4 flex items-center justify-between border-b pb-4">
-            <span className="text-sm font-bold text-gray-700">{selectedIds.size} Terpilih</span>
-            <button onClick={toggleSelectAll} className="text-xs font-semibold text-blue-600 hover:underline">
-              {selectedIds.size === filteredStudents.length ? 'Batal Semua' : 'Pilih Semua'}
-            </button>
-          </div>
-          
-          <div className="space-y-1">
-            {loading || schoolLoading || envLoading ? (
-              <div className="py-8 text-center text-gray-400">Loading data...</div>
-            ) : filteredStudents.map(student => (
-              <label 
-                key={student.id} 
-                className={cn(
-                  "flex cursor-pointer items-center gap-3 rounded-lg p-3 transition-all hover:bg-gray-50",
-                  selectedIds.has(student.id!) && "bg-blue-50/50 ring-1 ring-blue-100"
-                )}
-              >
-                <input 
-                  type="checkbox" 
-                  className="h-4 w-4 rounded border-gray-300 text-blue-600 accent-blue-600"
-                  checked={selectedIds.has(student.id!)}
-                  onChange={() => toggleSelect(student.id!)}
-                />
-                <div className="flex-1 overflow-hidden">
-                  <div className="truncate text-sm font-bold text-gray-900">{student.name}</div>
-                  <div className="text-[10px] text-gray-500">{student.nisn}</div>
-                </div>
-              </label>
-            ))}
-          </div>
-        </div>
-
-        {/* Preview Area */}
-        <div className="flex-1 overflow-y-auto rounded-2xl border border-dashed bg-gray-100/50 p-8 shadow-inner print:p-0 print:m-0 print:border-none print:shadow-none print:bg-white print:overflow-visible">
-          {selectedStudents.length === 0 ? (
-            <div className="flex h-full items-center justify-center text-gray-400">
-              Pilih siswa di sebelah kiri untuk melihat pratinjau.
-            </div>
-          ) : (
-            <div ref={printRef} className="mx-auto space-y-8 flex flex-col items-center">
-              {selectedStudents.map((student, idx) => (
-                <div key={student.id} className={cn(
-                  "print:m-0",
-                  idx > 0 && "break-before-page"
-                )}>
-                  <EnvelopeTemplate student={student} school={school} config={envelope} />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+      <div className="flex justify-center p-4 print:p-0 print:m-0 bg-gray-100/50 rounded-2xl border border-dashed border-gray-200 mt-8 mx-4">
+         <div className="py-8">
+            <EnvelopeTemplate ref={templateRef} student={student} school={school} config={envelope} />
+         </div>
       </div>
     </div>
   );
 }
 
-const EnvelopeTemplate = ({ student, school, config }: { student: Student; school: SchoolConfig; config: EnvelopeConfig }) => {
+export const EnvelopeTemplate = forwardRef<HTMLDivElement, { student: Student; school: SchoolConfig; config: EnvelopeConfig }>(({ student, school, config }, ref) => {
+  const layout = config?.layout || DEFAULT_ENVELOPE_CONFIG.layout;
+  const recipient = config?.recipient || DEFAULT_ENVELOPE_CONFIG.recipient;
+  
   const header = school.headerSettings || {
     fontSizeKab: 14,
     fontSizeDinas: 16,
@@ -207,20 +142,21 @@ const EnvelopeTemplate = ({ student, school, config }: { student: Student; schoo
     logoSize: 96
   };
 
-  const paperWidth = config.layout.paperSize === '230x110' ? '230mm' : (config.layout.paperSize === 'A4' ? '210mm' : '215mm');
-  const paperHeight = config.layout.paperSize === '230x110' ? '110mm' : (config.layout.paperSize === 'A4' ? '297mm' : '330mm');
+  const paperWidth = layout.paperSize === '230x110' ? '230mm' : (layout.paperSize === 'A4' ? '210mm' : '215mm');
+  const paperHeight = layout.paperSize === '230x110' ? '110mm' : (layout.paperSize === 'A4' ? '297mm' : '330mm');
 
   return (
     <div 
+      ref={ref}
       className={cn(
         "bg-white shadow-2xl border print:shadow-none print:border-none print:m-0 overflow-hidden break-inside-avoid relative",
-        !config.layout.useColor && "print:grayscale"
+        !layout.useColor && "print:grayscale"
       )}
       style={{ 
-        width: config.layout.orientation === 'landscape' ? paperWidth : paperHeight,
-        height: config.layout.orientation === 'landscape' ? paperHeight : paperWidth,
-        padding: `${config.layout.margins.top}mm ${config.layout.margins.right}mm ${config.layout.margins.bottom}mm ${config.layout.margins.left}mm`,
-        fontFamily: config.layout.fontFamily,
+        width: layout.orientation === 'landscape' ? paperWidth : paperHeight,
+        height: layout.orientation === 'landscape' ? paperHeight : paperWidth,
+        padding: `${layout.margins.top}mm ${layout.margins.right}mm ${layout.margins.bottom}mm ${layout.margins.left}mm`,
+        fontFamily: layout.fontFamily,
         boxSizing: 'border-box',
         color: '#000000',
         backgroundColor: '#ffffff'
@@ -228,14 +164,14 @@ const EnvelopeTemplate = ({ student, school, config }: { student: Student; schoo
     >
       <style dangerouslySetInnerHTML={{ __html: `
         @page {
-          size: ${config.layout.paperSize === '230x110' ? '230mm 110mm' : config.layout.paperSize} ${config.layout.orientation};
+          size: ${layout.paperSize === '230x110' ? '230mm 110mm' : layout.paperSize} ${layout.orientation};
           margin: 0;
         }
       `}} />
 
       {/* School Header */}
       {school.useEnvelopeHeaderImage && school.envelopeHeaderUrl ? (
-        <div className="mb-6 w-full" style={{ height: `${config.layout.fullHeaderHeight}mm` }}>
+        <div className="mb-6 w-full" style={{ height: `${layout.fullHeaderHeight}mm` }}>
           <img 
             referrerPolicy="no-referrer"
             src={school.envelopeHeaderUrl} 
@@ -244,7 +180,7 @@ const EnvelopeTemplate = ({ student, school, config }: { student: Student; schoo
           />
         </div>
       ) : school.useFullHeaderImage && school.fullHeaderUrl ? (
-        <div className="mb-6 w-full" style={{ height: `${config.layout.fullHeaderHeight}mm` }}>
+        <div className="mb-6 w-full" style={{ height: `${layout.fullHeaderHeight}mm` }}>
           <img 
             referrerPolicy="no-referrer"
             src={school.fullHeaderUrl} 
@@ -255,12 +191,12 @@ const EnvelopeTemplate = ({ student, school, config }: { student: Student; schoo
       ) : (
         <div className={cn("flex items-center gap-4 border-b-2 border-black pb-4 mb-4", header.alignment === 'center' ? "text-center flex-col" : "text-left")}>
           <div className="flex items-center gap-4 w-full">
-            {config.layout.showLogo && school.logoUrl && (
+            {layout.showLogo && school.logoUrl && (
               <img 
                 referrerPolicy="no-referrer"
                 src={school.logoUrl} 
                 alt="Logo" 
-                style={{ width: `${config.layout.logoSize}px`, height: 'auto' }}
+                style={{ width: `${layout.logoSize}px`, height: 'auto' }}
                 className="print:block"
               />
             )}
@@ -286,21 +222,21 @@ const EnvelopeTemplate = ({ student, school, config }: { student: Student; schoo
       <div 
         className="flex"
         style={{ 
-          paddingTop: `${config.recipient.paddingTop}mm`,
-          paddingLeft: `${config.recipient.paddingLeft}mm`
+          paddingTop: `${recipient.paddingTop}mm`,
+          paddingLeft: `${recipient.paddingLeft}mm`
         }}
       >
         <div className="w-full">
            <div className="pl-4 py-2">
-              <p style={{ fontSize: `${config.layout.fontSize}px` }} className="uppercase font-bold text-gray-700 mb-1">Kepada Yth.</p>
-              <h2 style={{ fontSize: `${config.recipient.fontSize}px` }} className="font-bold uppercase border-b border-black pb-1 mb-2 inline-block">
+              <p style={{ fontSize: `${layout.fontSize}px` }} className="uppercase font-bold text-gray-700 mb-1">Kepada Yth.</p>
+              <h2 style={{ fontSize: `${recipient.fontSize}px` }} className="font-bold uppercase border-b border-black pb-1 mb-2 inline-block">
                 {student.name}
               </h2>
-              <p style={{ fontSize: `${config.layout.fontSize}px` }} className="font-mono">No. Peserta: <span className="font-bold">{student.examNumber || '-'}</span></p>
-              <p style={{ fontSize: `${config.layout.fontSize}px` }} className="font-mono">NISN: <span className="font-bold">{student.nisn}</span></p>
+              <p style={{ fontSize: `${layout.fontSize}px` }} className="font-mono">No. Peserta: <span className="font-bold">{student.examNumber || '-'}</span></p>
+              <p style={{ fontSize: `${layout.fontSize}px` }} className="font-mono">NISN: <span className="font-bold">{student.nisn}</span></p>
            </div>
         </div>
       </div>
     </div>
   );
-};
+});
