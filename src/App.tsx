@@ -18,10 +18,12 @@ import { BulkPrintEnvelope } from './pages/BulkPrintEnvelope';
 import { PrintEnvelope } from './pages/PrintEnvelope';
 import { PrintGoodConduct } from './pages/PrintGoodConduct';
 import { BulkPrintGoodConduct } from './pages/BulkPrintGoodConduct';
+import { Toaster } from 'react-hot-toast';
 
 export default function App() {
   return (
     <BrowserRouter>
+      <Toaster position="top-right" />
       <AuthGuard>
         <Routes>
           <Route path="/" element={<Layout><Dashboard /></Layout>} />

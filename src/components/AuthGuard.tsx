@@ -1,10 +1,11 @@
 import React from 'react';
 import { useAuthState } from 'react-firebase-hooks/auth';
 import { auth, signIn } from '../lib/firebase';
-import { LogIn } from 'lucide-react';
+import { LogIn, Loader2 } from 'lucide-react';
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const [user, loading, error] = useAuthState(auth);
+  const [isLoggingIn, setIsLoggingIn] = React.useState(false);
 
   if (loading) {
     return (
@@ -26,10 +27,22 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
           <h1 className="mb-2 text-center text-2xl font-bold text-gray-900">Admin SKL SD</h1>
           <p className="mb-8 text-center text-gray-600">Silakan masuk dengan akun Google Anda untuk mengelola SKL.</p>
           <button
-            onClick={signIn}
-            className="flex w-full items-center justify-center gap-3 rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white transition-colors hover:bg-blue-700 active:scale-[0.98]"
+            onClick={async () => {
+              setIsLoggingIn(true);
+              try {
+                await signIn();
+              } finally {
+                setIsLoggingIn(false);
+              }
+            }}
+            disabled={isLoggingIn}
+            className="flex w-full items-center justify-center gap-3 rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white transition-all hover:bg-blue-700 active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed"
           >
-            Masuk dengan Google
+            {isLoggingIn ? (
+              <Loader2 className="h-5 w-5 animate-spin" />
+            ) : (
+              'Masuk dengan Google'
+            )}
           </button>
         </div>
       </div>
