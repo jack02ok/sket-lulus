@@ -21,8 +21,13 @@ const firebaseConfig = {
 
 const databaseId = import.meta.env.VITE_FIREBASE_DATABASE_ID || (localConfig as any).firestoreDatabaseId || '(default)';
 
+// Use '(default)' if databaseId happens to be the projectId (common misconfiguration)
+const finalDatabaseId = (databaseId === firebaseConfig.projectId) 
+  ? '(default)' 
+  : databaseId;
+
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, databaseId);
+export const db = getFirestore(app, finalDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
