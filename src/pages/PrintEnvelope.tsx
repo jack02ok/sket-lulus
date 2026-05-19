@@ -1,7 +1,7 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { doc } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { db, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, EnvelopeConfig } from '../types';
 import { ChevronLeft, Printer, Download, Loader2 } from 'lucide-react';
 import { useRef, useState, forwardRef } from 'react';
@@ -30,9 +30,9 @@ export const DEFAULT_ENVELOPE_CONFIG: EnvelopeConfig = {
 export function PrintEnvelope() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [studentDoc, studentLoading] = useDocument(doc(db, 'students', id || 'placeholder'));
-  const [schoolDoc, schoolLoading] = useDocument(doc(db, 'settings', 'school'));
-  const [envDoc, envLoading] = useDocument(doc(db, 'settings', 'envelope'));
+  const [studentDoc, studentLoading] = useDocument(getUserDoc('students', id || 'placeholder'));
+  const [schoolDoc, schoolLoading] = useDocument(getUserDoc('settings', 'school'));
+  const [envDoc, envLoading] = useDocument(getUserDoc('settings', 'envelope'));
   
   const [isExporting, setIsExporting] = useState(false);
   const templateRef = useRef<HTMLDivElement>(null);
@@ -84,7 +84,7 @@ export function PrintEnvelope() {
 
   return (
     <div className="min-h-screen bg-gray-50 pb-20">
-      <div className="sticky top-0 z-10 flex items-center justify-between border-b bg-white bg-opacity-80 px-6 py-4 backdrop-blur-md print:hidden">
+      <div className="sticky top-0 z-10 flex items-center justify-between border-b bg-white bg-opacity-80 px-6 py-4 backdrop-blur-md print:hidden" data-html2canvas-ignore>
         <div className="flex items-center gap-4">
           <button 
             onClick={() => navigate(-1)}
@@ -119,7 +119,7 @@ export function PrintEnvelope() {
         </div>
       </div>
 
-      <div className="flex justify-center p-4 print:p-0 print:m-0 bg-gray-100/50 rounded-2xl border border-dashed border-gray-200 mt-8 mx-4">
+      <div className="flex justify-center p-4 print:p-0 print:m-0 rounded-2xl border border-dashed border-gray-200 mt-8 mx-4" style={{ backgroundColor: 'rgba(243, 244, 246, 0.5)' }}>
          <div className="py-8">
             <EnvelopeTemplate ref={templateRef} student={student} school={school} config={envelope} />
          </div>
