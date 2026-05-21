@@ -14,6 +14,7 @@ export function Students() {
     query(getUserCollection('students'), orderBy('name', 'asc'))
   );
   const [searchTerm, setSearchTerm] = useState('');
+  const [graduationFilter, setGraduationFilter] = useState('ALL');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
@@ -21,10 +22,12 @@ export function Students() {
   const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
 
   const students = studentsValue?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Student)) || [];
-  const filteredStudents = students.filter(s => 
-    s.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    s.nisn.includes(searchTerm)
-  );
+  const filteredStudents = students.filter(s => {
+    const searchLower = searchTerm.toLowerCase();
+    const matchesSearch = s.name.toLowerCase().includes(searchLower) || s.nisn.includes(searchTerm);
+    const matchesStatus = graduationFilter === 'ALL' || s.graduated === graduationFilter;
+    return matchesSearch && matchesStatus;
+  });
 
   const handleDelete = async (id: string | undefined) => {
     if (!id || !window.confirm('Yakin ingin menghapus data siswa ini?')) return;
@@ -166,15 +169,30 @@ export function Students() {
 
       <div className="rounded-xl border bg-white shadow-sm overflow-hidden">
         <div className="border-b p-4">
-          <div className="relative max-w-sm">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-            <input 
-              type="text" 
-              placeholder="Cari nama atau NISN..." 
-              className="w-full rounded-lg border border-gray-200 bg-gray-50 py-2 pl-10 pr-4 text-sm focus:border-blue-500 focus:outline-none"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
+          <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
+            <div className="relative w-full max-w-sm">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+              <input 
+                type="text" 
+                placeholder="Cari nama atau NISN..." 
+                className="w-full rounded-lg border border-gray-200 bg-gray-50 py-2 pl-10 pr-4 text-sm focus:border-blue-500 focus:outline-none"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            
+            <div className="flex items-center gap-2 w-full md:w-auto">
+              <span className="text-sm font-medium text-gray-500 whitespace-nowrap">Filter Status:</span>
+              <select
+                className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-medium text-gray-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none min-w-[160px] transition-all"
+                value={graduationFilter}
+                onChange={(e) => setGraduationFilter(e.target.value)}
+              >
+                <option value="ALL">Semua Status</option>
+                <option value="LULUS">LULUS</option>
+                <option value="TIDAK LULUS">TIDAK LULUS</option>
+              </select>
+            </div>
           </div>
         </div>
 
