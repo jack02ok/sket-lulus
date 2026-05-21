@@ -42,6 +42,8 @@ export default function App() {
           <Route path="/print/skkb/:id" element={<PrintGoodConduct />} />
           <Route path="/print/bulk" element={<BulkPrint />} />
           <Route path="/print/transcript-bulk" element={<BulkPrintTranscript />} />
+          <Route path="/print/envelope-bulk" element={<BulkPrintEnvelope />} />
+          <Route path="/print/skkb-bulk" element={<BulkPrintGoodConduct />} />
         </Routes>
       </AuthGuard>
     </BrowserRouter>
