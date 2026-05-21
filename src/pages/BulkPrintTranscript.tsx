@@ -72,18 +72,21 @@ export function BulkPrintTranscript() {
     const element = printRef.current;
     const layout = transcript.layout || { paperSize: 'A4', orientation: 'portrait' };
     
-    const previewIndicators = element.querySelectorAll('.preview-only');
-    previewIndicators.forEach(el => (el as HTMLElement).style.display = 'none');
+    // Hide preview elements before capturing
+    const previewElements = element.querySelectorAll('[data-html2canvas-ignore], .preview-only');
+    const originalStyles = Array.from(previewElements).map(el => (el as HTMLElement).style.display);
+    previewElements.forEach(el => (el as HTMLElement).style.display = 'none');
 
     const opt = {
       margin: 0,
       filename: `Transkrip_Masal_${new Date().toLocaleDateString()}.pdf`,
       image: { type: 'jpeg' as const, quality: 1.0 },
       html2canvas: { 
-        scale: 3, 
+        scale: 2, 
         useCORS: true, 
         logging: false,
-        letterRendering: true
+        letterRendering: true,
+        backgroundColor: '#ffffff'
       },
       jsPDF: { 
         unit: 'mm', 
@@ -100,15 +103,13 @@ export function BulkPrintTranscript() {
       console.error(err);
       alert('Gagal mendownload PDF');
     } finally {
-      previewIndicators.forEach(el => (el as HTMLElement).style.display = '');
+      // Restore preview elements
+      previewElements.forEach((el, i) => (el as HTMLElement).style.display = originalStyles[i]);
       setIsExporting(false);
     }
   };
 
-  const handleOpenNewTab = () => {
-    const ids = Array.from(selectedIds).join(',');
-    window.open(`/print/transcript-bulk?ids=${ids}`, '_blank');
-  };
+  const idsParam = Array.from(selectedIds).join(',');
 
   if (loading || schoolLoading || transLoading) return (
     <div className="flex h-64 items-center justify-center text-gray-400">
@@ -154,14 +155,18 @@ export function BulkPrintTranscript() {
             {isExporting ? 'Proses...' : `PDF (${selectedIds.size})`}
           </button>
 
-          <button 
-            disabled={selectedIds.size === 0}
-            onClick={handleOpenNewTab}
-            className="flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-50 shadow-sm transition-all disabled:opacity-50"
+          <a 
+            href={selectedIds.size > 0 ? `/print/transcript-bulk?ids=${idsParam}` : '#'}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(
+              "flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-50 shadow-sm transition-all",
+              selectedIds.size === 0 && "opacity-50 pointer-events-none"
+            )}
           >
             <ExternalLink className="h-4 w-4" />
             Tab Baru
-          </button>
+          </a>
 
           <button 
             disabled={selectedIds.size === 0}
