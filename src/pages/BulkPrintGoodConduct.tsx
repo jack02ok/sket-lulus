@@ -4,9 +4,9 @@ import { query, orderBy } from 'firebase/firestore';
 import { db, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, GoodConductConfig } from '../types';
 import { SKKBTemplate } from './PrintGoodConduct';
-import { Printer, Loader2, Search, CheckCircle2, Circle, GraduationCap, ShieldCheck, Download } from 'lucide-react';
+import { Printer, Loader2, Search, CheckCircle2, Circle, GraduationCap, ShieldCheck, Download, ExternalLink } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useLocation } from 'react-router-dom';
 import html2pdf from 'html2pdf.js';
 
 export function BulkPrintGoodConduct() {
@@ -23,6 +23,8 @@ export function BulkPrintGoodConduct() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isExporting, setIsExporting] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+  const isRaw = location.pathname.startsWith('/print/skkb-bulk');
 
   const students = studentsSnapshot?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Student)) || [];
   const school = schoolDoc?.data() as SchoolConfig;
@@ -46,6 +48,15 @@ export function BulkPrintGoodConduct() {
 
   const selectedStudents = students.filter(s => selectedIds.has(s.id!));
 
+  React.useEffect(() => {
+    if (isRaw && !loading && !schoolLoading && !skkbLoading && school && config && selectedIds.size > 0) {
+      const timer = setTimeout(() => {
+        window.print();
+      }, 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [isRaw, loading, schoolLoading, skkbLoading, school, config, selectedIds.size]);
+
   const handlePrint = () => {
     window.print();
   };
@@ -56,11 +67,24 @@ export function BulkPrintGoodConduct() {
     setIsExporting(true);
     const element = printRef.current;
     
+    // Temporarily show the print container for capture if it's hidden
+    const isHidden = element.classList.contains('hidden');
+    if (isHidden) {
+      element.classList.remove('hidden');
+      element.style.position = 'fixed';
+      element.style.top = '-10000px';
+    }
+
     const opt = {
       margin: 0,
       filename: `SKKB_Masal_${new Date().toISOString().split('T')[0]}.pdf`,
       image: { type: 'jpeg' as const, quality: 1.0 },
-      html2canvas: { scale: 3, useCORS: true },
+      html2canvas: { 
+        scale: 2, 
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff'
+      },
       jsPDF: { 
         unit: 'mm', 
         format: 'a4', 
@@ -72,10 +96,35 @@ export function BulkPrintGoodConduct() {
     
     try {
       await html2pdf().from(element).set(opt).save();
+    } catch (err) {
+      console.error(err);
+      alert('Gagal mendownload PDF');
     } finally {
+      if (isHidden) {
+        element.classList.add('hidden');
+        element.style.position = '';
+        element.style.top = '';
+      }
       setIsExporting(false);
     }
   };
+
+  const idsParam = Array.from(selectedIds).join(',');
+
+  if (isRaw) {
+    return (
+      <div ref={printRef} className="bg-white block">
+        {selectedStudents.map((student, idx) => (
+          <div key={student.id} className={cn(
+             "bg-white",
+             idx > 0 && "break-before-page"
+          )}>
+            <SKKBTemplate student={student} school={school} config={config} />
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   if (loading || schoolLoading || skkbLoading) return (
     <div className="flex h-64 items-center justify-center">
@@ -111,6 +160,19 @@ export function BulkPrintGoodConduct() {
             {isExporting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
             Download PDF
           </button>
+          <a 
+            href={selectedIds.size > 0 ? `/print/skkb-bulk?ids=${idsParam}` : '#'}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(
+              "flex items-center gap-2 rounded-xl bg-white border-2 border-gray-100 px-6 py-3 font-bold text-gray-700 shadow-sm transition-all",
+              selectedIds.size === 0 && "opacity-50 pointer-events-none"
+            )}
+          >
+            <ExternalLink className="h-5 w-5" />
+            Tab Baru
+          </a>
+
           <button 
             onClick={handlePrint}
             disabled={selectedIds.size === 0}
