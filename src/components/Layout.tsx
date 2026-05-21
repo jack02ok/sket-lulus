@@ -29,10 +29,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Sidebar */}
-      <aside className={cn(
-        "fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-xl transition-transform lg:static lg:block lg:translate-x-0",
-        isSidebarOpen ? "translate-x-0" : "-translate-x-full"
-      )}>
+      <aside 
+        className={cn(
+          "fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-xl transition-transform lg:static lg:block lg:translate-x-0 print:hidden",
+          isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+        )}
+        data-html2canvas-ignore
+      >
         <div className="flex h-full flex-col">
           <div className="flex h-20 items-center justify-between border-b px-6">
             <div className="flex items-center gap-2">
@@ -94,7 +97,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Main Content */}
       <main className="flex-1">
         {/* Header */}
-        <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b bg-white/80 px-6 backdrop-blur-md lg:hidden">
+        <header 
+          className="sticky top-0 z-30 flex h-20 items-center justify-between border-b bg-white/80 px-6 backdrop-blur-md lg:hidden print:hidden"
+          data-html2canvas-ignore
+        >
           <div className="flex items-center gap-2">
             <div className="rounded-lg bg-blue-600 p-2 text-white">
               <GraduationCap className="h-6 w-6" />
@@ -111,7 +117,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Footer */}
-        <footer className="border-t bg-white px-6 py-8">
+        <footer 
+          className="border-t bg-white px-6 py-8 print:hidden"
+          data-html2canvas-ignore
+        >
           <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 md:flex-row">
             <div className="text-center md:text-left">
               <p className="text-sm text-gray-500">
