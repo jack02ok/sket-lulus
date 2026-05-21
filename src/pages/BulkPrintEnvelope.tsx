@@ -1,10 +1,10 @@
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { useCollection, useDocument } from 'react-firebase-hooks/firestore';
 import { query, orderBy } from 'firebase/firestore';
 import { db, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, EnvelopeConfig } from '../types';
-import { ChevronLeft, Printer, Download, Search, Loader2, FileJson } from 'lucide-react';
-import { useRef, useState, forwardRef } from 'react';
+import { ChevronLeft, Printer, Download, Search, Loader2, FileJson, ExternalLink } from 'lucide-react';
+import { useRef, useState, useEffect, forwardRef } from 'react';
 import html2pdf from 'html2pdf.js';
 import { cn } from '../lib/utils';
 
@@ -25,6 +25,8 @@ export function BulkPrintEnvelope() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isExporting, setIsExporting] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+  const isRaw = location.pathname.startsWith('/print/envelope-bulk');
 
   const students = studentsSnapshot?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Student)) || [];
   const school = schoolDoc?.data() as SchoolConfig;
@@ -54,21 +56,36 @@ export function BulkPrintEnvelope() {
 
   const selectedStudents = students.filter(s => selectedIds.has(s.id!));
 
+  useEffect(() => {
+    if (isRaw && !loading && !schoolLoading && !envLoading && school && envelope && selectedIds.size > 0) {
+      const timer = setTimeout(() => {
+        window.print();
+      }, 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [isRaw, loading, schoolLoading, envLoading, school, envelope, selectedIds.size]);
+
   const handleDownloadPDF = async () => {
     if (!printRef.current || selectedStudents.length === 0) return;
     
     setIsExporting(true);
     const element = printRef.current;
     
+    // Hide preview elements before capturing
+    const previewElements = element.querySelectorAll('[data-html2canvas-ignore], .preview-only');
+    const originalStyles = Array.from(previewElements).map(el => (el as HTMLElement).style.display);
+    previewElements.forEach(el => (el as HTMLElement).style.display = 'none');
+
     const opt = {
       margin: 0,
       filename: `Amplop_Masal_${new Date().toLocaleDateString()}.pdf`,
       image: { type: 'jpeg' as const, quality: 1.0 },
       html2canvas: { 
-        scale: 3, 
+        scale: 2, 
         useCORS: true, 
         logging: false,
-        letterRendering: true
+        letterRendering: true,
+        backgroundColor: '#ffffff'
       },
       jsPDF: { 
         unit: 'mm', 
@@ -85,6 +102,8 @@ export function BulkPrintEnvelope() {
       console.error(err);
       alert('Gagal mendownload PDF');
     } finally {
+      // Restore preview elements
+      previewElements.forEach((el, i) => (el as HTMLElement).style.display = originalStyles[i]);
       setIsExporting(false);
     }
   };
@@ -92,6 +111,23 @@ export function BulkPrintEnvelope() {
   const handlePrint = () => {
     window.print();
   };
+
+  const idsParam = Array.from(selectedIds).join(',');
+
+  if (isRaw) {
+    return (
+      <div ref={printRef} className="mx-auto space-y-8 flex flex-col items-center bg-white">
+        {selectedStudents.map((student, idx) => (
+          <div key={student.id} className={cn(
+            "print:m-0 bg-white",
+            idx > 0 && "break-before-page"
+          )}>
+            <EnvelopeTemplate student={student} school={school} config={envelope} />
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
@@ -124,6 +160,19 @@ export function BulkPrintEnvelope() {
             {isExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileJson className="h-4 w-4" />}
             {isExporting ? 'Proses...' : `PDF (${selectedIds.size})`}
           </button>
+
+          <a 
+            href={selectedIds.size > 0 ? `/print/envelope-bulk?ids=${idsParam}` : '#'}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(
+              "flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm font-bold text-gray-700 hover:bg-gray-50 shadow-sm transition-all",
+              selectedIds.size === 0 && "opacity-50 pointer-events-none"
+            )}
+          >
+            <ExternalLink className="h-4 w-4" />
+            Tab Baru
+          </a>
 
           <button 
             disabled={selectedIds.size === 0}
