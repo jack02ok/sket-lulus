@@ -159,8 +159,14 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
     useColor: false,
     paperSize: 'A4',
     orientation: 'portrait',
-    margins: { top: 1, right: 1, bottom: 1, left: 1 },
+    margins: { top: 20, right: 20, bottom: 20, left: 20 },
     fontFamily: 'serif'
+  };
+
+  const getMarginStyle = (val: number | undefined) => {
+    if (val === undefined) return '20mm';
+    const num = Number(val);
+    return num <= 5 ? `${num * 25.4}mm` : `${num}mm`;
   };
 
   const paperStyles = {
@@ -202,7 +208,7 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
       style={{ 
         width: isLandscape ? currentPaper.height : currentPaper.width,
         height: isLandscape ? currentPaper.width : currentPaper.height,
-        padding: `${layout.margins.top}in ${layout.margins.right}in ${layout.margins.bottom}in ${layout.margins.left}in`,
+        padding: `${getMarginStyle(layout?.margins?.top)} ${getMarginStyle(layout?.margins?.right)} ${getMarginStyle(layout?.margins?.bottom)} ${getMarginStyle(layout?.margins?.left)}`,
         fontSize: `${layout.fontSize}px`,
         fontFamily: layout.fontFamily || 'serif',
         lineHeight: 1.2,
@@ -331,7 +337,7 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
           {renderGradeRow(6, 'Pendidikan Jasmani Olahraga dan Kesehatan', 'pjok')}
           {renderGradeRow(7, 'Seni dan Budaya', 'seni')}
           {renderGradeRow(8, 'Bahasa Inggris', 'inggris')}
-          {renderGradeRow(9, 'Muatan Lokal', 'mulok')}
+          {renderGradeRow(9, 'Muatan Lokal Bahasa Sunda', 'mulok')}
         </tbody>
       </table>
 
