@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { addDoc, doc, updateDoc, serverTimestamp, collection } from 'firebase/firestore';
-import { db, auth } from '../lib/firebase';
+import { db, auth, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student, SubjectGrade } from '../types';
 import { X } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -15,7 +15,7 @@ const SUBJECT_LABELS: Record<string, string> = {
   pjok: 'PJOK',
   seni: 'Seni Budaya',
   inggris: 'Bahasa Inggris',
-  mulok: 'Muatan Lokal'
+  mulok: 'Muatan Lokal Bahasa Sunda'
 };
 
 const initialSubjectGrade = (): SubjectGrade => ({
@@ -75,9 +75,9 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
       };
 
       if (student?.id) {
-        await updateDoc(doc(db, 'students', student.id), finalData);
+        await updateDoc(getUserDoc('students', student.id), finalData);
       } else {
-        await addDoc(collection(db, 'students'), {
+        await addDoc(getUserCollection('students'), {
           ...finalData,
           createdAt: serverTimestamp()
         });
