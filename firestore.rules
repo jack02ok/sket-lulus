@@ -20,5 +20,16 @@ service cloud.firestore {
     match /users/{userId}/{allPaths=**} {
       allow read, write: if isOwner(userId);
     }
+
+    // Public read for verification purposes
+    match /users/{userId}/students/{studentId} {
+      allow read: if true;
+    }
+    match /users/{userId}/settings/school {
+      allow read: if true;
+    }
+    match /users/{userId}/settings/graduation {
+      allow read: if true;
+    }
   }
 }
