@@ -18,34 +18,46 @@ import { BulkPrintEnvelope } from './pages/BulkPrintEnvelope';
 import { PrintEnvelope } from './pages/PrintEnvelope';
 import { PrintGoodConduct } from './pages/PrintGoodConduct';
 import { BulkPrintGoodConduct } from './pages/BulkPrintGoodConduct';
+import { VerifySKL } from './pages/VerifySKL';
 import { Toaster } from 'react-hot-toast';
+import { ThemeProvider } from './components/ThemeContext';
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <Toaster position="top-right" />
-      <AuthGuard>
+    <ThemeProvider>
+      <BrowserRouter>
+        <Toaster position="top-right" />
         <Routes>
-          <Route path="/" element={<Layout><Dashboard /></Layout>} />
-          <Route path="/students" element={<Layout><Students /></Layout>} />
-          <Route path="/settings" element={<Layout><Settings /></Layout>} />
-          <Route path="/print-skl/:id" element={<Layout><PrintSKL /></Layout>} />
-          <Route path="/print-transcript/:id" element={<Layout><PrintTranscript /></Layout>} />
-          <Route path="/print-envelope/:id" element={<Layout><PrintEnvelope /></Layout>} />
-          <Route path="/bulk-print" element={<Layout><BulkPrint /></Layout>} />
-          <Route path="/bulk-print-transcript" element={<Layout><BulkPrintTranscript /></Layout>} />
-          <Route path="/bulk-print-envelope" element={<Layout><BulkPrintEnvelope /></Layout>} />
-          <Route path="/bulk-print-skkb" element={<Layout><BulkPrintGoodConduct /></Layout>} />
-          <Route path="/print/skl/:id" element={<PrintSKL />} />
-          <Route path="/print/transcript/:id" element={<PrintTranscript />} />
-          <Route path="/print/envelope/:id" element={<PrintEnvelope />} />
-          <Route path="/print/skkb/:id" element={<PrintGoodConduct />} />
-          <Route path="/print/bulk" element={<BulkPrint />} />
-          <Route path="/print/transcript-bulk" element={<BulkPrintTranscript />} />
-          <Route path="/print/envelope-bulk" element={<BulkPrintEnvelope />} />
-          <Route path="/print/skkb-bulk" element={<BulkPrintGoodConduct />} />
+          {/* Public verification route bypassing AuthGuard */}
+          <Route path="/verify/:userId/:studentId" element={<VerifySKL />} />
+
+          {/* All other routes are protected */}
+          <Route path="/*" element={
+            <AuthGuard>
+              <Routes>
+                <Route path="/" element={<Layout><Dashboard /></Layout>} />
+                <Route path="/students" element={<Layout><Students /></Layout>} />
+                <Route path="/settings" element={<Layout><Settings /></Layout>} />
+                <Route path="/print-skl/:id" element={<Layout><PrintSKL /></Layout>} />
+                <Route path="/print-transcript/:id" element={<Layout><PrintTranscript /></Layout>} />
+                <Route path="/print-envelope/:id" element={<Layout><PrintEnvelope /></Layout>} />
+                <Route path="/bulk-print" element={<Layout><BulkPrint /></Layout>} />
+                <Route path="/bulk-print-transcript" element={<Layout><BulkPrintTranscript /></Layout>} />
+                <Route path="/bulk-print-envelope" element={<Layout><BulkPrintEnvelope /></Layout>} />
+                <Route path="/bulk-print-skkb" element={<Layout><BulkPrintGoodConduct /></Layout>} />
+                <Route path="/print/skl/:id" element={<PrintSKL />} />
+                <Route path="/print/transcript/:id" element={<PrintTranscript />} />
+                <Route path="/print/envelope/:id" element={<PrintEnvelope />} />
+                <Route path="/print/skkb/:id" element={<PrintGoodConduct />} />
+                <Route path="/print/bulk" element={<BulkPrint />} />
+                <Route path="/print/transcript-bulk" element={<BulkPrintTranscript />} />
+                <Route path="/print/envelope-bulk" element={<BulkPrintEnvelope />} />
+                <Route path="/print/skkb-bulk" element={<BulkPrintGoodConduct />} />
+              </Routes>
+            </AuthGuard>
+          } />
         </Routes>
-      </AuthGuard>
-    </BrowserRouter>
+      </BrowserRouter>
+    </ThemeProvider>
   );
 }
