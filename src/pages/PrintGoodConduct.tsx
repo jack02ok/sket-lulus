@@ -129,8 +129,17 @@ export const SKKBTemplate = forwardRef<HTMLDivElement, { student: Student; schoo
     fontSize: 12,
     fontFamily: 'serif',
     showGrades: false,
-    useColor: true
+    useColor: true,
+    margins: { top: 20, right: 20, bottom: 20, left: 20 }
   };
+  const margins = layout.margins || { top: 20, right: 20, bottom: 20, left: 20 };
+
+  const getMarginStyle = (val: number | undefined) => {
+    if (val === undefined) return '20mm';
+    const num = Number(val);
+    return num <= 5 ? `${num * 25.4}mm` : `${num}mm`;
+  };
+
   const content = config?.content || {
     letterNumber: '.../.../.../2026',
     openingText: 'Kepala Sekolah Dasar Negeri Pasir Angin 01 Kecamatan Megamendung Kabupaten Bogor, dengan ini menerangkan bahwa:',
@@ -157,7 +166,7 @@ export const SKKBTemplate = forwardRef<HTMLDivElement, { student: Student; schoo
       style={{ 
         width: '210mm',
         height: '297mm',
-        padding: '20mm',
+        padding: `${getMarginStyle(margins.top)} ${getMarginStyle(margins.right)} ${getMarginStyle(margins.bottom)} ${getMarginStyle(margins.left)}`,
         fontFamily: layout.fontFamily === 'serif' ? 'serif' : (layout.fontFamily === 'mono' ? 'monospace' : 'sans-serif'),
         boxSizing: 'border-box',
         color: '#000000'
