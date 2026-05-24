@@ -172,9 +172,15 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
     useColor: false,
     paperSize: 'A4',
     orientation: 'portrait',
-    margins: { top: 1, right: 1, bottom: 1, left: 1 },
+    margins: { top: 20, right: 20, bottom: 20, left: 20 },
     fontFamily: 'serif',
     lineHeight: 1.25
+  };
+
+  const getMarginStyle = (val: number | undefined) => {
+    if (val === undefined) return '20mm';
+    const num = Number(val);
+    return num <= 5 ? `${num * 25.4}mm` : `${num}mm`;
   };
 
   const paperStyles = {
@@ -217,7 +223,7 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
       style={{ 
         width: isLandscape ? currentPaper.height : currentPaper.width,
         height: isLandscape ? currentPaper.width : currentPaper.height,
-        padding: `${layout.margins.top}in ${layout.margins.right}in ${layout.margins.bottom}in ${layout.margins.left}in`,
+        padding: `${getMarginStyle(layout?.margins?.top)} ${getMarginStyle(layout?.margins?.right)} ${getMarginStyle(layout?.margins?.bottom)} ${getMarginStyle(layout?.margins?.left)}`,
         fontSize: `${layout.fontSize}px`,
         fontFamily: layout.fontFamily || 'serif',
         lineHeight: layout.lineHeight || 1.25,
@@ -344,7 +350,7 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
               {renderGradeRow(6, 'Pendidikan Jasmani Olahraga dan Kesehatan', 'pjok')}
               {renderGradeRow(7, 'Seni dan Budaya', 'seni')}
               {renderGradeRow(8, 'Bahasa Inggris', 'inggris')}
-              {renderGradeRow(9, 'Muatan Lokal', 'mulok')}
+              {renderGradeRow(9, 'Muatan Lokal Bahasa Sunda', 'mulok')}
               <tr style={{ backgroundColor: 'rgba(0,0,0,0.02)', fontWeight: 'bold' }}>
                 <td colSpan={2} className="border border-black px-4 py-2 text-right" style={{ borderColor: '#000000' }}>Rata-rata</td>
                 <td className="border border-black" style={{ borderColor: '#000000' }}>{formatGrade(avg)}</td>
