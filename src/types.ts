@@ -68,6 +68,12 @@ export interface GoodConductConfig {
     fontFamily: string;
     showGrades: boolean;
     useColor: boolean;
+    margins?: {
+      top: number;
+      right: number;
+      bottom: number;
+      left: number;
+    };
   };
   content: {
     letterNumber: string;
