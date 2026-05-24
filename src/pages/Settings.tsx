@@ -10,6 +10,16 @@ import { TranscriptTemplate } from './PrintTranscript';
 import { EnvelopeTemplate } from './PrintEnvelope';
 import { SKKBTemplate } from './PrintGoodConduct';
 
+const sanitizeMarginsMm = (margins: { top: number, right: number, bottom: number, left: number } | undefined) => {
+  if (!margins) return { top: 20, right: 20, bottom: 20, left: 20 };
+  return {
+    top: margins.top <= 5 ? Math.round(margins.top * 25.4) : margins.top,
+    right: margins.right <= 5 ? Math.round(margins.right * 25.4) : margins.right,
+    bottom: margins.bottom <= 5 ? Math.round(margins.bottom * 25.4) : margins.bottom,
+    left: margins.left <= 5 ? Math.round(margins.left * 25.4) : margins.left,
+  };
+};
+
 export function Settings() {
   const [schoolDoc, schoolLoading] = useDocument(getUserDoc('settings', 'school'));
   const [gradDoc, gradLoading] = useDocument(getUserDoc('settings', 'graduation'));
@@ -62,7 +72,7 @@ export function Settings() {
       useColor: false,
       paperSize: 'A4',
       orientation: 'portrait',
-      margins: { top: 1, right: 1, bottom: 1, left: 1 },
+      margins: { top: 20, right: 20, bottom: 20, left: 20 },
       fontFamily: 'serif',
       lineHeight: 1.25
     }
@@ -77,7 +87,7 @@ export function Settings() {
       useColor: false,
       paperSize: 'A4',
       orientation: 'portrait',
-      margins: { top: 1, right: 1, bottom: 1, left: 1 },
+      margins: { top: 20, right: 20, bottom: 20, left: 20 },
       fontFamily: 'serif'
     }
   });
@@ -154,19 +164,31 @@ export function Settings() {
     }
     if (gradDoc?.exists()) {
       const data = gradDoc.data() as GraduationConfig;
-      setGradState(prev => ({ 
-        ...prev, 
-        ...data,
-        layout: { ...prev.layout, ...data.layout } 
-      }));
+      setGradState(prev => {
+        const nextLayout = { ...prev.layout, ...data.layout };
+        if (nextLayout.margins) {
+          nextLayout.margins = sanitizeMarginsMm(nextLayout.margins);
+        }
+        return { 
+          ...prev, 
+          ...data,
+          layout: nextLayout 
+        };
+      });
     }
     if (transDoc?.exists()) {
       const data = transDoc.data() as TranscriptConfig;
-      setTransState(prev => ({ 
-        ...prev, 
-        ...data,
-        layout: { ...prev.layout, ...data.layout } 
-      }));
+      setTransState(prev => {
+        const nextLayout = { ...prev.layout, ...data.layout };
+        if (nextLayout.margins) {
+          nextLayout.margins = sanitizeMarginsMm(nextLayout.margins);
+        }
+        return { 
+          ...prev, 
+          ...data,
+          layout: nextLayout 
+        };
+      });
     }
     if (envDoc?.exists()) {
       const data = envDoc.data() as EnvelopeConfig;
@@ -522,12 +544,12 @@ export function Settings() {
                   </div>
 
                   <div className="space-y-3">
-                    <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Margin Halaman (Inchi)</label>
+                    <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Margin Halaman (mm)</label>
                     <div className="grid grid-cols-4 gap-2">
                       {(['top', 'right', 'bottom', 'left'] as const).map(dir => (
                         <div key={dir}>
                           <input 
-                            type="number" step="0.1"
+                            type="number" step="1"
                             className="w-full rounded-lg border bg-gray-50 px-2 py-2 text-center text-xs font-bold focus:bg-white outline-none"
                             value={gradState.layout?.margins?.[dir] || 0}
                             onChange={e => setGradState({
@@ -688,12 +710,12 @@ export function Settings() {
                   </div>
 
                   <div className="space-y-3">
-                    <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Margin Halaman (Inchi)</label>
+                    <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Margin Halaman (mm)</label>
                     <div className="grid grid-cols-4 gap-2">
                       {(['top', 'right', 'bottom', 'left'] as const).map(dir => (
                         <div key={dir}>
                           <input 
-                            type="number" step="0.1"
+                            type="number" step="1"
                             className="w-full rounded-lg border bg-gray-50 px-2 py-2 text-center text-xs font-bold focus:bg-white outline-none"
                             value={transState.layout?.margins?.[dir] || 0}
                             onChange={e => setTransState({
@@ -1030,6 +1052,33 @@ export function Settings() {
                       <option value="mono">Courier / Consolas (Monospace)</option>
                     </select>
                   </div>
+
+                  <div className="space-y-3">
+                    <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Margin Halaman (mm)</label>
+                    <div className="grid grid-cols-4 gap-2">
+                      {(['top', 'right', 'bottom', 'left'] as const).map(dir => (
+                        <div key={dir}>
+                          <input 
+                            type="number" step="1"
+                            className="w-full rounded-lg border bg-gray-50 px-2 py-2 text-center text-xs font-bold focus:bg-white outline-none"
+                            value={skkbState.layout?.margins?.[dir] || 20}
+                            onChange={e => setSkkbState({
+                              ...skkbState,
+                              layout: { 
+                                ...skkbState.layout, 
+                                margins: { 
+                                  ...(skkbState.layout.margins || { top: 20, right: 20, bottom: 20, left: 20 }), 
+                                  [dir]: parseFloat(e.target.value) || 0 
+                                } 
+                              }
+                            })}
+                          />
+                          <p className="mt-1 text-center text-[10px] uppercase text-gray-400 font-bold">{dir === 'top' ? 'Atas' : dir === 'right' ? 'Kanan' : dir === 'bottom' ? 'Bawah' : 'Kiri'}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
                   <FontSlider label="Ukuran Font" value={skkbState.layout.fontSize} min={10} max={18} onChange={v => setSkkbState({...skkbState, layout: {...skkbState.layout, fontSize: v}})} />
                 </div>
               </div>
