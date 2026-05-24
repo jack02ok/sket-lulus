@@ -1,7 +1,8 @@
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { doc } from 'firebase/firestore';
-import { db, getUserDoc } from '../lib/firebase';
+import { db, getUserDoc, auth } from '../lib/firebase';
+import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, GraduationConfig } from '../types';
 import { ChevronLeft, Printer, Download, Edit, ExternalLink, FileJson, Loader2, Mail } from 'lucide-react';
 import { calculateAverage, formatGrade, calculateSubjectFinal, cn } from '../lib/utils';
@@ -164,8 +165,12 @@ export function PrintSKL() {
 
 import { forwardRef } from 'react';
 
-export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school: SchoolConfig, grad: GraduationConfig }>(({ student, school, grad }, ref) => {
+export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school: SchoolConfig, grad: GraduationConfig, userId?: string }>(({ student, school, grad, userId }, ref) => {
   const avg = calculateAverage(student.grades, grad?.weighting);
+  const ownerUid = userId || auth.currentUser?.uid || 'verify';
+  const studentId = student.id || 'placeholder';
+  const verificationUrl = `${window.location.origin}/verify/${ownerUid}/${studentId}`;
+  const qrValue = `NISN: ${student.nisn || ''}\nVerifikasi: ${verificationUrl}`;
   const layout = grad?.layout || { 
     fontSize: 14, 
     showGrades: true, 
@@ -365,8 +370,21 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
         diterbitkannya ijazah
       </p>
 
-      {/* TTD SECTION */}
-      <div className="flex justify-end pr-8">
+      {/* TTD SECTION & QR CODE */}
+      <div className="flex justify-between items-end px-8 mt-6">
+        {/* QR Code Verification */}
+        <div className="flex flex-col items-center text-center gap-1.5" style={{ minWidth: '100px' }}>
+          <QRCodeSVG 
+            value={qrValue} 
+            size={72} 
+            level="M" 
+          />
+          <span className="text-[9px] text-gray-500 leading-tight">
+            Verifikasi SKL<br />NISN: {student.nisn}
+          </span>
+        </div>
+
+        {/* Signature */}
         <div className="text-center w-64 relative">
           <p>{grad.sklDate}</p>
           <p className="mb-4">Kepala Sekolah,</p>
