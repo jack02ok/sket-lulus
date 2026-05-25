@@ -267,7 +267,7 @@ export function Dashboard() {
               </div>
            </div>
            
-           <div className="mt-6 rounded-xl bg-blue-50 dark:bg-blue-950/25 p-4 border border-blue-105/10 dark:border-blue-900/20">
+           <div className="mt-6 rounded-xl bg-blue-50 dark:bg-blue-950/25 p-4 border border-blue-100/10 dark:border-blue-900/20">
               <p className="text-[11px] text-blue-700 dark:text-blue-300 leading-relaxed font-medium">
                  Sesuai peraturan, nilai SKL dihitung dari rata-rata <b>Nilai Rapor</b> dan <b>Nilai Ujian Sekolah (US)</b>. 
                  Anda dapat menyesuaikan persentase masing-masing di atas.
@@ -277,8 +277,8 @@ export function Dashboard() {
 
         <div className="rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 p-6 shadow-sm">
           <h3 className="mb-4 text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
-             <FileText className="h-5 w-5 text-gray-400" />
-             Langkah Penggunaan
+              <FileText className="h-5 w-5 text-gray-400" />
+              Langkah Penggunaan
           </h3>
           <ul className="space-y-4">
             <li className="flex gap-4">
@@ -307,9 +307,9 @@ export function Dashboard() {
             Pastikan header dan footer pada pengaturan browser (browser margins) dinonaktifkan agar format tetap rapi.
           </p>
           <div className="flex gap-2">
-             <span className="rounded bg-blue-100 dark:bg-blue-950/50 px-2 py-1 text-[10px] font-black uppercase text-blue-600 dark:text-blue-450">Kertas A4</span>
-             <span className="rounded bg-blue-100 dark:bg-blue-950/50 px-2 py-1 text-[10px] font-black uppercase text-blue-600 dark:text-blue-450">Margin Minimal</span>
-             <span className="rounded bg-blue-100 dark:bg-blue-950/50 px-2 py-1 text-[10px] font-black uppercase text-blue-600 dark:text-blue-450">Browser Chrome</span>
+             <span className="rounded bg-blue-100 dark:bg-blue-950/50 px-2 py-1 text-[10px] font-black uppercase text-blue-600 dark:text-blue-400">Kertas A4</span>
+             <span className="rounded bg-blue-100 dark:bg-blue-950/50 px-2 py-1 text-[10px] font-black uppercase text-blue-600 dark:text-blue-400">Margin Minimal</span>
+             <span className="rounded bg-blue-100 dark:bg-blue-950/50 px-2 py-1 text-[10px] font-black uppercase text-blue-600 dark:text-blue-400">Browser Chrome</span>
           </div>
         </div>
       </div>
