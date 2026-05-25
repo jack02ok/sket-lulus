@@ -373,16 +373,20 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
       {/* TTD SECTION & QR CODE */}
       <div className="flex justify-between items-end px-8 mt-6">
         {/* QR Code Verification */}
-        <div className="flex flex-col items-center text-center gap-1.5" style={{ minWidth: '100px' }}>
-          <QRCodeSVG 
-            value={qrValue} 
-            size={72} 
-            level="M" 
-          />
-          <span className="text-[9px] text-gray-500 leading-tight">
-            Verifikasi SKL<br />NISN: {student.nisn}
-          </span>
-        </div>
+        {layout?.showQrCode !== false ? (
+          <div className="flex flex-col items-center text-center gap-1.5" style={{ minWidth: '100px' }}>
+            <QRCodeSVG 
+              value={qrValue} 
+              size={72} 
+              level="M" 
+            />
+            <span className="text-[9px] text-gray-500 leading-tight">
+              Verifikasi SKL<br />NISN: {student.nisn}
+            </span>
+          </div>
+        ) : (
+          <div style={{ minWidth: '100px' }}></div>
+        )}
 
         {/* Signature */}
         <div className="text-center w-64 relative">

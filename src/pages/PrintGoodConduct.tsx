@@ -1,7 +1,8 @@
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { doc } from 'firebase/firestore';
-import { db, getUserDoc } from '../lib/firebase';
+import { db, getUserDoc, auth } from '../lib/firebase';
+import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, GoodConductConfig } from '../types';
 import { ChevronLeft, Printer, Download, Loader2 } from 'lucide-react';
 import { cn } from '../lib/utils';
@@ -124,7 +125,12 @@ export function PrintGoodConduct() {
   );
 }
 
-export const SKKBTemplate = forwardRef<HTMLDivElement, { student: Student; school: SchoolConfig; config: GoodConductConfig }>(({ student, school, config }, ref) => {
+export const SKKBTemplate = forwardRef<HTMLDivElement, { student: Student; school: SchoolConfig; config: GoodConductConfig; userId?: string }>(({ student, school, config, userId }, ref) => {
+  const ownerUid = userId || auth.currentUser?.uid || 'verify';
+  const studentId = student.id || 'placeholder';
+  const verificationUrl = `${window.location.origin}/verify/${ownerUid}/${studentId}`;
+  const qrValue = `NISN: ${student.nisn || ''}\nVerifikasi: ${verificationUrl}`;
+
   const layout = config?.layout || {
     fontSize: 12,
     fontFamily: 'serif',
@@ -258,15 +264,42 @@ export const SKKBTemplate = forwardRef<HTMLDivElement, { student: Student; schoo
         <p>{content.closingText}</p>
       </div>
 
-      <div className="flex justify-end mt-20">
-        <div className="w-64 text-center space-y-16">
+      {/* TTD SECTION & QR CODE */}
+      <div className="flex justify-between items-end mt-16 px-8">
+        {/* QR Code Verification */}
+        {layout?.showQrCode !== false ? (
+          <div className="flex flex-col items-center text-center gap-1.5" style={{ minWidth: '100px' }}>
+            <QRCodeSVG 
+              value={qrValue} 
+              size={72} 
+              level="M" 
+            />
+            <span className="text-[9px] text-gray-400 leading-tight">
+              Verifikasi SKKB<br />NISN: {student.nisn}
+            </span>
+          </div>
+        ) : (
+          <div style={{ minWidth: '100px' }}></div>
+        )}
+
+        {/* Signature */}
+        <div className="w-64 text-center select-none">
           <div className="space-y-1">
             <p className="text-sm">{content.place}, {content.date || school.headerSettings?.date || '-'}</p>
             <p className="text-sm font-bold">Kepala Sekolah,</p>
           </div>
           
+          <div className="relative h-24 my-2 flex justify-center">
+            {school.signatureUrl && (
+              <img src={school.signatureUrl} alt="Signature" className="absolute inset-0 h-full w-full object-contain z-10" />
+            )}
+            {school.stampUrl && (
+              <img src={school.stampUrl} alt="Stamp" className="absolute -left-8 inset-y-0 h-full w-32 object-contain opacity-85 mix-blend-multiply z-20" />
+            )}
+          </div>
+          
           <div className="space-y-1">
-            <p className="text-base font-bold uppercase underline">{school.principalName || '-'}</p>
+            <p className="text-base font-bold uppercase underline leading-tight">{school.principalName || '-'}</p>
             <p className="text-xs">NIP. {school.principalNip || '-'}</p>
           </div>
         </div>

@@ -68,6 +68,7 @@ export interface GoodConductConfig {
     fontFamily: string;
     showGrades: boolean;
     useColor: boolean;
+    showQrCode?: boolean;
     margins?: {
       top: number;
       right: number;
@@ -107,6 +108,7 @@ export interface GraduationConfig {
     };
     fontFamily: string;
     lineHeight: number;
+    showQrCode?: boolean;
   };
 }
 
@@ -130,6 +132,7 @@ export interface TranscriptConfig {
       left: number;
     };
     fontFamily: string;
+    showQrCode?: boolean;
   };
 }
 

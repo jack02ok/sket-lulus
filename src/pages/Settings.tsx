@@ -5,6 +5,7 @@ import { db, auth, getUserDoc } from '../lib/firebase';
 import { SchoolConfig, GraduationConfig, Student, TranscriptConfig, EnvelopeConfig, GoodConductConfig } from '../types';
 import { Save, School, Award, CheckCircle2, Layout as LayoutIcon, Image as ImageIcon, Loader2, Maximize2, Move, Type, Paperclip, X, FileText, Mail, Settings as SettingsIcon, ShieldCheck } from 'lucide-react';
 import { OperationType, handleFirestoreError, cn } from '../lib/utils';
+import { LogoUpload } from '../components/LogoUpload';
 import { SKLTemplate } from './PrintSKL';
 import { TranscriptTemplate } from './PrintTranscript';
 import { EnvelopeTemplate } from './PrintEnvelope';
@@ -74,7 +75,8 @@ export function Settings() {
       orientation: 'portrait',
       margins: { top: 20, right: 20, bottom: 20, left: 20 },
       fontFamily: 'serif',
-      lineHeight: 1.25
+      lineHeight: 1.25,
+      showQrCode: true
     }
   });
 
@@ -88,7 +90,8 @@ export function Settings() {
       paperSize: 'A4',
       orientation: 'portrait',
       margins: { top: 20, right: 20, bottom: 20, left: 20 },
-      fontFamily: 'serif'
+      fontFamily: 'serif',
+      showQrCode: true
     }
   });
 
@@ -116,7 +119,8 @@ export function Settings() {
       fontSize: 12,
       fontFamily: 'serif',
       showGrades: false,
-      useColor: true
+      useColor: true,
+      showQrCode: true
     },
     content: {
       letterNumber: '.../.../.../2026',
@@ -349,10 +353,11 @@ export function Settings() {
                     />
                   ) : (
                     <>
-                      <FileUpload 
+                      <LogoUpload 
                         label="Logo Sekolah" 
                         currentUrl={schoolState.logoUrl} 
-                        onFileChange={handleFileUpload('logoUrl')}
+                        persistedUrl={schoolDoc?.data()?.logoUrl}
+                        onLogoChange={(base64) => setSchoolState(prev => ({ ...prev, logoUrl: base64 }))}
                         onRemove={() => handleRemoveFile('logoUrl')}
                       />
                       <div className="space-y-1">
@@ -566,6 +571,7 @@ export function Settings() {
                   <div className="space-y-4 pt-2">
                     <ToggleSwitch label="Tampilkan Nilai" active={!!gradState.layout?.showGrades} onClick={() => setGradState({...gradState, layout: {...gradState.layout!, showGrades: !gradState.layout?.showGrades}})} />
                     <ToggleSwitch label="Warna Logo" active={!!gradState.layout?.useColor} onClick={() => setGradState({...gradState, layout: {...gradState.layout!, useColor: !gradState.layout?.useColor}})} />
+                    <ToggleSwitch label="Tampilkan Kode QR Verifikasi" active={gradState.layout?.showQrCode !== false} onClick={() => setGradState({...gradState, layout: {...gradState.layout!, showQrCode: gradState.layout?.showQrCode === false ? true : false}})} />
                   </div>
 
                   <div className="space-y-1">
@@ -729,8 +735,9 @@ export function Settings() {
                     </div>
                   </div>
 
-                  <div className="space-y-1 pt-2">
+                  <div className="space-y-4 pt-2">
                     <ToggleSwitch label="Gunakan Warna" active={!!transState.layout?.useColor} onClick={() => setTransState({...transState, layout: {...transState.layout!, useColor: !transState.layout?.useColor}})} />
+                    <ToggleSwitch label="Tampilkan Kode QR Verifikasi" active={transState.layout?.showQrCode !== false} onClick={() => setTransState({...transState, layout: {...transState.layout!, showQrCode: transState.layout?.showQrCode === false ? true : false}})} />
                   </div>
 
                   <div className="space-y-1">
@@ -1035,6 +1042,7 @@ export function Settings() {
                 <div className="space-y-6">
                   <div className="space-y-4">
                     <ToggleSwitch label="Gunakan Warna" active={skkbState.layout.useColor} onClick={() => setSkkbState({...skkbState, layout: {...skkbState.layout, useColor: !skkbState.layout.useColor}})} />
+                    <ToggleSwitch label="Tampilkan Kode QR Verifikasi" active={skkbState.layout.showQrCode !== false} onClick={() => setSkkbState({...skkbState, layout: {...skkbState.layout, showQrCode: skkbState.layout.showQrCode === false ? true : false}})} />
                   </div>
 
                   <div className="space-y-1">

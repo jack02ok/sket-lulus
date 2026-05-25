@@ -1,7 +1,8 @@
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { doc } from 'firebase/firestore';
-import { db, getUserDoc } from '../lib/firebase';
+import { db, getUserDoc, auth } from '../lib/firebase';
+import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, GraduationConfig, TranscriptConfig } from '../types';
 import { ChevronLeft, Printer, Download, Edit, ExternalLink, FileJson, Loader2 } from 'lucide-react';
 import { calculateAverage, formatGrade, calculateSubjectFinal, cn } from '../lib/utils';
@@ -153,7 +154,12 @@ export function PrintTranscript() {
   );
 }
 
-export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student, school: SchoolConfig, transcript: TranscriptConfig }>(({ student, school, transcript }, ref) => {
+export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student, school: SchoolConfig, transcript: TranscriptConfig, userId?: string }>(({ student, school, transcript, userId }, ref) => {
+  const ownerUid = userId || auth.currentUser?.uid || 'verify';
+  const studentId = student.id || 'placeholder';
+  const verificationUrl = `${window.location.origin}/verify/${ownerUid}/${studentId}`;
+  const qrValue = `NISN: ${student.nisn || ''}\nVerifikasi: ${verificationUrl}`;
+
   const layout = transcript?.layout || { 
     fontSize: 14, 
     useColor: false,
@@ -342,8 +348,25 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
       </table>
 
       {/* FOOTER / SIGNATURE SECTION */}
-      <div className="flex justify-end mt-12 pr-4">
-        <div className="text-center w-72 relative">
+      <div className="flex justify-between items-end mt-12 px-8">
+        {/* QR Code Verification */}
+        {layout?.showQrCode !== false ? (
+          <div className="flex flex-col items-center text-center gap-1.5" style={{ minWidth: '100px' }}>
+            <QRCodeSVG 
+              value={qrValue} 
+              size={72} 
+              level="M" 
+            />
+            <span className="text-[9px] text-gray-400 leading-tight">
+              Verifikasi Transkrip<br />NISN: {student.nisn}
+            </span>
+          </div>
+        ) : (
+          <div style={{ minWidth: '100px' }}></div>
+        )}
+
+        {/* Signature */}
+        <div className="text-center w-72 relative select-none">
           <p>{transcript?.location || '-'}, {transcript?.transcriptDate || '-'}</p>
           <p className="mb-4">Kepala Sekolah,</p>
           
