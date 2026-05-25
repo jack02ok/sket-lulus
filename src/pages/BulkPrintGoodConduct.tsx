@@ -23,6 +23,7 @@ export function BulkPrintGoodConduct() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isExporting, setIsExporting] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
+  const pdfExportRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const isRaw = location.pathname.startsWith('/print/skkb-bulk');
 
@@ -62,18 +63,10 @@ export function BulkPrintGoodConduct() {
   };
 
   const handleDownloadPDF = async () => {
-    if (!printRef.current || selectedStudents.length === 0 || !config) return;
+    if (!pdfExportRef.current || selectedStudents.length === 0 || !config) return;
     
     setIsExporting(true);
-    const element = printRef.current;
-    
-    // Temporarily show the print container for capture if it's hidden
-    const isHidden = element.classList.contains('hidden');
-    if (isHidden) {
-      element.classList.remove('hidden');
-      element.style.position = 'fixed';
-      element.style.top = '-10000px';
-    }
+    const element = pdfExportRef.current;
 
     const opt = {
       margin: 0,
@@ -100,11 +93,6 @@ export function BulkPrintGoodConduct() {
       console.error(err);
       alert('Gagal mendownload PDF');
     } finally {
-      if (isHidden) {
-        element.classList.add('hidden');
-        element.style.position = '';
-        element.style.top = '';
-      }
       setIsExporting(false);
     }
   };
@@ -277,6 +265,19 @@ export function BulkPrintGoodConduct() {
           ))}
         </div>
       )}
+
+      {/* Hidden container specifically for clean combined PDF export */}
+      <div 
+        ref={pdfExportRef} 
+        className="absolute left-[-9999px] top-[-9999px] bg-white block w-full"
+        style={{ width: '100%', position: 'absolute' }}
+      >
+        {selectedStudents.map((student, idx) => (
+          <div key={student.id} className={cn("relative bg-white break-before-page break-inside-avoid")}>
+            <SKKBTemplate student={student} school={school} config={config} />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

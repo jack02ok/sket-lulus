@@ -25,6 +25,7 @@ export function BulkPrintEnvelope() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isExporting, setIsExporting] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
+  const pdfExportRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const isRaw = location.pathname.startsWith('/print/envelope-bulk');
 
@@ -66,19 +67,14 @@ export function BulkPrintEnvelope() {
   }, [isRaw, loading, schoolLoading, envLoading, school, envelope, selectedIds.size]);
 
   const handleDownloadPDF = async () => {
-    if (!printRef.current || selectedStudents.length === 0) return;
+    if (!pdfExportRef.current || selectedStudents.length === 0) return;
     
     setIsExporting(true);
-    const element = printRef.current;
+    const element = pdfExportRef.current;
     
-    // Hide preview elements before capturing
-    const previewElements = element.querySelectorAll('[data-html2canvas-ignore], .preview-only');
-    const originalStyles = Array.from(previewElements).map(el => (el as HTMLElement).style.display);
-    previewElements.forEach(el => (el as HTMLElement).style.display = 'none');
-
     const opt = {
       margin: 0,
-      filename: `Amplop_Masal_${new Date().toLocaleDateString()}.pdf`,
+      filename: `Amplop_Masal_${new Date().toLocaleDateString('id-ID')}.pdf`,
       image: { type: 'jpeg' as const, quality: 1.0 },
       html2canvas: { 
         scale: 2, 
@@ -102,8 +98,6 @@ export function BulkPrintEnvelope() {
       console.error(err);
       alert('Gagal mendownload PDF');
     } finally {
-      // Restore preview elements
-      previewElements.forEach((el, i) => (el as HTMLElement).style.display = originalStyles[i]);
       setIsExporting(false);
     }
   };
@@ -157,7 +151,7 @@ export function BulkPrintEnvelope() {
             onClick={handleDownloadPDF}
             className="flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-bold text-orange-700 hover:bg-orange-100 shadow-sm transition-all disabled:opacity-50"
           >
-            {isExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileJson className="h-4 w-4" />}
+            {isExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
             {isExporting ? 'Proses...' : `PDF (${selectedIds.size})`}
           </button>
 
@@ -240,6 +234,19 @@ export function BulkPrintEnvelope() {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Hidden container specifically for clean combined PDF export */}
+      <div 
+        ref={pdfExportRef} 
+        className="absolute left-[-9999px] top-[-9999px] bg-white block"
+        style={{ position: 'absolute' }}
+      >
+        {selectedStudents.map((student, idx) => (
+          <div key={student.id} className={cn("relative bg-white break-before-page break-inside-avoid")}>
+            <EnvelopeTemplate student={student} school={school} config={envelope} />
+          </div>
+        ))}
       </div>
     </div>
   );

@@ -23,6 +23,7 @@ export function Students() {
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
 
   const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
+  const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
 
   const students = studentsValue?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Student)) || [];
   const filteredStudents = students.filter(s => {
@@ -46,16 +47,20 @@ export function Students() {
     }
   };
 
-  const handleBulkDelete = async () => {
+  const handleBulkDelete = () => {
     if (selectedIds.size === 0) return;
-    if (!window.confirm(`Yakin ingin menghapus ${selectedIds.size} siswa yang terpilih?`)) return;
-    
+    setIsBulkDeleteModalOpen(true);
+  };
+
+  const executeBulkDelete = async () => {
     const idsToDelete = Array.from(selectedIds).filter((id): id is string => !!id);
     try {
       await Promise.all(idsToDelete.map(id => deleteDoc(getUserDoc('students', id))));
       setSelectedIds(new Set());
+      setIsBulkDeleteModalOpen(false);
     } catch (e) {
       handleFirestoreError(e, OperationType.DELETE, `bulk_delete_students`, auth);
+      throw e;
     }
   };
 
@@ -356,6 +361,15 @@ export function Students() {
       {isExcelModalOpen && (
         <ExcelImportModal onClose={() => setIsExcelModalOpen(false)} />
       )}
+
+      {isBulkDeleteModalOpen && (
+        <BulkDeleteConfirmModal 
+          isOpen={isBulkDeleteModalOpen}
+          onClose={() => setIsBulkDeleteModalOpen(false)}
+          onConfirm={executeBulkDelete}
+          selectedStudents={students.filter(s => selectedIds.has(s.id!))}
+        />
+      )}
     </div>
   );
 }
@@ -595,3 +609,132 @@ function ExcelImportModal({ onClose }: { onClose: () => void }) {
 
 import { StudentModal } from '../components/StudentModal';
 import { Link } from 'react-router-dom';
+
+interface BulkDeleteConfirmModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: () => Promise<void>;
+  selectedStudents: Student[];
+}
+
+function BulkDeleteConfirmModal({ isOpen, onClose, onConfirm, selectedStudents }: BulkDeleteConfirmModalProps) {
+  const [typedConfirmation, setTypedConfirmation] = useState('');
+  const [isUnderstandChecked, setIsUnderstandChecked] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  if (!isOpen) return null;
+
+  const count = selectedStudents.length;
+
+  const handleConfirm = async () => {
+    if (typedConfirmation.trim().toUpperCase() !== 'HAPUS' || !isUnderstandChecked) return;
+    setIsDeleting(true);
+    try {
+      await onConfirm();
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm overflow-y-auto font-sans">
+      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl space-y-5 border border-red-100 animate-in fade-in zoom-in-95 duration-200 text-left">
+        
+        {/* Header Warning */}
+        <div className="flex items-start gap-4">
+          <div className="rounded-full bg-red-100 p-3 text-red-600 shrink-0 select-none">
+            <AlertCircle className="h-6 w-6" />
+          </div>
+          <div>
+            <h3 className="text-lg font-black text-gray-900 leading-tight">
+              Konfirmasi Hapus Masal
+            </h3>
+            <p className="text-xs text-gray-500 mt-1">
+              Anda akan menghapus secara permanen <strong className="text-red-600 font-extrabold">{count} siswa</strong> yang terpilih.
+            </p>
+          </div>
+        </div>
+
+        {/* Scrollable list of students to be deleted */}
+        <div className="border border-red-50 rounded-xl bg-red-50/20 max-h-40 overflow-y-auto divide-y divide-red-100/30">
+          {selectedStudents.map((s, idx) => (
+            <div key={s.id || idx} className="p-2.5 flex items-center justify-between text-xs">
+              <span className="font-bold text-gray-700 truncate max-w-[200px]">{s.name}</span>
+              <span className="font-mono text-gray-400 text-[10px] select-all">NISN: {s.nisn || '-'}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* Informational Warning */}
+        <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800 space-y-1">
+          <p className="font-bold flex items-center gap-1.5">
+            <AlertCircle className="h-4 w-4 text-amber-600 shrink-0" /> Tindakan Berbahaya & Permanen:
+          </p>
+          <ul className="list-disc pl-4 space-y-0.5 mt-1 text-gray-600 font-medium">
+            <li>Seluruh biodata & nilai rapor ({count} siswa) akan dihapus secara fisik.</li>
+            <li>Dokumen SKL & Transkrip tidak akan bisa diakses/dicetak kembali.</li>
+          </ul>
+        </div>
+
+        {/* Checkbox and input fields */}
+        <div className="space-y-3.5 pt-1">
+          <label className="flex items-start gap-2.5 cursor-pointer selection:bg-transparent">
+            <input
+              type="checkbox"
+              checked={isUnderstandChecked}
+              onChange={(e) => setIsUnderstandChecked(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-gray-300 text-red-600 focus:ring-red-500 cursor-pointer"
+            />
+            <span className="text-[11px] font-bold text-gray-600 select-none leading-relaxed">
+              Saya memahami bahwa tindakan ini menghapus data secara permanen dan tidak dapat dipulihkan kembali.
+            </span>
+          </label>
+
+          <div className="space-y-1.5">
+            <label className="block text-[11px] font-black tracking-wide text-gray-500 uppercase">
+              Ketik kata <span className="text-red-100 bg-red-600 px-1 py-0.2 rounded font-black">HAPUS</span> untuk melanjutkan:
+            </label>
+            <input
+              type="text"
+              value={typedConfirmation}
+              onChange={(e) => setTypedConfirmation(e.target.value)}
+              placeholder="HAPUS"
+              className="w-full px-3.5 py-2 text-sm font-semibold rounded-lg bg-gray-50 border border-gray-200 focus:border-red-500 focus:ring-1 focus:ring-red-500 focus:bg-white outline-none transition-all placeholder-gray-300"
+            />
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex items-center gap-2.5 pt-2">
+          <button
+            onClick={onClose}
+            disabled={isDeleting}
+            className="flex-1 py-2.5 rounded-lg border border-gray-200 text-xs font-bold text-gray-500 hover:bg-gray-50 active:scale-98 transition-all disabled:opacity-50"
+          >
+            Batal
+          </button>
+          <button
+            onClick={handleConfirm}
+            disabled={typedConfirmation.trim().toUpperCase() !== 'HAPUS' || !isUnderstandChecked || isDeleting}
+            className="flex-1 py-2.5 rounded-lg bg-red-600 text-xs font-bold text-white shadow-md shadow-red-100 hover:bg-red-700 active:scale-98 transition-all disabled:opacity-40 disabled:shadow-none flex items-center justify-center gap-1.5"
+          >
+            {isDeleting ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Dihapus...
+              </>
+            ) : (
+              <>
+                <Trash2 className="h-3.5 w-3.5" />
+                Ya, Hapus Terpilih
+              </>
+            )}
+          </button>
+        </div>
+
+      </div>
+    </div>
+  );
+}

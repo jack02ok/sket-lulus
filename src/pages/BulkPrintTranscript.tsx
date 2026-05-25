@@ -4,7 +4,7 @@ import { query, orderBy } from 'firebase/firestore';
 import { db, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, GraduationConfig, TranscriptConfig } from '../types';
 import { TranscriptTemplate } from './PrintTranscript';
-import { Printer, Loader2, Search, CheckCircle2, Circle, FileText, ExternalLink, FileJson } from 'lucide-react';
+import { Printer, Loader2, Search, CheckCircle2, Circle, FileText, ExternalLink, Download } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import html2pdf from 'html2pdf.js';
@@ -23,6 +23,7 @@ export function BulkPrintTranscript() {
   const [searchTerm, setSearchTerm] = useState('');
   const [isExporting, setIsExporting] = useState(false);
   const printRef = useRef<HTMLDivElement>(null);
+  const pdfExportRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (idsFromUrl.length > 0) {
@@ -66,20 +67,15 @@ export function BulkPrintTranscript() {
   const selectedStudents = students.filter(s => selectedIds.has(s.id!));
 
   const handleDownloadPDF = async () => {
-    if (!printRef.current || selectedStudents.length === 0 || !transcript) return;
+    if (!pdfExportRef.current || selectedStudents.length === 0 || !transcript) return;
     
     setIsExporting(true);
-    const element = printRef.current;
+    const element = pdfExportRef.current;
     const layout = transcript.layout || { paperSize: 'A4', orientation: 'portrait' };
-    
-    // Hide preview elements before capturing
-    const previewElements = element.querySelectorAll('[data-html2canvas-ignore], .preview-only');
-    const originalStyles = Array.from(previewElements).map(el => (el as HTMLElement).style.display);
-    previewElements.forEach(el => (el as HTMLElement).style.display = 'none');
 
     const opt = {
       margin: 0,
-      filename: `Transkrip_Masal_${new Date().toLocaleDateString()}.pdf`,
+      filename: `Transkrip_Masal_${new Date().toLocaleDateString('id-ID')}.pdf`,
       image: { type: 'jpeg' as const, quality: 1.0 },
       html2canvas: { 
         scale: 2, 
@@ -103,8 +99,6 @@ export function BulkPrintTranscript() {
       console.error(err);
       alert('Gagal mendownload PDF');
     } finally {
-      // Restore preview elements
-      previewElements.forEach((el, i) => (el as HTMLElement).style.display = originalStyles[i]);
       setIsExporting(false);
     }
   };
@@ -151,7 +145,7 @@ export function BulkPrintTranscript() {
             onClick={handleDownloadPDF}
             className="flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-bold text-orange-700 hover:bg-orange-100 shadow-sm transition-all disabled:opacity-50"
           >
-            {isExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileJson className="h-4 w-4" />}
+            {isExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
             {isExporting ? 'Proses...' : `PDF (${selectedIds.size})`}
           </button>
 
@@ -249,6 +243,21 @@ export function BulkPrintTranscript() {
               </div>
           )}
         </div>
+      </div>
+
+      {/* Hidden container specifically for clean combined PDF export */}
+      <div 
+        ref={pdfExportRef} 
+        className="absolute left-[-9999px] top-[-9999px] bg-white block w-full"
+        style={{ width: '100%', position: 'absolute' }}
+      >
+        {selectedStudents.map((student, idx) => (
+          <div key={student.id} className={cn("relative break-before-page break-inside-avoid bg-white")}>
+            {school && transcript ? (
+              <TranscriptTemplate student={student} school={school} transcript={transcript} />
+            ) : null}
+          </div>
+        ))}
       </div>
     </div>
   );
