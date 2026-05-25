@@ -39,7 +39,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         data-html2canvas-ignore
       >
         <div className="flex h-full flex-col">
-          <div className="flex h-20 items-center justify-between border-b border-gray-100 dark:border-gray-850 px-6">
+          <div className="flex h-20 items-center justify-between border-b border-gray-100 dark:border-gray-800 px-6">
             <div className="flex items-center gap-2">
               <div className="rounded-lg bg-blue-600 p-2 text-white">
                 <GraduationCap className="h-6 w-6" />
@@ -62,7 +62,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     "flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors",
                     isActive 
                       ? "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400" 
-                      : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-150"
+                      : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-200"
                   )}
                   onClick={() => setIsSidebarOpen(false)}
                 >
@@ -93,7 +93,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                     </>
                   )}
                 </span>
-                <span className="text-[9px] bg-white dark:bg-gray-900 px-2 py-0.5 rounded border border-gray-150 dark:border-gray-750 uppercase font-bold tracking-wider">
+                <span className="text-[9px] bg-white dark:bg-gray-900 px-2 py-0.5 rounded border border-gray-200 dark:border-gray-700 uppercase font-bold tracking-wider">
                   {theme}
                 </span>
               </button>
@@ -137,7 +137,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-3">
             <button 
               onClick={toggleTheme}
-              className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-850 transition-colors"
+              className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 transition-colors"
               title="Toggle Theme"
             >
               {theme === 'dark' ? <Sun className="h-5 w-5 text-amber-500" /> : <Moon className="h-5 w-5 text-blue-600" />}
@@ -168,7 +168,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 Dikembangkan oleh:
               </p>
               <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-                Jaka Saputra & Aziz Zulkarnain
+                Jaka Saputra & Aziz Zukarnain
               </p>
             </div>
           </div>

@@ -87,7 +87,7 @@ export function Dashboard() {
     if (active && payload && payload.length) {
       const data = payload[0].payload;
       return (
-        <div className="rounded-xl border border-gray-150 dark:border-gray-800 bg-white dark:bg-gray-850 p-3 shadow-lg text-xs leading-relaxed text-gray-800 dark:text-gray-150">
+        <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800 p-3 shadow-lg text-xs leading-relaxed text-gray-800 dark:text-gray-200">
           <p className="font-bold text-gray-500 dark:text-gray-400 mb-1">Rentang Rata-Rata: {data.range}</p>
           <p className="flex items-center gap-1.5 text-blue-600 dark:text-blue-400 font-semibold">
             <span className="h-2 w-2 rounded-full bg-blue-600 dark:bg-blue-400"></span>
