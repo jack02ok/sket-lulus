@@ -1,5 +1,7 @@
 export interface SubjectGrade {
   rapor: {
+    s7?: number;
+    s8?: number;
     s9: number;
     s10: number;
     s11: number;
@@ -36,6 +38,7 @@ export interface SchoolConfig {
   kabupaten: string;
   dinas: string;
   schoolName: string;
+  semesterScheme?: '7-12' | '9-12';
   kecamatan: string;
   zipCode: string;
   address: string;

@@ -166,7 +166,8 @@ export function PrintSKL() {
 import { forwardRef } from 'react';
 
 export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school: SchoolConfig, grad: GraduationConfig, userId?: string }>(({ student, school, grad, userId }, ref) => {
-  const avg = calculateAverage(student.grades, grad?.weighting);
+  const scheme = school?.semesterScheme || '9-12';
+  const avg = calculateAverage(student.grades, grad?.weighting, scheme);
   const ownerUid = userId || auth.currentUser?.uid || 'verify';
   const studentId = student.id || 'placeholder';
   const verificationUrl = `${window.location.origin}/verify/${ownerUid}/${studentId}`;
@@ -208,7 +209,7 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
   const renderGradeRow = (id: number, label: string, subjectKey: keyof Student['grades']) => {
     const grade = student.grades[subjectKey];
     // Safety check for legacy data if any
-    const final = (typeof grade === 'number') ? grade : calculateSubjectFinal(grade, grad?.weighting);
+    const final = (typeof grade === 'number') ? grade : calculateSubjectFinal(grade, grad?.weighting, scheme);
     return (
       <tr>
         <td className="border border-black p-1.5" style={{ borderColor: '#000000' }}>{id}</td>

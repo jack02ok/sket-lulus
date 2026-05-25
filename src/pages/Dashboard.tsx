@@ -2,7 +2,7 @@ import { useCollection, useDocument } from 'react-firebase-hooks/firestore';
 import { collection, query, orderBy, doc, setDoc } from 'firebase/firestore';
 import { db, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, GraduationConfig, TranscriptConfig } from '../types';
-import { Users, GraduationCap, CheckCircle, AlertCircle, FileText, Settings as SettingsIcon, Save, BarChart3 } from 'lucide-react';
+import { Users, GraduationCap, CheckCircle, AlertCircle, FileText, Settings as SettingsIcon, Save, BarChart3, AlertTriangle, CheckCircle2, ArrowRight, Search } from 'lucide-react';
 import { calculateAverage, formatGrade } from '../lib/utils';
 import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
@@ -52,11 +52,100 @@ export function Dashboard() {
   
   const school = schoolDoc?.data() as SchoolConfig;
 
+  // Validation States
+  const [valSearch, setValSearch] = useState('');
+  const [valFilter, setValFilter] = useState<'all' | 'bio' | 'grade'>('all');
+  const [visibleValCount, setVisibleValCount] = useState(5);
+
+  // Helper to check for specific issues
+  const getStudentIssues = (student: Student, scheme: '7-12' | '9-12') => {
+    const list: { type: 'bio' | 'grade'; msg: string }[] = [];
+    
+    // Bio
+    if (!student.name?.trim()) list.push({ type: 'bio', msg: 'Nama Kosong' });
+    if (!student.nisn?.trim()) list.push({ type: 'bio', msg: 'NISN Kosong' });
+    if (!student.birthPlace?.trim()) list.push({ type: 'bio', msg: 'Tempat Lahir Kosong' });
+    if (!student.birthDate?.trim()) list.push({ type: 'bio', msg: 'Tanggal Lahir Kosong' });
+
+    // Grades
+    const subjectKeys = ['pabp', 'pancasila', 'indonesia', 'matematika', 'ipas', 'pjok', 'seni', 'inggris', 'mulok'];
+    const SHORT_SUBJECT_LABELS: Record<string, string> = {
+      pabp: 'Agama',
+      pancasila: 'Pancasila',
+      indonesia: 'Indo',
+      matematika: 'MTK',
+      ipas: 'IPAS',
+      pjok: 'PJOK',
+      seni: 'Seni',
+      inggris: 'Inggris',
+      mulok: 'Mulok'
+    };
+
+    if (!student.grades) {
+      list.push({ type: 'grade', msg: 'Seluruh Nilai Kosong' });
+    } else {
+      for (const key of subjectKeys) {
+        const g = student.grades[key as keyof typeof student.grades];
+        const label = SHORT_SUBJECT_LABELS[key] || key;
+        if (!g) {
+          list.push({ type: 'grade', msg: `Nilai ${label} Kosong` });
+          continue;
+        }
+
+        if (g.us === 0 || g.us === undefined || isNaN(g.us)) {
+          list.push({ type: 'grade', msg: `US ${label} 0` });
+        }
+
+        const semesters = scheme === '7-12' 
+          ? ['s7', 's8', 's9', 's10', 's11', 's12'] 
+          : ['s9', 's10', 's11', 's12'];
+
+        for (const s of semesters) {
+          const val = g.rapor?.[s as keyof typeof g.rapor];
+          if (val === 0 || val === undefined || isNaN(val)) {
+            list.push({ type: 'grade', msg: `Rapor ${s.toUpperCase()} ${label} 0` });
+          }
+        }
+      }
+    }
+
+    return list;
+  };
+
+  const scheme = school?.semesterScheme || '9-12';
+
+  const processedIssues = students.map(s => {
+    const issuesList = getStudentIssues(s, scheme);
+    return {
+      student: s,
+      issues: issuesList,
+      bioCount: issuesList.filter(i => i.type === 'bio').length,
+      gradeCount: issuesList.filter(i => i.type === 'grade').length,
+    };
+  }).filter(item => item.issues.length > 0);
+
+  const filteredIssues = processedIssues
+    .filter(item => {
+      // search filter
+      if (valSearch.trim()) {
+        const searchLower = valSearch.toLowerCase();
+        const matchesName = item.student.name?.toLowerCase().includes(searchLower);
+        const matchesNisn = item.student.nisn?.toLowerCase().includes(searchLower);
+        const matchesReason = item.issues.some(i => i.msg.toLowerCase().includes(searchLower));
+        if (!matchesName && !matchesNisn && !matchesReason) return false;
+      }
+
+      // type filter
+      if (valFilter === 'bio') return item.bioCount > 0;
+      if (valFilter === 'grade') return item.gradeCount > 0;
+      return true;
+    });
+
   // Calculate student average statistics for distribution chart
   const averages = students
     .map(s => {
       if (!s.grades) return 0;
-      return calculateAverage(s.grades, gradState?.weighting);
+      return calculateAverage(s.grades, gradState?.weighting, school?.semesterScheme || '9-12');
     })
     .filter(val => val > 0 && !isNaN(val));
 
@@ -144,6 +233,162 @@ export function Dashboard() {
           </div>
         ))}
       </div>
+
+      {/* Pusat Kendali Validasi & Kelengkapan Data Siswa */}
+      {students.length > 0 && (
+        <div id="student-data-validation-card" className="rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 p-6 shadow-sm">
+          <div className="mb-4 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-100 dark:border-gray-800 pb-4">
+            <div>
+              <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                <AlertCircle className={`h-5 w-5 ${processedIssues.length > 0 ? 'text-amber-500 animate-pulse' : 'text-green-500'}`} />
+                Pusat Validasi & Kelengkapan Data Siswa
+              </h3>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-medium">
+                Pemeriksaan otomatis untuk mendeteksi biodata kosong atau nilai bernilai 0 (nol) agar hasil cetak dokumen (SKL & Transkrip) valid.
+              </p>
+            </div>
+            
+            {processedIssues.length === 0 ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 dark:bg-green-950/40 px-3 py-1 text-xs font-bold text-green-700 dark:text-green-300 border border-green-100/50 dark:border-green-900/40 uppercase tracking-wide">
+                <CheckCircle2 className="h-4 w-4" /> Semua Data Lengkap
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 dark:bg-amber-950/40 px-3 py-1 text-xs font-bold text-amber-700 dark:text-amber-300 border border-amber-100/50 dark:border-amber-900/40 uppercase tracking-wide">
+                <AlertTriangle className="h-4 w-4 text-amber-500" /> {processedIssues.length} Siswa Perlu Diperbaiki
+              </span>
+            )}
+          </div>
+
+          {processedIssues.length === 0 ? (
+            <div className="flex flex-col md:flex-row items-center gap-5 p-4 rounded-xl bg-green-50/40 dark:bg-green-950/10 border border-green-100/40 dark:border-green-900/20">
+              <div className="rounded-full bg-green-100 dark:bg-green-900/30 p-3 text-green-600 dark:text-green-400">
+                <CheckCircle2 className="h-6 w-6" />
+              </div>
+              <div className="text-left">
+                <h4 className="text-sm font-bold text-gray-900 dark:text-white">Integritas Data Sempurna (100% Siap Cetak)!</h4>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-relaxed font-medium">
+                  Seluruh data siswa saat ini telah terisi dengan lengkap. Semua nama, NISN, tempat lahir, tanggal lahir, beserta nilai rapor ({scheme === '7-12' ? 'Semester 7-12' : 'Semester 9-12'}) dan US tidak ada yang bernilai 0 (nol).
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {/* Search & Filter Controls */}
+              <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+                <div className="relative flex-1 max-w-md">
+                  <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+                  <input
+                    type="text"
+                    placeholder="Cari nama siswa atau jenis masalah..."
+                    value={valSearch}
+                    onChange={(e) => {
+                      setValSearch(e.target.value);
+                      setVisibleValCount(5);
+                    }}
+                    className="w-full pl-9 pr-4 py-1.5 text-xs font-semibold rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/50 text-gray-700 dark:text-gray-200 placeholder-gray-400 focus:border-blue-500 outline-none transition-all"
+                  />
+                </div>
+
+                <div className="flex gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+                  <button
+                    onClick={() => { setValFilter('all'); setVisibleValCount(5); }}
+                    className={`px-3 py-1.5 text-[10px] uppercase font-bold tracking-wider rounded-lg border transition-all whitespace-nowrap ${
+                      valFilter === 'all'
+                        ? 'bg-blue-600 border-blue-600 text-white shadow-sm shadow-blue-100 dark:shadow-none'
+                        : 'border-gray-200 dark:border-gray-800 text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800/50'
+                    }`}
+                  >
+                    Semua ({processedIssues.length})
+                  </button>
+                  <button
+                    onClick={() => { setValFilter('all'); setValFilter('bio'); setVisibleValCount(5); }}
+                    className={`px-3 py-1.5 text-[10px] uppercase font-bold tracking-wider rounded-lg border transition-all whitespace-nowrap ${
+                      valFilter === 'bio'
+                        ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
+                        : 'border-gray-200 dark:border-gray-800 text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800/50'
+                    }`}
+                  >
+                    Biodata Kosong ({processedIssues.filter(i => i.bioCount > 0).length})
+                  </button>
+                  <button
+                    onClick={() => { setValFilter('all'); setValFilter('grade'); setVisibleValCount(5); }}
+                    className={`px-3 py-1.5 text-[10px] uppercase font-bold tracking-wider rounded-lg border transition-all whitespace-nowrap ${
+                      valFilter === 'grade'
+                        ? 'bg-blue-600 border-blue-600 text-white shadow-sm'
+                        : 'border-gray-200 dark:border-gray-800 text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800/50'
+                    }`}
+                  >
+                    Nilai 0 / Kosong ({processedIssues.filter(i => i.gradeCount > 0).length})
+                  </button>
+                </div>
+              </div>
+
+              {/* Warning List */}
+              <div className="divide-y divide-gray-100 dark:divide-gray-800 border border-gray-100/80 dark:border-gray-800/80 rounded-xl overflow-hidden bg-gray-50/20 dark:bg-gray-950/10">
+                {filteredIssues.length === 0 ? (
+                  <div className="p-6 text-center text-gray-400 text-xs font-semibold">
+                    Tidak ada siswa bermasalah yang cocok dengan pencarian / filter Anda.
+                  </div>
+                ) : (
+                  filteredIssues.slice(0, visibleValCount).map(({ student, issues }) => (
+                    <div key={student.id || student.nisn} className="p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 hover:bg-gray-50/50 dark:hover:bg-gray-900/30 transition-colors">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-black text-gray-900 dark:text-white">{student.name}</span>
+                          <span className="text-[10px] font-mono text-gray-400 dark:text-gray-500 uppercase">NISN: {student.nisn || 'Tidak ada'}</span>
+                        </div>
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {issues.map((iss, iIdx) => (
+                            <span
+                              key={iIdx}
+                              className={`inline-flex px-1.5 py-0.5 rounded text-[9px] font-bold tracking-tight ${
+                                iss.type === 'bio'
+                                  ? 'bg-amber-50 dark:bg-amber-950/20 text-amber-600 dark:text-amber-400 border border-amber-100/50 dark:border-amber-900/20'
+                                  : 'bg-red-50 dark:bg-red-950/20 text-red-600 dark:text-red-400 border border-red-100/50 dark:border-red-900/20'
+                              }`}
+                            >
+                              {iss.msg}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      <Link
+                        to="/students"
+                        className="flex items-center gap-1 text-[11px] font-black text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:underline shrink-0 group transition-all"
+                      >
+                        Perbaiki Data
+                        <ArrowRight className="h-3 w-3 transform group-hover:translate-x-0.5 transition-transform" />
+                      </Link>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Pagination Controls */}
+              {filteredIssues.length > 5 && (
+                <div className="flex justify-center pt-2">
+                  {visibleValCount < filteredIssues.length ? (
+                    <button
+                      onClick={() => setVisibleValCount(prev => prev + 5)}
+                      className="px-4 py-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 hover:bg-blue-50 dark:text-blue-400 dark:hover:text-blue-300 dark:hover:bg-blue-950/20 border border-blue-200 dark:border-blue-900 rounded-lg transition-all"
+                    >
+                      Lihat {filteredIssues.length - visibleValCount} Siswa Lagi...
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => setVisibleValCount(5)}
+                      className="px-4 py-1.5 text-xs font-bold text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 border border-gray-200 dark:border-gray-800 rounded-lg transition-all"
+                    >
+                      Sembunyikan
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Visualisasi Sebaran Nilai Rata-Rata */}
       <div className="rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 p-6 shadow-sm">

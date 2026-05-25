@@ -34,6 +34,7 @@ export function Settings() {
     kabupaten: 'BOGOR',
     dinas: 'DINAS PENDIDIKAN',
     schoolName: 'SDN CIHERANG 04',
+    semesterScheme: '9-12',
     kecamatan: 'DRAMAGA',
     zipCode: '',
     address: 'Jl. Ciherang Gede Desa Ciherang Kec. Dramaga Kab. Bogor',
@@ -163,6 +164,7 @@ export function Settings() {
       setSchoolState(prev => ({ 
         ...prev, 
         ...data,
+        semesterScheme: data.semesterScheme || '9-12',
         headerSettings: { ...prev.headerSettings, ...data.headerSettings }
       }));
     }
@@ -312,6 +314,20 @@ export function Settings() {
                     <Input label="NSS" value={schoolState.nss} onChange={v => setSchoolState({...schoolState, nss: v})} />
                   </div>
                   <Input label="E-mail Sekolah" value={schoolState.email} onChange={v => setSchoolState({...schoolState, email: v})} />
+                  
+                  <div className="space-y-1">
+                    <label className="text-xs font-black uppercase tracking-wider text-gray-500">Pilihan Semester Nilai Rapor</label>
+                    <select
+                      className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all text-gray-700 bg-white"
+                      value={schoolState.semesterScheme || '9-12'}
+                      onChange={e => setSchoolState({...schoolState, semesterScheme: e.target.value as any})}
+                    >
+                      <option value="9-12">Semester 9-12 (Nilai Kelas 8 & 9)</option>
+                      <option value="7-12">Semester 7-12 (Nilai Kelas 7, 8 & 9)</option>
+                    </select>
+                    <p className="text-[10px] text-gray-500">Menentukan input semester raport siswa dan format perhitungan rata-rata nilai raport pada SKL serta transkrip.</p>
+                  </div>
+
                   <div className="grid grid-cols-2 gap-4 pt-4 border-t">
                     <Input label="Nama Kepala Sekolah" value={schoolState.principalName} onChange={v => setSchoolState({...schoolState, principalName: v})} />
                     <Input label="NIP Kepala Sekolah" value={schoolState.principalNip} onChange={v => setSchoolState({...schoolState, principalNip: v})} />

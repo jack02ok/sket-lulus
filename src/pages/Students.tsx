@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useCollection } from 'react-firebase-hooks/firestore';
+import { useCollection, useDocument } from 'react-firebase-hooks/firestore';
 import { collection, addDoc, deleteDoc, doc, updateDoc, serverTimestamp, query, orderBy } from 'firebase/firestore';
 import { db, auth, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student } from '../types';
@@ -13,6 +13,9 @@ export function Students() {
   const [studentsValue, loading, error] = useCollection(
     query(getUserCollection('students'), orderBy('name', 'asc'))
   );
+  const [schoolDoc] = useDocument(getUserDoc('settings', 'school'));
+  const schoolConfig = schoolDoc?.exists() ? schoolDoc.data() : null;
+  const semesterScheme = schoolConfig?.semesterScheme || '9-12';
   const [searchTerm, setSearchTerm] = useState('');
   const [graduationFilter, setGraduationFilter] = useState('ALL');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -225,7 +228,7 @@ export function Students() {
                   <td colSpan={6} className="px-6 py-12 text-center text-gray-400">Tidak ada data siswa ditemukan.</td>
                 </tr>
               ) : filteredStudents.map((student) => {
-                const avg = calculateAverage(student.grades);
+                const avg = calculateAverage(student.grades, undefined, semesterScheme);
                 const isSelected = selectedIds.has(student.id!);
                 return (
                   <tr key={student.id} className={cn(

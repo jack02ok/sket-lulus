@@ -192,9 +192,11 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
     logoSize: 96
   };
 
+  const scheme = school?.semesterScheme || '9-12';
+
   const renderGradeRow = (id: number, label: string, subjectKey: keyof Student['grades']) => {
     const grade = student.grades[subjectKey];
-    const final = (typeof grade === 'number') ? grade : calculateSubjectFinal(grade, transcript?.weighting);
+    const final = (typeof grade === 'number') ? grade : calculateSubjectFinal(grade, transcript?.weighting, scheme);
     return (
       <tr>
         <td className="border border-black p-1.5 text-center" style={{ borderColor: '#000000' }}>{id}</td>

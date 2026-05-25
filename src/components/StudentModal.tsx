@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useDocument } from 'react-firebase-hooks/firestore';
 import { addDoc, doc, updateDoc, serverTimestamp, collection } from 'firebase/firestore';
 import { db, auth, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student, SubjectGrade } from '../types';
@@ -19,22 +20,36 @@ const SUBJECT_LABELS: Record<string, string> = {
 };
 
 const initialSubjectGrade = (): SubjectGrade => ({
-  rapor: { s9: 0, s10: 0, s11: 0, s12: 0 },
+  rapor: { s7: 0, s8: 0, s9: 0, s10: 0, s11: 0, s12: 0 },
   us: 0
 });
 
 export function StudentModal({ student, onClose }: { student: Student | null, onClose: () => void }) {
+  const [schoolDoc] = useDocument(getUserDoc('settings', 'school'));
+  const schoolConfig = schoolDoc?.exists() ? schoolDoc.data() : null;
+  const semesterScheme = (schoolConfig?.semesterScheme || '9-12') as '7-12' | '9-12';
+
   const normalizeGrades = (grades: any) => {
     const normalized: Record<string, SubjectGrade> = {};
     Object.keys(SUBJECT_LABELS).forEach(key => {
       const val = grades?.[key];
       if (typeof val === 'number') {
         normalized[key] = {
-          rapor: { s9: val, s10: val, s11: val, s12: val },
+          rapor: { s7: val, s8: val, s9: val, s10: val, s11: val, s12: val },
           us: val
         };
       } else if (val && val.rapor) {
-        normalized[key] = val;
+        normalized[key] = {
+          ...val,
+          rapor: {
+            s7: val.rapor.s7 !== undefined ? val.rapor.s7 : 0,
+            s8: val.rapor.s8 !== undefined ? val.rapor.s8 : 0,
+            s9: val.rapor.s9 !== undefined ? val.rapor.s9 : 0,
+            s10: val.rapor.s10 !== undefined ? val.rapor.s10 : 0,
+            s11: val.rapor.s11 !== undefined ? val.rapor.s11 : 0,
+            s12: val.rapor.s12 !== undefined ? val.rapor.s12 : 0,
+          }
+        };
       } else {
         normalized[key] = initialSubjectGrade();
       }
@@ -88,7 +103,7 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
     }
   };
 
-  const handleGradeChange = (subject: string, field: 'us' | 's9' | 's10' | 's11' | 's12', value: number) => {
+  const handleGradeChange = (subject: string, field: 'us' | 's7' | 's8' | 's9' | 's10' | 's11' | 's12', value: number) => {
     const currentGrades = { ...formData.grades } as Record<string, SubjectGrade>;
     const subjectGrade = { ...currentGrades[subject] };
 
@@ -198,13 +213,21 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
           <div className="overflow-hidden rounded-xl border border-gray-100 shadow-sm">
             <div className="bg-gray-50/50 p-4 border-b">
               <h3 className="text-sm font-bold text-gray-900 border-l-4 border-blue-600 pl-3">Input Nilai Rapor & US</h3>
-              <p className="text-[10px] text-gray-500 mt-1 pl-4 uppercase tracking-widest font-bold">Bobot: Rata-rata Rapor (70%) + US (30%)</p>
+              <p className="text-[10px] text-gray-500 mt-1 pl-4 uppercase tracking-widest font-bold">
+                Bobot: Rata-rata Rapor (70%) + US (30%) ({semesterScheme === '7-12' ? 'Semester 7-12' : 'Semester 9-12'})
+              </p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-gray-50 text-gray-500 font-bold uppercase tracking-wider">
                     <th className="px-4 py-3 border-b">Mata Pelajaran</th>
+                    {semesterScheme === '7-12' && (
+                      <>
+                        <th className="px-2 py-3 border-b text-center bg-blue-50/50">Smt 7</th>
+                        <th className="px-2 py-3 border-b text-center bg-blue-50/50">Smt 8</th>
+                      </>
+                    )}
                     <th className="px-2 py-3 border-b text-center bg-blue-50/50">Smt 9</th>
                     <th className="px-2 py-3 border-b text-center bg-blue-50/50">Smt 10</th>
                     <th className="px-2 py-3 border-b text-center bg-blue-50/50">Smt 11</th>
@@ -216,10 +239,26 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
                 <tbody className="divide-y divide-gray-100">
                   {Object.keys(SUBJECT_LABELS).map((key) => {
                     const grade = (formData.grades as any)?.[key] as SubjectGrade;
-                    const final = calculateSubjectFinal(grade);
+                    const final = calculateSubjectFinal(grade, undefined, semesterScheme);
                     return (
                       <tr key={key} className="hover:bg-gray-50/50 transition-colors">
                         <td className="px-4 py-3 font-semibold text-gray-700 whitespace-nowrap">{SUBJECT_LABELS[key]}</td>
+                        {semesterScheme === '7-12' && (
+                          <>
+                            <td className="px-1 py-1 bg-blue-50/20">
+                              <input 
+                                type="number" step="0.01" className="w-16 mx-auto block rounded border border-gray-100 p-1.5 text-center focus:border-blue-400 focus:bg-white outline-none"
+                                value={grade.rapor.s7 || 0} onChange={e => handleGradeChange(key, 's7', parseFloat(e.target.value) || 0)}
+                              />
+                            </td>
+                            <td className="px-1 py-1 bg-blue-50/20">
+                              <input 
+                                type="number" step="0.01" className="w-16 mx-auto block rounded border border-gray-100 p-1.5 text-center focus:border-blue-400 focus:bg-white outline-none"
+                                value={grade.rapor.s8 || 0} onChange={e => handleGradeChange(key, 's8', parseFloat(e.target.value) || 0)}
+                              />
+                            </td>
+                          </>
+                        )}
                         <td className="px-1 py-1 bg-blue-50/20">
                           <input 
                             type="number" step="0.01" className="w-16 mx-auto block rounded border border-gray-100 p-1.5 text-center focus:border-blue-400 focus:bg-white outline-none"

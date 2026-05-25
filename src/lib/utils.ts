@@ -12,26 +12,46 @@ export function formatGrade(grade: number | undefined): string {
   return grade.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-export function calculateSubjectFinal(subject: SubjectGrade | number | undefined, weighting?: { rapor: number, us: number }): number {
+export function calculateSubjectFinal(
+  subject: SubjectGrade | number | undefined, 
+  weighting?: { rapor: number, us: number },
+  scheme: '7-12' | '9-12' = '9-12'
+): number {
   if (typeof subject === 'number') return subject;
   if (!subject || !subject.rapor) return 0;
   
   const wRapor = weighting ? weighting.rapor / 100 : 0.7;
   const wUs = weighting ? weighting.us / 100 : 0.3;
 
-  const raporAvg = (
-    (subject.rapor.s9 || 0) + 
-    (subject.rapor.s10 || 0) + 
-    (subject.rapor.s11 || 0) + 
-    (subject.rapor.s12 || 0)
-  ) / 4;
+  let raporAvg = 0;
+  if (scheme === '7-12') {
+    raporAvg = (
+      (subject.rapor.s7 || 0) +
+      (subject.rapor.s8 || 0) +
+      (subject.rapor.s9 || 0) + 
+      (subject.rapor.s10 || 0) + 
+      (subject.rapor.s11 || 0) + 
+      (subject.rapor.s12 || 0)
+    ) / 6;
+  } else {
+    raporAvg = (
+      (subject.rapor.s9 || 0) + 
+      (subject.rapor.s10 || 0) + 
+      (subject.rapor.s11 || 0) + 
+      (subject.rapor.s12 || 0)
+    ) / 4;
+  }
   return (raporAvg * wRapor) + ((subject.us || 0) * wUs);
 }
 
-export function calculateAverage(grades: Record<string, SubjectGrade | number>, weighting?: { rapor: number, us: number }): number {
+export function calculateAverage(
+  grades: Record<string, SubjectGrade | number>, 
+  weighting?: { rapor: number, us: number },
+  scheme: '7-12' | '9-12' = '9-12'
+): number {
   const subjects = Object.values(grades);
   if (subjects.length === 0) return 0;
-  const finalGrades = subjects.map(s => calculateSubjectFinal(s, weighting));
+  const finalGrades = subjects.map(s => calculateSubjectFinal(s, weighting, scheme));
   return finalGrades.reduce((a, b) => a + b, 0) / finalGrades.length;
 }
 
