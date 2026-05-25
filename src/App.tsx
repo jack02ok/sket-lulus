@@ -18,7 +18,7 @@ import { BulkPrintEnvelope } from './pages/BulkPrintEnvelope';
 import { PrintEnvelope } from './pages/PrintEnvelope';
 import { PrintGoodConduct } from './pages/PrintGoodConduct';
 import { BulkPrintGoodConduct } from './pages/BulkPrintGoodConduct';
-import { VerifySKL } from './pages/VerifySKL';
+import { VerifySKL } from './pages/Verify';
 import { Toaster } from 'react-hot-toast';
 import { ThemeProvider } from './components/ThemeContext';
 
