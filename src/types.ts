@@ -150,6 +150,10 @@ export interface EnvelopeConfig {
     showLogo: boolean;
     fullHeaderHeight: number;
     logoSize: number;
+    headerMarginTop?: number;
+    headerMarginBottom?: number;
+    headerMarginLeft?: number;
+    headerWidthPercent?: number;
   };
   recipient: {
     paddingLeft: number;

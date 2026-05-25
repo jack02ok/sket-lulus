@@ -106,7 +106,11 @@ export function Settings() {
       useColor: true,
       showLogo: true,
       fullHeaderHeight: 30,
-      logoSize: 96
+      logoSize: 96,
+      headerMarginTop: 0,
+      headerMarginBottom: 6,
+      headerMarginLeft: 0,
+      headerWidthPercent: 100
     },
     recipient: {
       paddingLeft: 120,
@@ -886,6 +890,82 @@ export function Settings() {
                           onFileChange={handleFileUpload('envelopeHeaderUrl')}
                           onRemove={() => handleRemoveFile('envelopeHeaderUrl')}
                         />
+                      </div>
+                    )}
+
+                    {(schoolState.useEnvelopeHeaderImage || schoolState.useFullHeaderImage) && (
+                      <div className="space-y-4 p-4 rounded-xl bg-blue-50/50 border border-blue-100/50 mt-4 animate-in fade-in slide-in-from-top-2 duration-300 text-left">
+                        <h4 className="text-xs font-black uppercase tracking-wider text-blue-800">
+                          Posisi Kop Khusus
+                        </h4>
+
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-1">
+                            <div className="flex justify-between items-center">
+                              <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Jarak Atas Kop (mm)</label>
+                              <span className="text-xs font-black text-blue-700 bg-blue-100/60 px-1.5 py-0.5 rounded-md">{envState.layout.headerMarginTop ?? 0}mm</span>
+                            </div>
+                            <input 
+                              type="range" min="0" max="50" 
+                              value={envState.layout.headerMarginTop ?? 0}
+                              onChange={e => setEnvState({
+                                ...envState,
+                                layout: { ...envState.layout, headerMarginTop: parseInt(e.target.value) }
+                              })}
+                              className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                            />
+                          </div>
+
+                          <div className="space-y-1">
+                            <div className="flex justify-between items-center">
+                              <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Jarak Bawah Kop (mm)</label>
+                              <span className="text-xs font-black text-blue-700 bg-blue-100/60 px-1.5 py-0.5 rounded-md">{envState.layout.headerMarginBottom ?? 6}mm</span>
+                            </div>
+                            <input 
+                              type="range" min="0" max="50" 
+                              value={envState.layout.headerMarginBottom ?? 6}
+                              onChange={e => setEnvState({
+                                ...envState,
+                                layout: { ...envState.layout, headerMarginBottom: parseInt(e.target.value) }
+                              })}
+                              className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-1">
+                            <div className="flex justify-between items-center">
+                              <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Geser Horisontal (mm)</label>
+                              <span className="text-xs font-black text-blue-700 bg-blue-100/60 px-1.5 py-0.5 rounded-md">{envState.layout.headerMarginLeft ?? 0}mm</span>
+                            </div>
+                            <input 
+                              type="range" min="-50" max="50" 
+                              value={envState.layout.headerMarginLeft ?? 0}
+                              onChange={e => setEnvState({
+                                ...envState,
+                                layout: { ...envState.layout, headerMarginLeft: parseInt(e.target.value) }
+                              })}
+                              className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                            />
+                          </div>
+
+                          <div className="space-y-1">
+                            <div className="flex justify-between items-center">
+                              <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500">Lebar Kop (%)</label>
+                              <span className="text-xs font-black text-blue-700 bg-blue-100/60 px-1.5 py-0.5 rounded-md">{envState.layout.headerWidthPercent ?? 100}%</span>
+                            </div>
+                            <input 
+                              type="range" min="50" max="100" 
+                              value={envState.layout.headerWidthPercent ?? 100}
+                              onChange={e => setEnvState({
+                                ...envState,
+                                layout: { ...envState.layout, headerWidthPercent: parseInt(e.target.value) }
+                              })}
+                              className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                            />
+                          </div>
+                        </div>
                       </div>
                     )}
                   </div>

@@ -235,6 +235,7 @@ export function Students() {
               ) : filteredStudents.map((student) => {
                 const avg = calculateAverage(student.grades, undefined, semesterScheme);
                 const isSelected = selectedIds.has(student.id!);
+                const issues = getStudentIssues(student, semesterScheme as any);
                 return (
                   <tr key={student.id} className={cn(
                     "hover:bg-gray-50 transition-colors",
@@ -249,8 +250,34 @@ export function Students() {
                       />
                     </td>
                     <td className="px-6 py-4 text-left">
-                      <div className="font-semibold text-gray-900 not-italic font-sans">{student.name}</div>
-                      <div className="text-xs text-gray-500">{student.birthPlace}, {student.birthDate}</div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-gray-900 not-italic font-sans">{student.name || '(Nama Kosong)'}</span>
+                        {issues.length > 0 && (
+                          <div className="group relative z-10 inline-block shrink-0">
+                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-50 cursor-pointer hover:bg-amber-100 transition-colors">
+                              <AlertCircle className="h-3.5 w-3.5 text-amber-600" />
+                            </span>
+                            {/* Hover Tooltip Popup */}
+                            <div className="absolute left-6 top-1/2 -translate-y-1/2 hidden group-hover:block w-72 rounded-xl border border-amber-100 bg-white p-3 shadow-xl z-50 font-sans text-xs leading-relaxed text-gray-800 animate-in fade-in duration-150">
+                              <p className="font-black text-amber-700 flex items-center gap-1.5 mb-1.5 uppercase tracking-wide text-[10px]">
+                                <AlertCircle className="h-3.5 w-3.5 text-amber-500" />
+                                Data Belum Lengkap ({issues.length})
+                              </p>
+                              <ul className="list-disc pl-4 space-y-1 text-gray-600 font-medium max-h-48 overflow-y-auto">
+                                {issues.slice(0, 5).map((issue, idx) => (
+                                  <li key={idx} className="not-italic">{issue.msg}</li>
+                                ))}
+                                {issues.length > 5 && (
+                                  <li className="list-none text-gray-400 font-bold mt-1 text-[10px] pl-0 not-italic">
+                                    + {issues.length - 5} lainnya...
+                                  </li>
+                                )}
+                              </ul>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      <div className="text-xs text-gray-500">{student.birthPlace || 'Tempat Lahir?'}, {student.birthDate || 'Tanggal Lahir?'}</div>
                     </td>
                     <td className="px-6 py-4 font-mono text-gray-600">{student.nisn}</td>
                     <td className="px-6 py-4">
@@ -738,3 +765,56 @@ function BulkDeleteConfirmModal({ isOpen, onClose, onConfirm, selectedStudents }
     </div>
   );
 }
+
+const getStudentIssues = (student: Student, scheme: '7-12' | '9-12') => {
+  const list: { type: 'bio' | 'grade'; msg: string }[] = [];
+  
+  if (!student.name?.trim()) list.push({ type: 'bio', msg: 'Nama Kosong' });
+  if (!student.nisn?.trim()) list.push({ type: 'bio', msg: 'NISN Kosong' });
+  if (!student.birthPlace?.trim()) list.push({ type: 'bio', msg: 'Tempat Lahir Kosong' });
+  if (!student.birthDate?.trim()) list.push({ type: 'bio', msg: 'Tanggal Lahir Kosong' });
+
+  // Grades check
+  const subjectKeys = ['pabp', 'pancasila', 'indonesia', 'matematika', 'ipas', 'pjok', 'seni', 'inggris', 'mulok'];
+  const SHORT_SUBJECT_LABELS: Record<string, string> = {
+    pabp: 'Agama',
+    pancasila: 'Pancasila',
+    indonesia: 'Indo',
+    matematika: 'MTK',
+    ipas: 'IPAS',
+    pjok: 'PJOK',
+    seni: 'Seni',
+    inggris: 'Inggris',
+    mulok: 'Mulok'
+  };
+
+  if (!student.grades) {
+    list.push({ type: 'grade', msg: 'Seluruh Nilai Kosong' });
+  } else {
+    for (const key of subjectKeys) {
+      const g = student.grades[key as keyof typeof student.grades];
+      const label = SHORT_SUBJECT_LABELS[key] || key;
+      if (!g) {
+        list.push({ type: 'grade', msg: `Nilai ${label} Kosong` });
+        continue;
+      }
+
+      if (g.us === 0 || g.us === undefined || isNaN(g.us)) {
+        list.push({ type: 'grade', msg: `US ${label} 0` });
+      }
+
+      const semesters = scheme === '7-12' 
+        ? ['s7', 's8', 's9', 's10', 's11', 's12'] 
+        : ['s9', 's10', 's11', 's12'];
+
+      for (const s of semesters) {
+        const val = g.rapor?.[s as keyof typeof g.rapor];
+        if (val === 0 || val === undefined || isNaN(val)) {
+          list.push({ type: 'grade', msg: `Rapor ${s.toUpperCase()} ${label} 0` });
+        }
+      }
+    }
+  }
+
+  return list;
+};

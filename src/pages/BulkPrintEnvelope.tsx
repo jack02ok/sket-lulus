@@ -291,7 +291,16 @@ const EnvelopeTemplate = ({ student, school, config }: { student: Student; schoo
 
       {/* School Header */}
       {school.useEnvelopeHeaderImage && school.envelopeHeaderUrl ? (
-        <div className="mb-6 w-full" style={{ height: `${config.layout.fullHeaderHeight}mm` }}>
+        <div 
+          style={{ 
+            height: `${config.layout.fullHeaderHeight}mm`,
+            marginTop: `${config.layout.headerMarginTop ?? 0}mm`,
+            marginBottom: `${config.layout.headerMarginBottom ?? 6}mm`,
+            marginLeft: `${config.layout.headerMarginLeft ?? 0}mm`,
+            width: `${config.layout.headerWidthPercent ?? 100}%`
+          }} 
+          className="mx-auto"
+        >
           <img 
             referrerPolicy="no-referrer"
             src={school.envelopeHeaderUrl} 
@@ -300,7 +309,16 @@ const EnvelopeTemplate = ({ student, school, config }: { student: Student; schoo
           />
         </div>
       ) : school.useFullHeaderImage && school.fullHeaderUrl ? (
-        <div className="mb-6 w-full" style={{ height: `${config.layout.fullHeaderHeight}mm` }}>
+        <div 
+          style={{ 
+            height: `${config.layout.fullHeaderHeight}mm`,
+            marginTop: `${config.layout.headerMarginTop ?? 0}mm`,
+            marginBottom: `${config.layout.headerMarginBottom ?? 6}mm`,
+            marginLeft: `${config.layout.headerMarginLeft ?? 0}mm`,
+            width: `${config.layout.headerWidthPercent ?? 100}%`
+          }}
+          className="mx-auto"
+        >
           <img 
             referrerPolicy="no-referrer"
             src={school.fullHeaderUrl} 

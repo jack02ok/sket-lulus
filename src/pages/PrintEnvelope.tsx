@@ -18,7 +18,11 @@ export const DEFAULT_ENVELOPE_CONFIG: EnvelopeConfig = {
     useColor: true,
     showLogo: true,
     fullHeaderHeight: 30,
-    logoSize: 96
+    logoSize: 96,
+    headerMarginTop: 0,
+    headerMarginBottom: 6,
+    headerMarginLeft: 0,
+    headerWidthPercent: 100
   },
   recipient: {
     paddingLeft: 120,
@@ -171,7 +175,16 @@ export const EnvelopeTemplate = forwardRef<HTMLDivElement, { student: Student; s
 
       {/* School Header */}
       {school.useEnvelopeHeaderImage && school.envelopeHeaderUrl ? (
-        <div className="mb-6 w-full" style={{ height: `${layout.fullHeaderHeight}mm` }}>
+        <div 
+          style={{ 
+            height: `${layout.fullHeaderHeight}mm`,
+            marginTop: `${layout.headerMarginTop ?? 0}mm`,
+            marginBottom: `${layout.headerMarginBottom ?? 6}mm`,
+            marginLeft: `${layout.headerMarginLeft ?? 0}mm`,
+            width: `${layout.headerWidthPercent ?? 100}%`
+          }} 
+          className="mx-auto"
+        >
           <img 
             referrerPolicy="no-referrer"
             src={school.envelopeHeaderUrl} 
@@ -180,7 +193,16 @@ export const EnvelopeTemplate = forwardRef<HTMLDivElement, { student: Student; s
           />
         </div>
       ) : school.useFullHeaderImage && school.fullHeaderUrl ? (
-        <div className="mb-6 w-full" style={{ height: `${layout.fullHeaderHeight}mm` }}>
+        <div 
+          style={{ 
+            height: `${layout.fullHeaderHeight}mm`,
+            marginTop: `${layout.headerMarginTop ?? 0}mm`,
+            marginBottom: `${layout.headerMarginBottom ?? 6}mm`,
+            marginLeft: `${layout.headerMarginLeft ?? 0}mm`,
+            width: `${layout.headerWidthPercent ?? 100}%`
+          }}
+          className="mx-auto"
+        >
           <img 
             referrerPolicy="no-referrer"
             src={school.fullHeaderUrl} 
