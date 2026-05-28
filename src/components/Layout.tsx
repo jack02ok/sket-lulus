@@ -29,6 +29,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(true);
   const [isBellOpen, setIsBellOpen] = useState(false);
   const [activeBellTab, setActiveBellTab] = useState<'updates' | 'activity'>('updates');
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
 
@@ -101,26 +102,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          <div className="border-t border-gray-100 dark:border-gray-800 p-4">
-            <div className="mb-4 flex items-center gap-3 px-2">
-              <img 
-                src={auth.currentUser?.photoURL || ''} 
-                alt="Profile" 
-                className="h-8 w-8 rounded-full bg-blue-50 dark:bg-gray-850 border border-gray-100 dark:border-gray-800" 
-              />
-              <div className="flex-1 overflow-hidden">
-                <p className="truncate text-sm font-bold text-gray-900 dark:text-white leading-tight">{auth.currentUser?.displayName}</p>
-                <p className="truncate text-xs text-gray-500 dark:text-gray-400 leading-none mt-0.5">{auth.currentUser?.email}</p>
-              </div>
-            </div>
-            <button 
-              onClick={signOut}
-              className="flex w-full items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-bold text-red-650 dark:text-red-400 transition-colors hover:bg-red-50 dark:hover:bg-red-950/20"
-            >
-              <LogOut className="h-5 w-5 shrink-0" />
-              Keluar
-            </button>
-          </div>
+
         </div>
       </aside>
 
@@ -237,6 +219,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                             <li>Tampilan form nilai dinamis berdasar skema aktif.</li>
                             <li>Penyelarasan rata-rata kalkulasi SKL & Transkrip.</li>
                             <li>Sistem log pembaruan per rilis dan aktivitas terpusat.</li>
+                            <li>Kompatibilitas impor: otomatis menyembunyikan data semester yang tidak terpilih dari riwayat impor 7-12 lama.</li>
                           </ul>
                         </div>
 
@@ -330,20 +313,58 @@ export function Layout({ children }: { children: React.ReactNode }) {
               )}
             </button>
 
-            {/* User Profile Badge (Compact & Responsive) */}
-            <div className="hidden sm:flex items-center gap-2.5 border-l border-gray-100 dark:border-gray-800 pl-4">
-              <img 
-                src={auth.currentUser?.photoURL || ''} 
-                alt="Profile" 
-                className="h-8.5 w-8.5 rounded-full bg-blue-50 dark:bg-gray-850 border-2 border-white dark:border-gray-800 shadow-sm shrink-0" 
-              />
-              <div className="text-left shrink-0 max-w-[120px]">
-                <p className="truncate text-xs font-bold text-gray-900 dark:text-white leading-none">{auth.currentUser?.displayName}</p>
-                <div className="flex items-center gap-1 mt-0.5">
-                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  <span className="text-[9px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest leading-none">PANGKALAN</span>
+            {/* User Profile Badge (Interactive Dropdown) */}
+            <div className="relative">
+              <button 
+                onClick={() => setIsProfileOpen(!isProfileOpen)}
+                className="flex items-center gap-2.5 border-l border-gray-100 dark:border-gray-800 pl-4 focus:outline-none focus:ring-0 active:scale-95 transition-transform cursor-pointer"
+                title="Sistem Menu & Akun"
+              >
+                <img 
+                  src={auth.currentUser?.photoURL || ''} 
+                  alt="Profile" 
+                  className="h-8.5 w-8.5 rounded-full bg-blue-50 dark:bg-gray-850 border-2 border-white dark:border-gray-800 hover:border-blue-450 dark:hover:border-blue-500 shadow-sm shrink-0 transition-colors" 
+                />
+                <div className="hidden sm:block text-left shrink-0 max-w-[120px]">
+                  <p className="truncate text-xs font-bold text-gray-900 dark:text-white leading-none">{auth.currentUser?.displayName}</p>
+                  <div className="flex items-center gap-1 mt-0.5">
+                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="text-[9px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest leading-none">PANGKALAN</span>
+                  </div>
                 </div>
-              </div>
+              </button>
+
+              {isProfileOpen && (
+                <>
+                  <div className="fixed inset-0 z-40 bg-transparent" onClick={() => setIsProfileOpen(false)} />
+                  <div className="absolute right-0 top-full mt-3 z-50 w-64 rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-2xl p-4 ring-1 ring-black/5 animate-in fade-in slide-in-from-top-2 duration-200">
+                    <div className="flex items-center gap-2.5 pb-3 border-b border-gray-100 dark:border-gray-800">
+                      <img 
+                        src={auth.currentUser?.photoURL || ''} 
+                        alt="Profile" 
+                        className="h-9 w-9 rounded-full bg-blue-50 dark:bg-gray-850 border border-gray-100 dark:border-gray-800 shrink-0" 
+                      />
+                      <div className="overflow-hidden">
+                        <p className="truncate text-xs font-bold text-gray-900 dark:text-white leading-normal">{auth.currentUser?.displayName}</p>
+                        <p className="truncate text-[10px] text-gray-450 dark:text-gray-550 mt-0.5 leading-none">{auth.currentUser?.email}</p>
+                      </div>
+                    </div>
+                    
+                    <div className="pt-2">
+                      <button 
+                        onClick={() => {
+                          setIsProfileOpen(false);
+                          signOut();
+                        }}
+                        className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-black uppercase tracking-wider text-red-650 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 transition-all border border-transparent hover:border-red-100/40 dark:hover:border-red-900/10"
+                      >
+                        <LogOut className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+                        Keluar Akun
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
 
           </div>
