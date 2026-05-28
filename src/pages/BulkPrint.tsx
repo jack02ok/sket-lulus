@@ -6,6 +6,7 @@ import { Student, SchoolConfig, GraduationConfig } from '../types';
 import { SKLTemplate } from './PrintSKL';
 import { Printer, Loader2, Search, CheckCircle2, Circle, GraduationCap, ExternalLink, Download } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { addActivityLog } from '../lib/activity';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import html2pdf from 'html2pdf.js';
 
@@ -70,6 +71,12 @@ export function BulkPrint() {
     if (!pdfExportRef.current || selectedStudents.length === 0) return;
     
     setIsExporting(true);
+    addActivityLog(
+      'PRINT_SKL',
+      'print',
+      `Mengunduh PDF SKL Massal`,
+      `Sebanyak ${selectedStudents.length} siswa.`
+    );
     const element = pdfExportRef.current;
     const layout = grad?.layout || { paperSize: 'A4', orientation: 'portrait' };
 
@@ -101,6 +108,18 @@ export function BulkPrint() {
     } finally {
       setIsExporting(false);
     }
+  };
+
+  const handlePrint = () => {
+    if (selectedStudents.length > 0) {
+      addActivityLog(
+        'PRINT_SKL',
+        'print',
+        `Mencetak SKL Massal`,
+        `Sebanyak ${selectedStudents.length} siswa.`
+      );
+    }
+    window.print();
   };
 
   const idsParam = Array.from(selectedIds).join(',');
@@ -175,7 +194,7 @@ export function BulkPrint() {
 
           <button 
             disabled={selectedIds.size === 0}
-            onClick={() => window.print()}
+            onClick={handlePrint}
             className="flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-2 font-bold text-white shadow-lg transition-all hover:bg-blue-700 active:scale-95 disabled:opacity-50 disabled:grayscale disabled:scale-100"
           >
             <Printer className="h-5 w-5" />

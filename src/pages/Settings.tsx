@@ -328,6 +328,7 @@ export function Settings() {
                     >
                       <option value="9-12">Semester 9-12 (Nilai Kelas 5 & 6)</option>
                       <option value="7-12">Semester 7-12 (Nilai Kelas 4, 5 & 6)</option>
+                      <option value="7-11">Semester 7-11 (Nilai Kelas 4, 5 & Kelas 6 Smt 1)</option>
                     </select>
                     <p className="text-[10px] text-gray-500">Menentukan input semester raport siswa dan format perhitungan rata-rata nilai raport pada SKL serta transkrip.</p>
                   </div>

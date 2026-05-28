@@ -5,6 +5,7 @@ import { db, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, EnvelopeConfig } from '../types';
 import { ChevronLeft, Printer, Download, Loader2 } from 'lucide-react';
 import { useRef, useState, forwardRef } from 'react';
+import { addActivityLog } from '../lib/activity';
 import html2pdf from 'html2pdf.js';
 import { cn } from '../lib/utils';
 
@@ -49,6 +50,14 @@ export function PrintEnvelope() {
   if (!student || !school) return <div className="p-8 text-center">Data tidak ditemukan.</div>;
 
   const handlePrint = () => {
+    if (student) {
+      addActivityLog(
+        'PRINT_ENVELOPE',
+        'print',
+        `Mencetak Amplop Siswa: ${student.name}`,
+        `NISN: ${student.nisn || '-'}`
+      );
+    }
     window.print();
   };
 
@@ -56,6 +65,12 @@ export function PrintEnvelope() {
     if (!templateRef.current || !student || !envelope) return;
     
     setIsExporting(true);
+    addActivityLog(
+      'PRINT_ENVELOPE',
+      'print',
+      `Mengunduh PDF Amplop Siswa: ${student.name}`,
+      `NISN: ${student.nisn || '-'}`
+    );
     const element = templateRef.current;
     
     const opt = {

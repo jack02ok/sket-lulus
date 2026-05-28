@@ -6,6 +6,7 @@ import { db, auth, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student } from '../types';
 import { Trash2, Edit, Plus, FileUp, Search, Download, X, Printer, Loader2, Table, Check, Mail, FileText, MoreVertical, AlertCircle, FileDown, ShieldCheck } from 'lucide-react';
 import { cn, formatGrade, OperationType, handleFirestoreError, calculateAverage } from '../lib/utils';
+import { addActivityLog } from '../lib/activity';
 import * as XLSX from 'xlsx';
 
 export function Students() {
@@ -36,7 +37,14 @@ export function Students() {
   const handleDelete = async (id: string | undefined) => {
     if (!id || !window.confirm('Yakin ingin menghapus data siswa ini?')) return;
     try {
+      const studentName = students.find(s => s.id === id)?.name || 'Siswa';
       await deleteDoc(getUserDoc('students', id));
+      await addActivityLog(
+        'STUDENT_DELETE',
+        'student',
+        `Menghapus data siswa: ${studentName}`,
+        `ID: ${id}`
+      );
       setSelectedIds(prev => {
         const next = new Set(prev);
         next.delete(id);
@@ -54,8 +62,15 @@ export function Students() {
 
   const executeBulkDelete = async () => {
     const idsToDelete = Array.from(selectedIds).filter((id): id is string => !!id);
+    const count = idsToDelete.length;
     try {
       await Promise.all(idsToDelete.map(id => deleteDoc(getUserDoc('students', id))));
+      await addActivityLog(
+        'STUDENT_DELETE',
+        'student',
+        `Menghapus ${count} data siswa secara massal`,
+        `Sebanyak ${count} data siswa berhasil dihapus.`
+      );
       setSelectedIds(new Set());
       setIsBulkDeleteModalOpen(false);
     } catch (e) {
@@ -104,11 +119,16 @@ export function Students() {
       'Nomor Ijazah': 'DN-01/D-SD/K13/240001',
     };
 
+    const sems = semesterScheme === '7-12' 
+      ? [7, 8, 9, 10, 11, 12] 
+      : semesterScheme === '7-11'
+        ? [7, 8, 9, 10, 11]
+        : [9, 10, 11, 12];
+
     subjects.forEach(sub => {
-      templateData[`${sub.label} SMT 9`] = 80;
-      templateData[`${sub.label} SMT 10`] = 80;
-      templateData[`${sub.label} SMT 11`] = 80;
-      templateData[`${sub.label} SMT 12`] = 80;
+      sems.forEach(sem => {
+        templateData[`${sub.label} SMT ${sem}`] = 80;
+      });
       templateData[`${sub.label} US`] = 80;
     });
 
@@ -386,7 +406,10 @@ export function Students() {
       )}
 
       {isExcelModalOpen && (
-        <ExcelImportModal onClose={() => setIsExcelModalOpen(false)} />
+        <ExcelImportModal 
+          onClose={() => setIsExcelModalOpen(false)} 
+          semesterScheme={semesterScheme as '7-11' | '7-12' | '9-12'}
+        />
       )}
 
       {isBulkDeleteModalOpen && (
@@ -401,7 +424,7 @@ export function Students() {
   );
 }
 
-function ExcelImportModal({ onClose }: { onClose: () => void }) {
+function ExcelImportModal({ onClose, semesterScheme }: { onClose: () => void; semesterScheme: '7-11' | '7-12' | '9-12' }) {
   const [fileData, setFileData] = useState<any[]>([]);
   const [headers, setHeaders] = useState<string[]>([]);
   const [mapping, setMapping] = useState<Record<string, string>>({});
@@ -430,11 +453,17 @@ function ExcelImportModal({ onClose }: { onClose: () => void }) {
     { key: 'mulok', label: 'Mulok' },
   ];
 
+  const semesters = semesterScheme === '7-12' 
+    ? ['s7', 's8', 's9', 's10', 's11', 's12'] 
+    : semesterScheme === '7-11'
+      ? ['s7', 's8', 's9', 's10', 's11']
+      : ['s9', 's10', 's11', 's12'];
+
   subjectsMapping.forEach(sub => {
-    subjectFields.push({ key: `${sub.key}_s9`, label: `${sub.label} SMT 9` });
-    subjectFields.push({ key: `${sub.key}_s10`, label: `${sub.label} SMT 10` });
-    subjectFields.push({ key: `${sub.key}_s11`, label: `${sub.label} SMT 11` });
-    subjectFields.push({ key: `${sub.key}_s12`, label: `${sub.label} SMT 12` });
+    semesters.forEach(sem => {
+      const semNum = sem.substring(1);
+      subjectFields.push({ key: `${sub.key}_${sem}`, label: `${sub.label} SMT ${semNum}` });
+    });
     subjectFields.push({ key: `${sub.key}_us`, label: `${sub.label} US` });
   });
 
@@ -494,13 +523,15 @@ function ExcelImportModal({ onClose }: { onClose: () => void }) {
         };
 
         const createGradeObj = (subKey: string) => {
+          const s7 = (semesterScheme === '7-12' || semesterScheme === '7-11') ? parseGradeValue(getVal(`${subKey}_s7`)) : 0;
+          const s8 = (semesterScheme === '7-12' || semesterScheme === '7-11') ? parseGradeValue(getVal(`${subKey}_s8`)) : 0;
           const s9 = parseGradeValue(getVal(`${subKey}_s9`));
           const s10 = parseGradeValue(getVal(`${subKey}_s10`));
           const s11 = parseGradeValue(getVal(`${subKey}_s11`));
-          const s12 = parseGradeValue(getVal(`${subKey}_s12`));
+          const s12 = semesterScheme !== '7-11' ? parseGradeValue(getVal(`${subKey}_s12`)) : 0;
           const us = parseGradeValue(getVal(`${subKey}_us`));
           return {
-            rapor: { s9, s10, s11, s12 },
+            rapor: { s7, s8, s9, s10, s11, s12 },
             us
           };
         };
@@ -548,6 +579,12 @@ function ExcelImportModal({ onClose }: { onClose: () => void }) {
         errorCount++;
       }
     }
+    await addActivityLog(
+      'STUDENT_IMPORT',
+      'student',
+      `Mengimpor ${successCount} data siswa baru`,
+      `Berhasil: ${successCount}, Gagal: ${errorCount}`
+    );
     alert(`Impor selesai!\nBerhasil: ${successCount}\nGagal: ${errorCount}`);
     onClose();
   };
@@ -766,7 +803,7 @@ function BulkDeleteConfirmModal({ isOpen, onClose, onConfirm, selectedStudents }
   );
 }
 
-const getStudentIssues = (student: Student, scheme: '7-12' | '9-12') => {
+const getStudentIssues = (student: Student, scheme: '7-11' | '7-12' | '9-12') => {
   const list: { type: 'bio' | 'grade'; msg: string }[] = [];
   
   if (!student.name?.trim()) list.push({ type: 'bio', msg: 'Nama Kosong' });
@@ -805,7 +842,9 @@ const getStudentIssues = (student: Student, scheme: '7-12' | '9-12') => {
 
       const semesters = scheme === '7-12' 
         ? ['s7', 's8', 's9', 's10', 's11', 's12'] 
-        : ['s9', 's10', 's11', 's12'];
+        : scheme === '7-11'
+          ? ['s7', 's8', 's9', 's10', 's11']
+          : ['s9', 's10', 's11', 's12'];
 
       for (const s of semesters) {
         const val = g.rapor?.[s as keyof typeof g.rapor];

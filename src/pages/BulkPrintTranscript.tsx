@@ -6,6 +6,7 @@ import { Student, SchoolConfig, GraduationConfig, TranscriptConfig } from '../ty
 import { TranscriptTemplate } from './PrintTranscript';
 import { Printer, Loader2, Search, CheckCircle2, Circle, FileText, ExternalLink, Download } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { addActivityLog } from '../lib/activity';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import html2pdf from 'html2pdf.js';
 
@@ -70,6 +71,12 @@ export function BulkPrintTranscript() {
     if (!pdfExportRef.current || selectedStudents.length === 0 || !transcript) return;
     
     setIsExporting(true);
+    addActivityLog(
+      'PRINT_TRANSCRIPT',
+      'print',
+      `Mengunduh PDF Transkrip Massal`,
+      `Sebanyak ${selectedStudents.length} siswa.`
+    );
     const element = pdfExportRef.current;
     const layout = transcript.layout || { paperSize: 'A4', orientation: 'portrait' };
 
@@ -101,6 +108,18 @@ export function BulkPrintTranscript() {
     } finally {
       setIsExporting(false);
     }
+  };
+
+  const handlePrint = () => {
+    if (selectedStudents.length > 0) {
+      addActivityLog(
+        'PRINT_TRANSCRIPT',
+        'print',
+        `Mencetak Transkrip Massal`,
+        `Sebanyak ${selectedStudents.length} siswa.`
+      );
+    }
+    window.print();
   };
 
   const idsParam = Array.from(selectedIds).join(',');
@@ -164,7 +183,7 @@ export function BulkPrintTranscript() {
 
           <button 
             disabled={selectedIds.size === 0}
-            onClick={() => window.print()}
+            onClick={handlePrint}
             className="flex items-center gap-2 rounded-lg bg-green-600 px-6 py-2 font-bold text-white shadow-lg transition-all hover:bg-green-700 active:scale-95 disabled:opacity-50 disabled:grayscale disabled:scale-100"
           >
             <Printer className="h-5 w-5" />

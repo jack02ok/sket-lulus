@@ -6,6 +6,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, GoodConductConfig } from '../types';
 import { ChevronLeft, Printer, Download, Loader2 } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { addActivityLog } from '../lib/activity';
 import { useRef, useState, forwardRef, useEffect } from 'react';
 import html2pdf from 'html2pdf.js';
 
@@ -36,6 +37,14 @@ export function PrintGoodConduct() {
   }, [isRaw, studentLoading, student, school, config]);
 
   const handlePrint = () => {
+    if (student) {
+      addActivityLog(
+        'PRINT_SKKB',
+        'print',
+        `Mencetak SKKB/SKKB Siswa: ${student.name}`,
+        `NISN: ${student.nisn || '-'}`
+      );
+    }
     window.print();
   };
 
@@ -43,6 +52,12 @@ export function PrintGoodConduct() {
     if (!templateRef.current || !student || !config) return;
     
     setIsExporting(true);
+    addActivityLog(
+      'PRINT_SKKB',
+      'print',
+      `Mengunduh PDF SKKB Siswa: ${student.name}`,
+      `NISN: ${student.nisn || '-'}`
+    );
     const element = templateRef.current;
     
     const opt = {

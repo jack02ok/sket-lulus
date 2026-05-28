@@ -6,6 +6,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, GraduationConfig, TranscriptConfig } from '../types';
 import { ChevronLeft, Printer, Download, Edit, ExternalLink, FileJson, Loader2 } from 'lucide-react';
 import { calculateAverage, formatGrade, calculateSubjectFinal, cn } from '../lib/utils';
+import { addActivityLog } from '../lib/activity';
 import { useRef, useEffect, useState, forwardRef } from 'react';
 import html2pdf from 'html2pdf.js';
 
@@ -42,6 +43,14 @@ export function PrintTranscript() {
   }
 
   const handlePrint = () => {
+    if (student) {
+      addActivityLog(
+        'PRINT_TRANSCRIPT',
+        'print',
+        `Mencetak Transkrip Siswa: ${student.name}`,
+        `NISN: ${student.nisn || '-'}`
+      );
+    }
     window.print();
   };
 
@@ -53,6 +62,12 @@ export function PrintTranscript() {
     if (!templateRef.current || !student || !transcript) return;
     
     setIsExporting(true);
+    addActivityLog(
+      'PRINT_TRANSCRIPT',
+      'print',
+      `Mengunduh PDF Transkrip Siswa: ${student.name}`,
+      `NISN: ${student.nisn || '-'}`
+    );
     const element = templateRef.current;
     const layout = transcript.layout || { paperSize: 'A4', orientation: 'portrait' };
     

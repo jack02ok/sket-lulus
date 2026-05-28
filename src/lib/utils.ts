@@ -15,7 +15,7 @@ export function formatGrade(grade: number | undefined): string {
 export function calculateSubjectFinal(
   subject: SubjectGrade | number | undefined, 
   weighting?: { rapor: number, us: number },
-  scheme: '7-12' | '9-12' = '9-12'
+  scheme: '7-11' | '7-12' | '9-12' = '9-12'
 ): number {
   if (typeof subject === 'number') return subject;
   if (!subject || !subject.rapor) return 0;
@@ -33,6 +33,14 @@ export function calculateSubjectFinal(
       (subject.rapor.s11 || 0) + 
       (subject.rapor.s12 || 0)
     ) / 6;
+  } else if (scheme === '7-11') {
+    raporAvg = (
+      (subject.rapor.s7 || 0) +
+      (subject.rapor.s8 || 0) +
+      (subject.rapor.s9 || 0) + 
+      (subject.rapor.s10 || 0) + 
+      (subject.rapor.s11 || 0)
+    ) / 5;
   } else {
     raporAvg = (
       (subject.rapor.s9 || 0) + 
@@ -47,7 +55,7 @@ export function calculateSubjectFinal(
 export function calculateAverage(
   grades: Record<string, SubjectGrade | number>, 
   weighting?: { rapor: number, us: number },
-  scheme: '7-12' | '9-12' = '9-12'
+  scheme: '7-11' | '7-12' | '9-12' = '9-12'
 ): number {
   const subjects = Object.values(grades);
   if (subjects.length === 0) return 0;

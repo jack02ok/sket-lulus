@@ -6,6 +6,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, GraduationConfig } from '../types';
 import { ChevronLeft, Printer, Download, Edit, ExternalLink, FileJson, Loader2, Mail } from 'lucide-react';
 import { calculateAverage, formatGrade, calculateSubjectFinal, cn } from '../lib/utils';
+import { addActivityLog } from '../lib/activity';
 import { useRef, useEffect, useState } from 'react';
 import html2pdf from 'html2pdf.js';
 
@@ -44,6 +45,14 @@ export function PrintSKL() {
   }
 
   const handlePrint = () => {
+    if (student) {
+      addActivityLog(
+        'PRINT_SKL',
+        'print',
+        `Mencetak SKL Siswa: ${student.name}`,
+        `NISN: ${student.nisn || '-'}`
+      );
+    }
     window.print();
   };
 
@@ -55,6 +64,12 @@ export function PrintSKL() {
     if (!templateRef.current || !student) return;
     
     setIsExporting(true);
+    addActivityLog(
+      'PRINT_SKL',
+      'print',
+      `Mengunduh PDF SKL Siswa: ${student.name}`,
+      `NISN: ${student.nisn || '-'}`
+    );
     const element = templateRef.current;
     const layout = grad.layout || { paperSize: 'A4', orientation: 'portrait' };
     

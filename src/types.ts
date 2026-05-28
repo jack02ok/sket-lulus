@@ -38,7 +38,7 @@ export interface SchoolConfig {
   kabupaten: string;
   dinas: string;
   schoolName: string;
-  semesterScheme?: '7-12' | '9-12';
+  semesterScheme?: '7-11' | '7-12' | '9-12';
   kecamatan: string;
   zipCode: string;
   address: string;
@@ -161,3 +161,18 @@ export interface EnvelopeConfig {
     fontSize: number;
   };
 }
+
+export interface ActivityLog {
+  id?: string;
+  timestamp: string;
+  action: string;
+  category: 'print' | 'student';
+  title: string;
+  details?: string;
+  actor: {
+    uid: string;
+    email: string;
+    name: string;
+  };
+}
+
