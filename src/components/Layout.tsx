@@ -1,14 +1,41 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, Settings, GraduationCap, Printer, LogOut, Menu, X, FileText, Mail, ShieldCheck, Sun, Moon } from 'lucide-react';
-import { auth, signOut } from '../lib/firebase';
+import { Home, Settings, GraduationCap, Printer, LogOut, Menu, X, FileText, Mail, ShieldCheck, Sun, Moon, Bell, Clock, User, Trash, PlusCircle, Edit, Info, Activity } from 'lucide-react';
+import { auth, signOut, getUserCollection } from '../lib/firebase';
 import { cn } from '../lib/utils';
 import { useTheme } from './ThemeContext';
+import { useCollection } from 'react-firebase-hooks/firestore';
+import { query, orderBy, limit } from 'firebase/firestore';
+import { ActivityLog } from '../types';
+
+function formatLogTime(isoString: string) {
+  try {
+    const d = new Date(isoString);
+    if (isNaN(d.getTime())) return '-';
+    return d.toLocaleTimeString('id-ID', {
+      hour: '2-digit',
+      minute: '2-digit',
+    }) + ', ' + d.toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'short',
+    });
+  } catch (e) {
+    return isoString;
+  }
+}
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(true);
+  const [isBellOpen, setIsBellOpen] = useState(false);
+  const [activeBellTab, setActiveBellTab] = useState<'updates' | 'activity'>('updates');
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
+
+  const [logsValue] = useCollection(
+    query(getUserCollection('logs'), orderBy('timestamp', 'desc'), limit(15))
+  );
+  const logs = logsValue?.docs.map(doc => ({ id: doc.id, ...doc.data() } as ActivityLog)) || [];
 
   const navItems = [
     { name: 'Dashboard', path: '/', icon: Home },
@@ -33,8 +60,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {/* Sidebar */}
       <aside 
         className={cn(
-          "fixed inset-y-0 left-0 z-50 w-64 bg-white dark:bg-gray-900 border-r border-gray-100 dark:border-gray-800/80 shadow-xl transition-all lg:static lg:block lg:translate-x-0 print:hidden",
-          isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+          "fixed inset-y-0 left-0 z-50 w-64 bg-white dark:bg-gray-900 border-r border-gray-100 dark:border-gray-800/80 shadow-xl transition-all duration-300 print:hidden",
+          isSidebarOpen ? "translate-x-0" : "-translate-x-full",
+          isDesktopSidebarOpen ? "lg:static lg:translate-x-0 lg:block" : "lg:fixed lg:-translate-x-full lg:hidden"
         )}
         data-html2canvas-ignore
       >
@@ -44,7 +72,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <div className="rounded-lg bg-blue-600 p-2 text-white">
                 <GraduationCap className="h-6 w-6" />
               </div>
-              <span className="text-xl font-black tracking-tight text-gray-900 dark:text-white">APP SKL PRO</span>
+              <span className="text-xl font-black tracking-tight text-gray-900 dark:text-white block truncate">APP SKL PRO</span>
             </div>
             <button className="lg:hidden" onClick={() => setIsSidebarOpen(false)}>
               <X className="h-6 w-6 text-gray-400 dark:text-gray-500" />
@@ -61,12 +89,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   className={cn(
                     "flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors",
                     isActive 
-                      ? "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400" 
+                      ? "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 font-bold" 
                       : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-gray-200"
                   )}
                   onClick={() => setIsSidebarOpen(false)}
                 >
-                  <item.icon className={cn("h-5 w-5", isActive ? "text-blue-600 dark:text-blue-500" : "text-gray-400")} />
+                  <item.icon className={cn("h-5 w-5 shrink-0", isActive ? "text-blue-600 dark:text-blue-500" : "text-gray-400")} />
                   {item.name}
                 </Link>
               );
@@ -74,47 +102,22 @@ export function Layout({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="border-t border-gray-100 dark:border-gray-800 p-4">
-            {/* Theme Toggle Button in Sidebar */}
-            <div className="mb-4 px-2">
-              <button 
-                onClick={toggleTheme}
-                className="flex w-full items-center justify-between rounded-lg bg-gray-50 hover:bg-gray-100 dark:bg-gray-800/40 dark:hover:bg-gray-800 px-4 py-2.5 text-xs font-bold text-gray-700 dark:text-gray-300 transition-colors border border-gray-100 dark:border-gray-800"
-              >
-                <span className="flex items-center gap-2">
-                  {theme === 'dark' ? (
-                    <>
-                      <Sun className="h-4 w-4 text-amber-500" />
-                      Mode Terang
-                    </>
-                  ) : (
-                    <>
-                      <Moon className="h-4 w-4 text-blue-600" />
-                      Mode Gelap
-                    </>
-                  )}
-                </span>
-                <span className="text-[9px] bg-white dark:bg-gray-900 px-2 py-0.5 rounded border border-gray-200 dark:border-gray-700 uppercase font-bold tracking-wider">
-                  {theme}
-                </span>
-              </button>
-            </div>
-
             <div className="mb-4 flex items-center gap-3 px-2">
               <img 
                 src={auth.currentUser?.photoURL || ''} 
                 alt="Profile" 
-                className="h-8 w-8 rounded-full bg-gray-200 dark:bg-gray-800" 
+                className="h-8 w-8 rounded-full bg-blue-50 dark:bg-gray-850 border border-gray-100 dark:border-gray-800" 
               />
               <div className="flex-1 overflow-hidden">
-                <p className="truncate text-sm font-semibold text-gray-900 dark:text-white">{auth.currentUser?.displayName}</p>
-                <p className="truncate text-xs text-gray-500 dark:text-gray-400">{auth.currentUser?.email}</p>
+                <p className="truncate text-sm font-bold text-gray-900 dark:text-white leading-tight">{auth.currentUser?.displayName}</p>
+                <p className="truncate text-xs text-gray-500 dark:text-gray-400 leading-none mt-0.5">{auth.currentUser?.email}</p>
               </div>
             </div>
             <button 
               onClick={signOut}
-              className="flex w-full items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-950/20"
+              className="flex w-full items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-bold text-red-650 dark:text-red-400 transition-colors hover:bg-red-50 dark:hover:bg-red-950/20"
             >
-              <LogOut className="h-5 w-5" />
+              <LogOut className="h-5 w-5 shrink-0" />
               Keluar
             </button>
           </div>
@@ -122,29 +125,227 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1">
-        {/* Header */}
+      <main className="flex-1 min-w-0 flex flex-col">
+        {/* Header (Unified for Desktop & Mobile) */}
         <header 
-          className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-gray-100 dark:border-gray-800 bg-white/80 dark:bg-gray-900/80 px-6 backdrop-blur-md lg:hidden print:hidden"
+          className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-gray-100 dark:border-gray-800 bg-white/80 dark:bg-gray-900/80 px-6 backdrop-blur-md print:hidden"
           data-html2canvas-ignore
         >
-          <div className="flex items-center gap-2">
-            <div className="rounded-lg bg-blue-600 p-2 text-white">
-              <GraduationCap className="h-6 w-6" />
+          {/* Header Left: Sidebar Toggle + App Branding */}
+          <div className="flex items-center gap-4">
+            <button 
+              onClick={() => {
+                if (window.innerWidth < 1024) {
+                  setIsSidebarOpen(!isSidebarOpen);
+                } else {
+                  setIsDesktopSidebarOpen(!isDesktopSidebarOpen);
+                }
+              }}
+              className="rounded-lg p-2.5 text-gray-500 hover:bg-gray-100 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100 transition-colors border border-gray-100/50 dark:border-gray-850"
+              title="Sembunyikan/Tampilkan Menu"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            
+            <div className={cn(
+              "flex items-center gap-2 transition-all duration-300",
+              isDesktopSidebarOpen ? "lg:opacity-0 lg:pointer-events-none lg:-translate-x-4" : "lg:opacity-100 lg:translate-x-0"
+            )}>
+              <div className="rounded-lg bg-blue-600 p-1.5 text-white shadow-md shadow-blue-500/10">
+                <GraduationCap className="h-5 w-5" />
+              </div>
+              <span className="text-base font-black tracking-tight text-gray-950 dark:text-white">SKL PRO</span>
             </div>
-            <span className="text-xl font-black tracking-tight text-gray-900 dark:text-white">SKL PRO</span>
           </div>
+
+          {/* Header Right: Notification Bell popup + Dark/Light Mode switch + User Info */}
           <div className="flex items-center gap-3">
+            
+            {/* Notification & Logs system with interactive dropdown */}
+            <div className="relative">
+              <button 
+                onClick={() => setIsBellOpen(!isBellOpen)}
+                className={cn(
+                  "relative rounded-lg p-2.5 text-gray-500 hover:bg-gray-100 hover:text-gray-150 dark:text-gray-450 dark:hover:bg-gray-800/80 dark:hover:text-gray-100 transition-colors border border-gray-100/50 dark:border-gray-850",
+                  isBellOpen && "bg-blue-50/50 dark:bg-blue-955/35 text-blue-600 dark:text-blue-400 border-blue-100/50 dark:border-blue-900/30"
+                )}
+                title="Sistem & Aktivitas Log"
+              >
+                <Bell className="h-5 w-5" />
+                <span className="absolute top-[3px] right-[3px] flex h-2.5 w-2.5 rounded-full bg-blue-600 dark:bg-blue-400 ring-2 ring-white dark:ring-gray-900 animate-pulse" />
+              </button>
+
+              {/* Bell dropdown modal markup */}
+              {isBellOpen && (
+                <>
+                  <div className="fixed inset-0 z-40 bg-transparent" onClick={() => setIsBellOpen(false)} />
+                  <div className="absolute right-0 top-full mt-3 z-50 w-96 max-w-[calc(100vw-2rem)] rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-2xl p-4 ring-1 ring-black/5 animate-in fade-in slide-in-from-top-2 duration-200">
+                    <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3 mb-3">
+                      <div>
+                        <h4 className="font-extrabold text-xs text-gray-900 dark:text-white flex items-center gap-1.5 uppercase tracking-wide">
+                          <Bell className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                          Log & Pembaruan
+                        </h4>
+                        <p className="text-[9px] text-gray-400 dark:text-gray-500 font-bold mt-0.5">TERINTEGRASI SISTEM SKL PRO</p>
+                      </div>
+                      <button 
+                        onClick={() => setIsBellOpen(false)}
+                        className="rounded-full p-1 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-300 dark:text-gray-600 transition-colors"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+
+                    {/* Navigation Tabs */}
+                    <div className="flex gap-1 rounded-lg bg-gray-55 dark:bg-gray-950 p-1 mb-3">
+                      <button
+                        onClick={() => setActiveBellTab('updates')}
+                        className={cn(
+                          "flex-1 text-center py-1.5 rounded-md text-[11px] font-black tracking-wide transition-all uppercase flex items-center justify-center gap-1.5",
+                          activeBellTab === 'updates'
+                            ? "bg-white dark:bg-gray-900 text-blue-600 dark:text-blue-400 shadow-sm border border-gray-100/50 dark:border-gray-800/50"
+                            : "text-gray-500 hover:text-gray-900 dark:hover:text-gray-205"
+                        )}
+                      >
+                        <Info className="h-3.5 w-3.5" />
+                        Pembaruan
+                      </button>
+                      <button
+                        onClick={() => setActiveBellTab('activity')}
+                        className={cn(
+                          "flex-1 text-center py-1.5 rounded-md text-[11px] font-black tracking-wide transition-all uppercase flex items-center justify-center gap-1.5",
+                          activeBellTab === 'activity'
+                            ? "bg-white dark:bg-gray-900 text-blue-600 dark:text-blue-400 shadow-sm border border-gray-100/50 dark:border-gray-800/50"
+                            : "text-gray-500 hover:text-gray-900 dark:hover:text-gray-205"
+                        )}
+                      >
+                        <Activity className="h-3.5 w-3.5" />
+                        Aktivitas User
+                      </button>
+                    </div>
+
+                    {/* Tab 1 content: Sistem Update Info */}
+                    {activeBellTab === 'updates' && (
+                      <div className="space-y-3.5 max-h-[340px] overflow-y-auto pr-1">
+                        <div className="rounded-xl bg-blue-50/50 dark:bg-blue-950/20 p-3.5 border border-blue-100/50 dark:border-blue-900/40">
+                          <div className="flex items-center justify-between mb-1.5">
+                            <span className="text-xs font-black text-blue-700 dark:text-blue-300">v3.2.0-Alpha (Rilis Terbaru)</span>
+                            <span className="text-[9px] bg-emerald-500/10 px-2 py-0.5 rounded text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-black uppercase tracking-wider">Aktif</span>
+                          </div>
+                          <ul className="text-[11px] text-gray-600 dark:text-gray-400 list-disc list-inside space-y-1 font-medium leading-relaxed">
+                            <li>Skema input baru: <b>Semester 7 sampai 11</b>.</li>
+                            <li>Tampilan form nilai dinamis berdasar skema aktif.</li>
+                            <li>Penyelarasan rata-rata kalkulasi SKL & Transkrip.</li>
+                            <li>Sistem log pembaruan per rilis dan aktivitas terpusat.</li>
+                          </ul>
+                        </div>
+
+                        <div className="border-l-2 border-emerald-500 pl-3 py-0.5 ml-1">
+                          <div className="flex items-center justify-between">
+                            <p className="text-xs font-black text-gray-800 dark:text-gray-200">v3.1.0-Release</p>
+                            <span className="text-[10px] text-gray-400 dark:text-gray-550 font-mono">15 Mei 2026</span>
+                          </div>
+                          <p className="text-[11px] text-gray-550 dark:text-gray-400 mt-1 leading-relaxed font-semibold">
+                            Sistem Log Aktivitas untuk mencatat riwayat cetak digital secara real-time.
+                          </p>
+                        </div>
+
+                        <div className="border-l-2 border-gray-200 dark:border-gray-800 pl-3 py-0.5 ml-1">
+                          <div className="flex items-center justify-between">
+                            <p className="text-xs font-black text-gray-400 dark:text-gray-500">v3.0.0-Release</p>
+                            <span className="text-[10px] text-gray-400 dark:text-gray-550 font-mono">10 Mei 2026</span>
+                          </div>
+                          <p className="text-[11px] text-gray-400/85 dark:text-gray-500 mt-1 leading-relaxed font-semibold">
+                            Peluncuran resmi platform SKL Pro berbasis cloud database Firestore terkompilasi.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Tab 2 content: Firebase real-time user activity logs */}
+                    {activeBellTab === 'activity' && (
+                      <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+                        {logs.length === 0 ? (
+                          <div className="flex flex-col items-center justify-center text-center py-10 text-gray-400 dark:text-gray-600">
+                            <Clock className="h-7 w-7 mb-1.5 text-gray-300 dark:text-gray-750" />
+                            <p className="text-xs font-bold">Belum Ada Aktivitas Tercatat</p>
+                          </div>
+                        ) : (
+                          logs.map((log, index) => {
+                            const isPrint = log.category === 'print';
+                            const isDelete = log.action?.includes('DELETE');
+                            const isCreate = log.action?.includes('CREATE') || log.action?.includes('IMPORT');
+                            
+                            let IconComp = Clock;
+                            let iconBg = 'bg-gray-100 dark:bg-gray-800 text-gray-500';
+                            
+                            if (isPrint) {
+                              IconComp = Printer;
+                              iconBg = 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 border border-blue-100/30';
+                            } else if (isDelete) {
+                              IconComp = Trash;
+                              iconBg = 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-100/30';
+                            } else if (isCreate) {
+                              IconComp = PlusCircle;
+                              iconBg = 'bg-green-50 dark:bg-green-950/40 text-green-600 dark:text-green-400 border border-green-100/30';
+                            } else {
+                              IconComp = Edit;
+                              iconBg = 'bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-100/30';
+                            }
+
+                            return (
+                              <div key={log.id || index} className="flex gap-3 items-start p-2 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-all border border-transparent hover:border-gray-50 dark:hover:border-gray-800/50">
+                                <span className={cn("h-7 w-7 rounded-full flex items-center justify-center shrink-0 shadow-sm", iconBg)}>
+                                  <IconComp className="h-3.5 w-3.5" />
+                                </span>
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-xs font-bold text-gray-900 dark:text-gray-100 leading-normal">{log.title}</p>
+                                  {log.details && <p className="text-[10px] text-gray-450 dark:text-gray-500 leading-normal mt-0.5 truncate">{log.details}</p>}
+                                  <div className="flex justify-between items-center mt-1 text-[9px] text-gray-400 font-bold uppercase tracking-wide">
+                                    <span>Oleh {log.actor?.name || 'User'}</span>
+                                    <span className="font-mono text-[9px] lowercase font-normal">{formatLogTime(log.timestamp)}</span>
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Centralized Light/Dark Toggle Mode button placed on Top Header as requested */}
             <button 
               onClick={toggleTheme}
-              className="rounded-lg p-2 text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 transition-colors"
-              title="Toggle Theme"
+              className="rounded-lg p-2.5 text-gray-500 hover:bg-gray-100 hover:text-gray-950 dark:text-gray-450 dark:hover:bg-gray-800/80 dark:hover:text-gray-100 transition-all border border-gray-100/50 dark:border-gray-850"
+              title={theme === 'dark' ? "Ganti ke Mode Terang" : "Ganti ke Mode Gelap"}
             >
-              {theme === 'dark' ? <Sun className="h-5 w-5 text-amber-500" /> : <Moon className="h-5 w-5 text-blue-600" />}
+              {theme === 'dark' ? (
+                <Sun className="h-5 w-5 text-amber-500 animate-spin-slow" />
+              ) : (
+                <Moon className="h-5 w-5 text-blue-600" />
+              )}
             </button>
-            <button onClick={() => setIsSidebarOpen(true)}>
-              <Menu className="h-6 w-6 text-gray-600 dark:text-gray-300" />
-            </button>
+
+            {/* User Profile Badge (Compact & Responsive) */}
+            <div className="hidden sm:flex items-center gap-2.5 border-l border-gray-100 dark:border-gray-800 pl-4">
+              <img 
+                src={auth.currentUser?.photoURL || ''} 
+                alt="Profile" 
+                className="h-8.5 w-8.5 rounded-full bg-blue-50 dark:bg-gray-850 border-2 border-white dark:border-gray-800 shadow-sm shrink-0" 
+              />
+              <div className="text-left shrink-0 max-w-[120px]">
+                <p className="truncate text-xs font-bold text-gray-900 dark:text-white leading-none">{auth.currentUser?.displayName}</p>
+                <div className="flex items-center gap-1 mt-0.5">
+                  <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  <span className="text-[9px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest leading-none">PANGKALAN</span>
+                </div>
+              </div>
+            </div>
+
           </div>
         </header>
 
