@@ -136,45 +136,45 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 bg-black/50 overflow-y-auto pt-8 pb-12">
-      <div className="w-full max-w-5xl rounded-2xl bg-white p-6 shadow-2xl mb-8">
-        <div className="mb-4 flex items-center justify-between border-b pb-3">
-          <h2 className="text-xl font-black text-gray-900 tracking-tight">
+    <div className="fixed inset-0 z-50 flex items-start justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto pt-8 pb-12">
+      <div className="w-full max-w-5xl rounded-2xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 p-6 shadow-2xl mb-8">
+        <div className="mb-4 flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3">
+          <h2 className="text-xl font-black text-gray-900 dark:text-white tracking-tight">
             {student ? 'Edit Data Siswa' : 'Tambah Siswa Baru'}
           </h2>
-          <button onClick={onClose} className="rounded-full p-2 hover:bg-gray-100 transition-colors">
-            <X className="h-6 w-6 text-gray-400" />
+          <button onClick={onClose} className="rounded-full p-2 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-gray-650 transition-colors">
+            <X className="h-6 w-6" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6 font-sans">
-          <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
-            <h3 className="text-[10px] font-bold uppercase tracking-widest text-blue-600 mb-3">Informasi Identitas</h3>
+          <div className="bg-gray-50 dark:bg-gray-950 p-4 rounded-xl border border-gray-100 dark:border-gray-850/60">
+            <h3 className="text-[10px] font-black uppercase tracking-widest text-blue-600 dark:text-blue-400 mb-3">Informasi Identitas</h3>
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <div className="space-y-1">
-                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Nama Lengkap</label>
+                <label className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Nama Lengkap</label>
                 <input 
                   required
                   type="text" 
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                  className="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-2 text-sm font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
                   value={formData.name || ''}
                   onChange={e => setFormData({...formData, name: e.target.value})}
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">NISN</label>
+                <label className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">NISN</label>
                 <input 
                   required
                   type="text" 
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                  className="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-2 text-sm font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
                   value={formData.nisn || ''}
                   onChange={e => setFormData({...formData, nisn: e.target.value})}
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Status Kelulusan</label>
+                <label className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Status Kelulusan</label>
                 <select 
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                  className="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-2 text-sm font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all cursor-pointer"
                   value={formData.graduated || 'LULUS'}
                   onChange={e => setFormData({...formData, graduated: e.target.value as any})}
                 >
@@ -183,39 +183,39 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
                 </select>
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Tempat Lahir</label>
+                <label className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Tempat Lahir</label>
                 <input 
                   type="text" 
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                  className="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-2 text-sm font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
                   value={formData.birthPlace || ''}
                   onChange={e => setFormData({...formData, birthPlace: e.target.value})}
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Tanggal Lahir</label>
+                <label className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Tanggal Lahir</label>
                 <input 
                   type="text" 
                   placeholder="2 Mei 2013"
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                  className="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-2 text-sm font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
                   value={formData.birthDate || ''}
                   onChange={e => setFormData({...formData, birthDate: e.target.value})}
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">No. Peserta Ujian</label>
+                <label className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">No. Peserta Ujian</label>
                 <input 
                   type="text" 
                   placeholder="X-XX-XX-X-XXX-XXX-X"
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                  className="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-2 text-sm font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
                   value={formData.examNumber || ''}
                   onChange={e => setFormData({...formData, examNumber: e.target.value})}
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-bold text-gray-500 uppercase tracking-wider">Nomor Ijazah</label>
+                <label className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Nomor Ijazah</label>
                 <input 
                   type="text" 
-                  className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm font-medium focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                  className="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-2 text-sm font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
                   value={formData.diplomaNumber || ''}
                   onChange={e => setFormData({...formData, diplomaNumber: e.target.value})}
                 />
@@ -223,90 +223,90 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-xl border border-gray-100 shadow-sm">
-            <div className="bg-gray-50/50 p-4 border-b">
-              <h3 className="text-sm font-bold text-gray-900 border-l-4 border-blue-600 pl-3">Input Nilai Rapor & US</h3>
-              <p className="text-[10px] text-gray-500 mt-1 pl-4 uppercase tracking-widest font-bold">
+          <div className="overflow-hidden rounded-xl border border-gray-100 dark:border-gray-800 shadow-sm">
+            <div className="bg-gray-55 dark:bg-gray-950 p-4 border-b border-gray-100 dark:border-gray-800">
+              <h3 className="text-sm font-bold text-gray-900 dark:text-white border-l-4 border-blue-600 pl-3">Input Nilai Rapor & US</h3>
+              <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1 pl-4 uppercase tracking-widest font-bold">
                 Bobot: Rata-rata Rapor (70%) + US (30%) ({semesterScheme === '7-12' ? 'Semester 7-12' : semesterScheme === '7-11' ? 'Semester 7-11' : 'Semester 9-12'})
               </p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="bg-gray-50 text-gray-500 font-bold uppercase tracking-wider">
-                    <th className="px-4 py-3 border-b">Mata Pelajaran</th>
+                  <tr className="bg-gray-50 dark:bg-gray-950 text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider border-b border-gray-100 dark:border-gray-800">
+                    <th className="px-4 py-3 border-b border-gray-100 dark:border-gray-800">Mata Pelajaran</th>
                     {(semesterScheme === '7-12' || semesterScheme === '7-11') && (
                       <>
-                        <th className="px-2 py-3 border-b text-center bg-blue-50/50">Smt 7</th>
-                        <th className="px-2 py-3 border-b text-center bg-blue-50/50">Smt 8</th>
+                        <th className="px-2 py-3 border-b border-gray-100 dark:border-gray-800 text-center bg-blue-50/50 dark:bg-blue-955/10">Smt 7</th>
+                        <th className="px-2 py-3 border-b border-gray-100 dark:border-gray-800 text-center bg-blue-50/50 dark:bg-blue-955/10">Smt 8</th>
                       </>
                     )}
-                    <th className="px-2 py-3 border-b text-center bg-blue-50/50">Smt 9</th>
-                    <th className="px-2 py-3 border-b text-center bg-blue-50/50">Smt 10</th>
-                    <th className="px-2 py-3 border-b text-center bg-blue-50/50">Smt 11</th>
+                    <th className="px-2 py-3 border-b border-gray-100 dark:border-gray-800 text-center bg-blue-50/50 dark:bg-blue-955/10">Smt 9</th>
+                    <th className="px-2 py-3 border-b border-gray-100 dark:border-gray-800 text-center bg-blue-50/50 dark:bg-blue-955/10">Smt 10</th>
+                    <th className="px-2 py-3 border-b border-gray-100 dark:border-gray-800 text-center bg-blue-50/50 dark:bg-blue-955/10">Smt 11</th>
                     {semesterScheme !== '7-11' && (
-                      <th className="px-2 py-3 border-b text-center bg-blue-50/50">Smt 12</th>
+                      <th className="px-2 py-3 border-b border-gray-100 dark:border-gray-800 text-center bg-blue-50/50 dark:bg-blue-955/10">Smt 12</th>
                     )}
-                    <th className="px-4 py-3 border-b text-center bg-amber-50/50 text-amber-700">US</th>
-                    <th className="px-4 py-3 border-b text-center bg-green-50/50 text-green-700 border-l">AKHIR</th>
+                    <th className="px-4 py-3 border-b border-gray-100 dark:border-gray-800 text-center bg-amber-50/50 dark:bg-amber-955/10 text-amber-700 dark:text-amber-400">US</th>
+                    <th className="px-4 py-3 border-b border-gray-100 dark:border-gray-800 text-center bg-green-50/50 dark:bg-green-955/10 text-green-700 dark:text-green-400 border-l border-gray-100 dark:border-gray-850">AKHIR</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-gray-105 dark:divide-gray-800/80">
                   {Object.keys(SUBJECT_LABELS).map((key) => {
                     const grade = (formData.grades as any)?.[key] as SubjectGrade;
                     const final = calculateSubjectFinal(grade, undefined, semesterScheme);
                     return (
-                      <tr key={key} className="hover:bg-gray-50/50 transition-colors">
-                        <td className="px-4 py-3 font-semibold text-gray-700 whitespace-nowrap">{SUBJECT_LABELS[key]}</td>
+                      <tr key={key} className="hover:bg-gray-50/40 dark:hover:bg-gray-850/20 transition-colors">
+                        <td className="px-4 py-3 font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">{SUBJECT_LABELS[key]}</td>
                         {(semesterScheme === '7-12' || semesterScheme === '7-11') && (
                           <>
-                            <td className="px-1 py-1 bg-blue-50/20">
+                            <td className="px-1 py-1 bg-blue-50/10 dark:bg-blue-955/5">
                               <input 
-                                type="number" step="0.01" className="w-16 mx-auto block rounded border border-gray-100 p-1.5 text-center focus:border-blue-400 focus:bg-white outline-none"
+                                type="number" step="0.01" className="w-16 mx-auto block rounded border border-gray-150 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white p-1.5 text-center focus:border-blue-400 focus:bg-white outline-none"
                                 value={grade.rapor.s7 || 0} onChange={e => handleGradeChange(key, 's7', parseFloat(e.target.value) || 0)}
                               />
                             </td>
-                            <td className="px-1 py-1 bg-blue-50/20">
+                            <td className="px-1 py-1 bg-blue-50/10 dark:bg-blue-955/5">
                               <input 
-                                type="number" step="0.01" className="w-16 mx-auto block rounded border border-gray-100 p-1.5 text-center focus:border-blue-400 focus:bg-white outline-none"
+                                type="number" step="0.01" className="w-16 mx-auto block rounded border border-gray-150 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white p-1.5 text-center focus:border-blue-400 focus:bg-white outline-none"
                                 value={grade.rapor.s8 || 0} onChange={e => handleGradeChange(key, 's8', parseFloat(e.target.value) || 0)}
                               />
                             </td>
                           </>
                         )}
-                        <td className="px-1 py-1 bg-blue-50/20">
+                        <td className="px-1 py-1 bg-blue-50/10 dark:bg-blue-955/5">
                           <input 
-                            type="number" step="0.01" className="w-16 mx-auto block rounded border border-gray-100 p-1.5 text-center focus:border-blue-400 focus:bg-white outline-none"
+                            type="number" step="0.01" className="w-16 mx-auto block rounded border border-gray-150 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white p-1.5 text-center focus:border-blue-400 focus:bg-white outline-none"
                             value={grade.rapor.s9} onChange={e => handleGradeChange(key, 's9', parseFloat(e.target.value) || 0)}
                           />
                         </td>
-                        <td className="px-1 py-1 bg-blue-50/20">
+                        <td className="px-1 py-1 bg-blue-50/10 dark:bg-blue-955/5">
                           <input 
-                            type="number" step="0.01" className="w-16 mx-auto block rounded border border-gray-100 p-1.5 text-center focus:border-blue-400 focus:bg-white outline-none"
+                            type="number" step="0.01" className="w-16 mx-auto block rounded border border-gray-150 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white p-1.5 text-center focus:border-blue-400 focus:bg-white outline-none"
                             value={grade.rapor.s10} onChange={e => handleGradeChange(key, 's10', parseFloat(e.target.value) || 0)}
                           />
                         </td>
-                        <td className="px-1 py-1 bg-blue-50/20">
+                        <td className="px-1 py-1 bg-blue-50/10 dark:bg-blue-955/5">
                           <input 
-                            type="number" step="0.01" className="w-16 mx-auto block rounded border border-gray-100 p-1.5 text-center focus:border-blue-400 focus:bg-white outline-none"
+                            type="number" step="0.01" className="w-16 mx-auto block rounded border border-gray-150 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white p-1.5 text-center focus:border-blue-400 focus:bg-white outline-none"
                             value={grade.rapor.s11} onChange={e => handleGradeChange(key, 's11', parseFloat(e.target.value) || 0)}
                           />
                         </td>
                         {semesterScheme !== '7-11' && (
-                          <td className="px-1 py-1 bg-blue-50/20">
+                          <td className="px-1 py-1 bg-blue-50/10 dark:bg-blue-955/5">
                             <input 
-                              type="number" step="0.01" className="w-16 mx-auto block rounded border border-gray-100 p-1.5 text-center focus:border-blue-400 focus:bg-white outline-none"
+                              type="number" step="0.01" className="w-16 mx-auto block rounded border border-gray-150 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white p-1.5 text-center focus:border-blue-400 focus:bg-white outline-none"
                               value={grade.rapor.s12} onChange={e => handleGradeChange(key, 's12', parseFloat(e.target.value) || 0)}
                             />
                           </td>
                         )}
-                        <td className="px-2 py-1 bg-amber-50/20">
+                        <td className="px-2 py-1 bg-amber-50/10 dark:bg-amber-955/5">
                           <input 
-                            type="number" step="0.01" className="w-20 mx-auto block rounded border border-amber-200/50 p-1.5 text-center font-bold text-amber-700 focus:border-amber-400 focus:bg-white outline-none shadow-sm"
+                            type="number" step="0.01" className="w-20 mx-auto block bg-white dark:bg-gray-900 rounded border border-amber-200/55 dark:border-amber-900/40 p-1.5 text-center font-bold text-amber-700 dark:text-amber-450 focus:border-amber-400 focus:bg-white outline-none shadow-sm"
                             value={grade.us} onChange={e => handleGradeChange(key, 'us', parseFloat(e.target.value) || 0)}
                           />
                         </td>
-                        <td className="px-4 py-3 text-center font-mono font-black text-green-700 bg-green-50/30 border-l border-green-100">
+                        <td className="px-4 py-3 text-center font-mono font-black text-green-700 dark:text-green-450 bg-green-50/30 dark:bg-green-955/10 border-l border-green-100 dark:border-green-900/30">
                           {final.toFixed(2).replace('.', ',')}
                         </td>
                       </tr>
@@ -321,13 +321,13 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
             <button 
               type="button" 
               onClick={onClose}
-              className="rounded-lg px-8 py-3 text-sm font-bold text-gray-500 hover:bg-gray-100 transition-colors uppercase tracking-widest"
+              className="rounded-lg border border-gray-200 dark:border-gray-710 text-gray-600 dark:text-gray-350 hover:bg-gray-50 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white px-8 py-3 text-sm font-extrabold transition-all uppercase tracking-widest"
             >
               Batal
             </button>
             <button 
               type="submit"
-              className="rounded-lg bg-blue-600 px-10 py-3 text-sm font-bold text-white shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-95 transition-all uppercase tracking-widest"
+              className="rounded-lg bg-blue-600 px-10 py-3 text-sm font-bold text-white shadow-lg shadow-blue-200/40 dark:shadow-none hover:bg-blue-700 active:scale-95 transition-all uppercase tracking-widest"
             >
               Simpan Data
             </button>

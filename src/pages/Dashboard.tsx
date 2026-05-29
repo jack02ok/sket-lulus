@@ -228,9 +228,12 @@ export function Dashboard() {
           <p className="mt-4 max-w-lg text-blue-100 opacity-90">
             Kelola dan cetak Surat Keterangan Kelulusan dengan mudah dan cepat. Pastikan data siswa sudah benar sebelum mencetak.
           </p>
-          <div className="mt-8 flex gap-4">
+          <div className="mt-8 flex flex-wrap gap-4">
             <Link to="/students" className="rounded-full bg-white px-6 py-3 font-bold text-blue-600 transition-all hover:scale-105 active:scale-95 shadow-md">
               Mulai Kelola Siswa
+            </Link>
+            <Link to="/print-sk" className="rounded-full bg-indigo-500 px-6 py-3 font-bold text-white transition-all hover:bg-indigo-400 shadow-md">
+              Cetak SK Kelulusan
             </Link>
             <Link to="/settings" className="rounded-full bg-blue-500 px-6 py-3 font-bold text-white transition-all hover:bg-blue-400 shadow-md">
               Atur Format

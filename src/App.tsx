@@ -11,8 +11,11 @@ import { Students } from './pages/Students';
 import { Settings } from './pages/Settings';
 import { PrintSKL } from './pages/PrintSKL';
 import { PrintTranscript } from './pages/PrintTranscript';
+import { PrintSKNR } from './pages/PrintSKNR';
+import { PrintSK } from './pages/PrintSK';
 import { BulkPrint } from './pages/BulkPrint';
 import { BulkPrintTranscript } from './pages/BulkPrintTranscript';
+import { BulkPrintSKNR } from './pages/BulkPrintSKNR';
 
 import { BulkPrintEnvelope } from './pages/BulkPrintEnvelope';
 import { PrintEnvelope } from './pages/PrintEnvelope';
@@ -40,17 +43,23 @@ export default function App() {
                 <Route path="/settings" element={<Layout><Settings /></Layout>} />
                 <Route path="/print-skl/:id" element={<Layout><PrintSKL /></Layout>} />
                 <Route path="/print-transcript/:id" element={<Layout><PrintTranscript /></Layout>} />
+                <Route path="/print-sknr/:id" element={<Layout><PrintSKNR /></Layout>} />
+                 <Route path="/print-sk" element={<Layout><PrintSK /></Layout>} />
                 <Route path="/print-envelope/:id" element={<Layout><PrintEnvelope /></Layout>} />
                 <Route path="/bulk-print" element={<Layout><BulkPrint /></Layout>} />
                 <Route path="/bulk-print-transcript" element={<Layout><BulkPrintTranscript /></Layout>} />
+                <Route path="/bulk-print-sknr" element={<Layout><BulkPrintSKNR /></Layout>} />
                 <Route path="/bulk-print-envelope" element={<Layout><BulkPrintEnvelope /></Layout>} />
                 <Route path="/bulk-print-skkb" element={<Layout><BulkPrintGoodConduct /></Layout>} />
                 <Route path="/print/skl/:id" element={<PrintSKL />} />
                 <Route path="/print/transcript/:id" element={<PrintTranscript />} />
+                <Route path="/print/sknr/:id" element={<PrintSKNR />} />
+                <Route path="/print/sk-kasek" element={<PrintSK />} />
                 <Route path="/print/envelope/:id" element={<PrintEnvelope />} />
                 <Route path="/print/skkb/:id" element={<PrintGoodConduct />} />
                 <Route path="/print/bulk" element={<BulkPrint />} />
                 <Route path="/print/transcript-bulk" element={<BulkPrintTranscript />} />
+                <Route path="/print/sknr-bulk" element={<BulkPrintSKNR />} />
                 <Route path="/print/envelope-bulk" element={<BulkPrintEnvelope />} />
                 <Route path="/print/skkb-bulk" element={<BulkPrintGoodConduct />} />
               </Routes>

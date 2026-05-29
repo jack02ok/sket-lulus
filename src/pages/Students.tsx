@@ -142,29 +142,29 @@ export function Students() {
     <div className="space-y-6">
       <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Data Siswa</h1>
-          <p className="text-gray-500">Kelola data siswa dan nilai ujian sekolah.</p>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Data Siswa</h1>
+          <p className="text-gray-500 dark:text-gray-450">Kelola data siswa dan nilai ujian sekolah.</p>
         </div>
         <div className="flex flex-wrap gap-3">
           {selectedIds.size > 0 && (
             <div className="flex gap-2">
               <button 
                 onClick={() => navigate(`/bulk-print-envelope?ids=${Array.from(selectedIds).join(',')}`)}
-                className="flex items-center gap-2 rounded-lg bg-indigo-50 px-4 py-2 text-sm font-medium text-indigo-600 border border-indigo-200 shadow-sm transition-all hover:bg-indigo-100 animate-in zoom-in duration-200"
+                className="flex items-center gap-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 px-4 py-2 text-sm font-medium text-indigo-600 dark:text-indigo-450 border border-indigo-200 dark:border-indigo-900 shadow-sm transition-all hover:bg-indigo-100 dark:hover:bg-indigo-900/40 animate-in zoom-in duration-200"
               >
                 <Printer className="h-4 w-4" />
                 Cetak Amplop ({selectedIds.size})
               </button>
               <button 
                 onClick={() => navigate(`/bulk-print-skkb?ids=${Array.from(selectedIds).join(',')}`)}
-                className="flex items-center gap-2 rounded-lg bg-amber-50 px-4 py-2 text-sm font-medium text-amber-600 border border-amber-200 shadow-sm transition-all hover:bg-amber-100 animate-in zoom-in duration-200"
+                className="flex items-center gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 px-4 py-2 text-sm font-medium text-amber-600 dark:text-amber-450 border border-amber-200 dark:border-amber-900 shadow-sm transition-all hover:bg-amber-100 dark:hover:bg-amber-900/40 animate-in zoom-in duration-200"
               >
                 <ShieldCheck className="h-4 w-4" />
                 Cetak SKKB ({selectedIds.size})
               </button>
               <button 
                 onClick={handleBulkDelete}
-                className="flex items-center gap-2 rounded-lg bg-red-50 px-4 py-2 text-sm font-medium text-red-600 border border-red-200 shadow-sm transition-all hover:bg-red-100 animate-in zoom-in duration-200"
+                className="flex items-center gap-2 rounded-lg bg-red-50 dark:bg-red-950/40 px-4 py-2 text-sm font-medium text-red-600 dark:text-red-450 border border-red-200 dark:border-red-900 shadow-sm transition-all hover:bg-red-100 dark:hover:bg-red-900/40 animate-in zoom-in duration-200"
               >
                 <Trash2 className="h-4 w-4" />
                 Hapus Terpilih ({selectedIds.size})
@@ -173,14 +173,14 @@ export function Students() {
           )}
           <button 
             onClick={downloadTemplate}
-            className="flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm transition-colors hover:bg-gray-50"
+            className="flex items-center gap-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 shadow-sm transition-colors hover:bg-gray-50 dark:hover:bg-gray-750"
           >
             <Download className="h-4 w-4 text-green-600" />
             Download Format Excel
           </button>
           <button 
             onClick={() => setIsExcelModalOpen(true)}
-            className="flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm transition-colors hover:bg-gray-50"
+            className="flex items-center gap-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 shadow-sm transition-colors hover:bg-gray-50 dark:hover:bg-gray-750"
           >
             <FileUp className="h-4 w-4" />
             Impor Excel/CSV
@@ -195,24 +195,24 @@ export function Students() {
         </div>
       </div>
 
-      <div className="rounded-xl border bg-white shadow-sm overflow-hidden">
-        <div className="border-b p-4">
+      <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 shadow-sm overflow-hidden">
+        <div className="border-b border-gray-200 dark:border-gray-800 p-4">
           <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
             <div className="relative w-full max-w-sm">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
               <input 
                 type="text" 
                 placeholder="Cari nama atau NISN..." 
-                className="w-full rounded-lg border border-gray-200 bg-gray-50 py-2 pl-10 pr-4 text-sm focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 py-2 pl-10 pr-4 text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-blue-500 focus:outline-none"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
             
             <div className="flex items-center gap-2 w-full md:w-auto">
-              <span className="text-sm font-medium text-gray-500 whitespace-nowrap">Filter Status:</span>
+              <span className="text-sm font-medium text-gray-500 dark:text-gray-400 whitespace-nowrap">Filter Status:</span>
               <select
-                className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-medium text-gray-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none min-w-[160px] transition-all"
+                className="rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 px-3 py-2 text-sm font-medium text-gray-750 dark:text-gray-250 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none min-w-[160px] transition-all"
                 value={graduationFilter}
                 onChange={(e) => setGraduationFilter(e.target.value)}
               >
@@ -226,7 +226,7 @@ export function Students() {
 
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50 text-xs font-semibold uppercase text-gray-500">
+            <thead className="bg-gray-50 dark:bg-gray-800/50 text-xs font-semibold uppercase text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-805">
               <tr>
                 <th className="px-6 py-4 w-10">
                   <input 
@@ -243,14 +243,14 @@ export function Students() {
                 <th className="px-6 py-4 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 italic font-mono">
+            <tbody className="divide-y divide-gray-100 dark:divide-gray-800 italic font-mono text-gray-700 dark:text-gray-300">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-gray-400">Loading data...</td>
+                  <td colSpan={6} className="px-6 py-12 text-center text-gray-400 dark:text-gray-500">Loading data...</td>
                 </tr>
               ) : filteredStudents.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-gray-400">Tidak ada data siswa ditemukan.</td>
+                  <td colSpan={6} className="px-6 py-12 text-center text-gray-400 dark:text-gray-500">Tidak ada data siswa ditemukan.</td>
                 </tr>
               ) : filteredStudents.map((student) => {
                 const avg = calculateAverage(student.grades, undefined, semesterScheme);
@@ -258,8 +258,8 @@ export function Students() {
                 const issues = getStudentIssues(student, semesterScheme as any);
                 return (
                   <tr key={student.id} className={cn(
-                    "hover:bg-gray-50 transition-colors",
-                    isSelected ? "bg-blue-50/50" : ""
+                    "hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors",
+                    isSelected ? "bg-blue-50/50 dark:bg-blue-950/20" : ""
                   )}>
                     <td className="px-6 py-4">
                       <input 
@@ -271,24 +271,24 @@ export function Students() {
                     </td>
                     <td className="px-6 py-4 text-left">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold text-gray-900 not-italic font-sans">{student.name || '(Nama Kosong)'}</span>
+                        <span className="font-semibold text-gray-900 dark:text-white not-italic font-sans">{student.name || '(Nama Kosong)'}</span>
                         {issues.length > 0 && (
                           <div className="group relative z-10 inline-block shrink-0">
-                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-50 cursor-pointer hover:bg-amber-100 transition-colors">
-                              <AlertCircle className="h-3.5 w-3.5 text-amber-600" />
+                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-50 dark:bg-amber-950/60 cursor-pointer hover:bg-amber-100 dark:hover:bg-amber-900 transition-colors">
+                              <AlertCircle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
                             </span>
                             {/* Hover Tooltip Popup */}
-                            <div className="absolute left-6 top-1/2 -translate-y-1/2 hidden group-hover:block w-72 rounded-xl border border-amber-100 bg-white p-3 shadow-xl z-50 font-sans text-xs leading-relaxed text-gray-800 animate-in fade-in duration-150">
-                              <p className="font-black text-amber-700 flex items-center gap-1.5 mb-1.5 uppercase tracking-wide text-[10px]">
+                            <div className="absolute left-6 top-1/2 -translate-y-1/2 hidden group-hover:block w-72 rounded-xl border border-amber-100 dark:border-amber-900 bg-white dark:bg-gray-900 p-3 shadow-xl z-50 font-sans text-xs leading-relaxed text-gray-850 dark:text-gray-200 animate-in fade-in duration-150">
+                              <p className="font-black text-amber-700 dark:text-amber-400 flex items-center gap-1.5 mb-1.5 uppercase tracking-wide text-[10px]">
                                 <AlertCircle className="h-3.5 w-3.5 text-amber-500" />
                                 Data Belum Lengkap ({issues.length})
                               </p>
-                              <ul className="list-disc pl-4 space-y-1 text-gray-600 font-medium max-h-48 overflow-y-auto">
+                              <ul className="list-disc pl-4 space-y-1 text-gray-600 dark:text-gray-455 font-medium max-h-48 overflow-y-auto">
                                 {issues.slice(0, 5).map((issue, idx) => (
                                   <li key={idx} className="not-italic">{issue.msg}</li>
                                 ))}
                                 {issues.length > 5 && (
-                                  <li className="list-none text-gray-400 font-bold mt-1 text-[10px] pl-0 not-italic">
+                                  <li className="list-none text-gray-400 dark:text-gray-500 font-bold mt-1 text-[10px] pl-0 not-italic">
                                     + {issues.length - 5} lainnya...
                                   </li>
                                 )}
@@ -297,24 +297,24 @@ export function Students() {
                           </div>
                         )}
                       </div>
-                      <div className="text-xs text-gray-500">{student.birthPlace || 'Tempat Lahir?'}, {student.birthDate || 'Tanggal Lahir?'}</div>
+                      <div className="text-xs text-gray-500 dark:text-gray-450">{student.birthPlace || 'Tempat Lahir?'}, {student.birthDate || 'Tanggal Lahir?'}</div>
                     </td>
-                    <td className="px-6 py-4 font-mono text-gray-600">{student.nisn}</td>
+                    <td className="px-6 py-4 font-mono text-gray-600 dark:text-gray-400">{student.nisn}</td>
                     <td className="px-6 py-4">
                       <span className={cn(
                         "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium not-italic font-sans",
-                        student.graduated === 'LULUS' ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                        student.graduated === 'LULUS' ? "bg-green-100 dark:bg-green-950/50 text-green-700 dark:text-green-300" : "bg-red-100 dark:bg-red-950/50 text-red-700 dark:text-red-300"
                       )}>
                         {student.graduated}
                       </span>
                     </td>
-                    <td className="px-6 py-4 font-mono font-bold text-blue-600">{formatGrade(avg)}</td>
+                    <td className="px-6 py-4 font-mono font-bold text-blue-600 dark:text-blue-400">{formatGrade(avg)}</td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2 text-indigo-600">
                         <div className="group relative">
                           <button 
                             onClick={() => navigate(`/print-envelope/${student.id}`)}
-                            className="p-1 text-gray-400 hover:text-indigo-600 transition-colors"
+                            className="p-1 text-gray-400 dark:text-gray-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
                             title="Cetak Amplop"
                           >
                             <Mail className="h-5 w-5" />
@@ -325,7 +325,7 @@ export function Students() {
                         <div className="group relative">
                            <button 
                               onClick={() => window.open(`/print/skl/${student.id}`, '_blank')}
-                              className="p-1 text-gray-400 hover:text-blue-600 transition-colors"
+                              className="p-1 text-gray-400 dark:text-gray-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
                               title="Cetak SKL (Tab Baru)"
                             >
                               <Printer className="h-5 w-5" />
@@ -365,6 +365,28 @@ export function Students() {
                             </Link>
                             <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-800 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Preview Transkrip</span>
                          </div>
+                         <div className="group relative">
+                           <button 
+                              onClick={() => window.open(`/print/sknr/${student.id}`, '_blank')}
+                              className="p-1 text-gray-400 hover:text-purple-600 transition-colors"
+                              title="Cetak SKNR (Tab Baru)"
+                            >
+                              <FileText className="h-5 w-5" />
+                            </button>
+                            <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-800 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">SKNR</span>
+                         </div>
+
+                         <div className="group relative">
+                           <Link 
+                              to={`/print-sknr/${student.id}`} 
+                              className="p-1 text-gray-400 hover:text-purple-600 transition-colors"
+                              title="Detail Cetak SKNR"
+                            >
+                              <FileText className="h-5 w-5 border-b-2 border-purple-600" />
+                           </Link>
+                           <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-800 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Preview SKNR</span>
+                         </div>
+
                          <div className="group relative">
                            <button 
                               onClick={() => window.open(`/print/skkb/${student.id}`, '_blank')}

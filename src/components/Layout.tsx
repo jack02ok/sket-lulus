@@ -43,8 +43,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { name: 'Siswa', path: '/students', icon: GraduationCap },
     { name: 'Masal SKL', path: '/bulk-print', icon: Printer },
     { name: 'Masal Transkrip', path: '/bulk-print-transcript', icon: FileText },
+    { name: 'Masal SKNR', path: '/bulk-print-sknr', icon: FileText },
     { name: 'Masal Amplop', path: '/bulk-print-envelope', icon: Mail },
     { name: 'Masal SKKB', path: '/bulk-print-skkb', icon: ShieldCheck },
+    { name: 'SK Kelulusan', path: '/print-sk', icon: FileText },
     { name: 'Pengaturan', path: '/settings', icon: Settings },
   ];
 
@@ -211,16 +213,25 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       <div className="space-y-3.5 max-h-[340px] overflow-y-auto pr-1">
                         <div className="rounded-xl bg-blue-50/50 dark:bg-blue-950/20 p-3.5 border border-blue-100/50 dark:border-blue-900/40">
                           <div className="flex items-center justify-between mb-1.5">
-                            <span className="text-xs font-black text-blue-700 dark:text-blue-300">v3.2.0-Alpha (Rilis Terbaru)</span>
+                            <span className="text-xs font-black text-blue-700 dark:text-blue-300">v3.3.0-Release (Rilis Terbaru)</span>
                             <span className="text-[9px] bg-emerald-500/10 px-2 py-0.5 rounded text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-black uppercase tracking-wider">Aktif</span>
                           </div>
                           <ul className="text-[11px] text-gray-600 dark:text-gray-400 list-disc list-inside space-y-1 font-medium leading-relaxed">
-                            <li>Skema input baru: <b>Semester 7 sampai 11</b>.</li>
-                            <li>Tampilan form nilai dinamis berdasar skema aktif.</li>
-                            <li>Penyelarasan rata-rata kalkulasi SKL & Transkrip.</li>
-                            <li>Sistem log pembaruan per rilis dan aktivitas terpusat.</li>
-                            <li>Kompatibilitas impor: otomatis menyembunyikan data semester yang tidak terpilih dari riwayat impor 7-12 lama.</li>
+                            <li>Fitur cetak masal baru: <b>Cetak SKNR Masal / Kolektif</b> siswa.</li>
+                            <li>Fitur dokumen resmi: <b>Surat Keputusan (SK) Kepala Sekolah</b> tentang Penetapan Kelulusan beserta lampiran daftar kelulusan.</li>
+                            <li>Aksesibilitas layout: Perbaikan keterbacaan kontras teks data siswa pada menu siswa di mode gelap (Dark Mode).</li>
+                            <li>Optimalisasi filter dan penyaringan data di sidebar.</li>
                           </ul>
+                        </div>
+
+                        <div className="border-l-2 border-blue-500 pl-3 py-0.5 ml-1">
+                          <div className="flex items-center justify-between">
+                            <p className="text-xs font-black text-gray-800 dark:text-gray-200">v3.2.0-Alpha</p>
+                            <span className="text-[10px] text-gray-400 dark:text-gray-550 font-mono">20 Mei 2026</span>
+                          </div>
+                          <p className="text-[11px] text-gray-550 dark:text-gray-400 mt-1 leading-relaxed font-semibold">
+                            Skema input baru (Semester 7 sampai 11), tampilan form nilai dinamis, dan penyelarasan rata-rata kalkulasi SKL & transkrip.
+                          </p>
                         </div>
 
                         <div className="border-l-2 border-emerald-500 pl-3 py-0.5 ml-1">
