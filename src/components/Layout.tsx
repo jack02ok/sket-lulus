@@ -213,15 +213,25 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       <div className="space-y-3.5 max-h-[340px] overflow-y-auto pr-1">
                         <div className="rounded-xl bg-blue-50/50 dark:bg-blue-950/20 p-3.5 border border-blue-100/50 dark:border-blue-900/40">
                           <div className="flex items-center justify-between mb-1.5">
-                            <span className="text-xs font-black text-blue-700 dark:text-blue-300">v3.3.0-Release (Rilis Terbaru)</span>
+                            <span className="text-xs font-black text-blue-700 dark:text-blue-300">v3.4.0-Release (Rilis Terbaru)</span>
                             <span className="text-[9px] bg-emerald-500/10 px-2 py-0.5 rounded text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-black uppercase tracking-wider">Aktif</span>
                           </div>
                           <ul className="text-[11px] text-gray-600 dark:text-gray-400 list-disc list-inside space-y-1 font-medium leading-relaxed">
-                            <li>Fitur cetak masal baru: <b>Cetak SKNR Masal / Kolektif</b> siswa.</li>
-                            <li>Fitur dokumen resmi: <b>Surat Keputusan (SK) Kepala Sekolah</b> tentang Penetapan Kelulusan beserta lampiran daftar kelulusan.</li>
-                            <li>Aksesibilitas layout: Perbaikan keterbacaan kontras teks data siswa pada menu siswa di mode gelap (Dark Mode).</li>
-                            <li>Optimalisasi filter dan penyaringan data di sidebar.</li>
+                            <li>Konfigurasi terpusat: Pemindahan pengaturan <b>SK Kepala Sekolah & SKNR</b> ke Halaman Pengatuation / Format.</li>
+                            <li>Kustomisasi penuh layout <b>SK Kasek & SKNR</b> (ukuran kertas, font, margin mm, orientasi).</li>
+                            <li>Kolom data baru: <b>Nama Orang Tua / Wali</b> per siswa yang tersinkronisasi otomatis pada cetakan SKNR.</li>
+                            <li>Pembaruan mekanisme Impor Excel: template unduhan berisi data berjalan sistem, dan impor tidak menimpa data yang ada jika kolom di spreadsheet kosong.</li>
                           </ul>
+                        </div>
+
+                        <div className="border-l-2 border-blue-500 pl-3 py-0.5 ml-1">
+                          <div className="flex items-center justify-between">
+                            <p className="text-xs font-black text-gray-800 dark:text-gray-200">v3.3.0-Release</p>
+                            <span className="text-[10px] text-gray-400 dark:text-gray-550 font-mono">25 Mei 2026</span>
+                          </div>
+                          <p className="text-[11px] text-gray-550 dark:text-gray-400 mt-1 leading-relaxed font-semibold">
+                            Fitur cetak masal baru Cetak SKNR Masal/Kolektif, dokumen resmi Surat Keputusan (SK) Kepala Sekolah, dan optimalisasi mode gelap.
+                          </p>
                         </div>
 
                         <div className="border-l-2 border-blue-500 pl-3 py-0.5 ml-1">

@@ -373,7 +373,7 @@ export function Settings() {
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b">
+      <div className="flex flex-wrap gap-1.5 p-1.5 bg-gray-50/80 dark:bg-gray-950/40 rounded-2xl border border-gray-200/60 dark:border-gray-800/50">
         <TabButton active={activeTab === 'school'} onClick={() => setActiveTab('school')} icon={School} label="Identitas Sekolah" />
         <TabButton active={activeTab === 'skl'} onClick={() => setActiveTab('skl')} icon={Award} label="Format SKL" />
         <TabButton active={activeTab === 'transcript'} onClick={() => setActiveTab('transcript')} icon={FileText} label="Format Transkrip" />
@@ -1717,14 +1717,14 @@ function TabButton({ active, onClick, icon: Icon, label }: { active: boolean, on
     <button 
       onClick={onClick}
       className={cn(
-        "flex items-center gap-2 px-6 py-4 text-sm font-bold transition-all border-b-2 outline-none",
+        "flex flex-1 sm:flex-initial items-center justify-center sm:justify-start gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold transition-all rounded-xl outline-none border",
         active 
-          ? "border-blue-600 text-blue-600 bg-blue-50/30" 
-          : "border-transparent text-gray-400 hover:text-gray-600 hover:bg-gray-50"
+          ? "bg-blue-600 border-blue-600 text-white shadow-xl shadow-blue-500/10 dark:shadow-none" 
+          : "bg-transparent border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-750 dark:hover:text-white hover:bg-white/60 dark:hover:bg-gray-800/30"
       )}
     >
-      <Icon className={cn("h-4 w-4", active ? "text-blue-600" : "text-gray-300")} />
-      {label}
+      <Icon className={cn("h-4 w-4 shrink-0 transition-transform duration-200", active ? "text-white scale-110" : "text-gray-400 dark:text-gray-500")} />
+      <span>{label}</span>
     </button>
   );
 }
