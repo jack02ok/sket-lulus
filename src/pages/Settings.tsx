@@ -2,14 +2,16 @@ import React, { useState, useEffect } from 'react';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db, auth, getUserDoc } from '../lib/firebase';
-import { SchoolConfig, GraduationConfig, Student, TranscriptConfig, EnvelopeConfig, GoodConductConfig } from '../types';
-import { Save, School, Award, CheckCircle2, Layout as LayoutIcon, Image as ImageIcon, Loader2, Maximize2, Move, Type, Paperclip, X, FileText, Mail, Settings as SettingsIcon, ShieldCheck } from 'lucide-react';
+import { SchoolConfig, GraduationConfig, Student, TranscriptConfig, EnvelopeConfig, GoodConductConfig, SKDecisionConfig, SKNRConfig } from '../types';
+import { Save, School, Award, CheckCircle2, Layout as LayoutIcon, Image as ImageIcon, Loader2, Maximize2, Move, Type, Paperclip, X, FileText, Mail, Settings as SettingsIcon, ShieldCheck, Plus, Trash2 } from 'lucide-react';
 import { OperationType, handleFirestoreError, cn } from '../lib/utils';
 import { LogoUpload } from '../components/LogoUpload';
 import { SKLTemplate } from './PrintSKL';
 import { TranscriptTemplate } from './PrintTranscript';
 import { EnvelopeTemplate } from './PrintEnvelope';
 import { SKKBTemplate } from './PrintGoodConduct';
+import { SKTemplate } from './PrintSK';
+import { SKNRTemplate } from './PrintSKNR';
 
 const sanitizeMarginsMm = (margins: { top: number, right: number, bottom: number, left: number } | undefined) => {
   if (!margins) return { top: 20, right: 20, bottom: 20, left: 20 };
@@ -27,8 +29,10 @@ export function Settings() {
   const [transDoc, transLoading] = useDocument(getUserDoc('settings', 'transcript'));
   const [envDoc, envLoading] = useDocument(getUserDoc('settings', 'envelope'));
   const [skkbDoc, skkbLoading] = useDocument(getUserDoc('settings', 'good_conduct'));
+  const [skDecisionDoc, skDecisionLoading] = useDocument(getUserDoc('settings', 'sk_decision'));
+  const [sknrDoc, sknrLoading] = useDocument(getUserDoc('settings', 'sknr'));
 
-  const [activeTab, setActiveTab] = useState<'school' | 'skl' | 'transcript' | 'envelope' | 'skkb'>('school');
+  const [activeTab, setActiveTab] = useState<'school' | 'skl' | 'transcript' | 'envelope' | 'skkb' | 'sk_decision' | 'sknr'>('school');
 
   const [schoolState, setSchoolState] = useState<SchoolConfig>({
     kabupaten: 'BOGOR',
@@ -136,6 +140,56 @@ export function Settings() {
     }
   });
 
+  const [skDecisionState, setSkDecisionState] = useState<SKDecisionConfig>({
+    letterNumber: '400.3.11/ 125-20230463/2026',
+    academicYear: '2025/2026',
+    decisionPlace: 'Pasir Angin',
+    decisionDate: '2 Juni 2026',
+    plenoDate: '29 Mei 2026',
+    classLevel: 'VI',
+    layout: {
+      fontSize: 11,
+      fontFamily: 'font-serif',
+      paperSize: 'F4',
+      orientation: 'portrait',
+      margins: { top: 20, right: 20, bottom: 20, left: 20 },
+      lineHeight: 1.25,
+      showQrCode: true,
+      useColor: true,
+    },
+    menimbangList: [
+      'bahwa pendidikan merupakan proses pembentukan karakter, peningkatan kompetensi, serta pengembangan potensi peserta didik secara utuh dan berkelanjutan;',
+      'bahwa peserta didik kelas VI Tahun Ajaran 2025/2026 telah menyelesaikan seluruh program pembelajaran, mengikuti proses evaluasi satuan pendidikan, serta menunjukkan capaian kompetensi, sikap, pengetahuan, dan keterampilan sesuai ketentuan yang berlaku;',
+      'bahwa berdasarkan hasil rapat pleno dewan guru tentang penetapan kelulusan peserta didik yang dilaksanakan pada tanggal 29 Mei 2026, seluruh proses penilaian telah dilaksanakan secara objektif, transparan, akuntabel dan berkeadilan;',
+      'bahwa berdasarkan pertimbangan sebagaimana dimaksud pada huruf a, huruf b dan huruf c, perlu menetapkan Surat Keputusan Kepala Sekolah tentang Penetapan Kelulusan Peserta Didik Tahun Ajaran 2025/2026;'
+    ],
+    mengingatList: [
+      'Undang-Undang Nomor 20 Tahun 2003 tentang Sistem Pendidikan Nasional;',
+      'Peraturan Pemerintah Nomor 57 Tahun 2021 tentang Standar Nasional Pendidikan sebagaimana telah diubah melalui Peraturan Pemerintah Nomor 4 Tahun 2022;',
+      'Peraturan Menteri Pendidikan Dasar dan Menengah Nomor 10 Tahun 2025 tentang Standar Kompetensi Lulusan;',
+      'Peraturan Menteri Pendidikan, Kebudayaan, Riset dan Teknologi Republik Indonesia Nomor 21 tahun 2022 tentang Standar Penilaian Pendidikan;',
+      'Peraturan Menteri Pendidikan Dasar dan Menengah Nomor 13 Tahun 2025 tentang Kurikulum;',
+      'Peraturan Menteri Pendidikan, Kebudayaan, Riset dan Teknologi Republik Indonesia Nomor 58 Tahun 2024 tentang Ijazah Jenjang Pendidikan Dasar dan Menengah;',
+      'Kalender Pendidikan Tahun Ajaran 2025/2026;',
+      'Hasil Rapat Dewan Guru SDN CIHERANG 04 Kecamatan DRAMAGA, tanggal 29 Mei 2026 tentang Penetapan Kelulusan Peserta Didik Tahun Ajaran 2025/2026.'
+    ]
+  });
+
+  const [sknrState, setSknrState] = useState<SKNRConfig>({
+    letterNumber: '400.3.11 / 129-20230463/2026',
+    letterDate: '2 Juni 2026',
+    placeName: 'Megamendung',
+    layout: {
+      fontSize: 12,
+      fontFamily: 'font-serif',
+      paperSize: 'A4',
+      orientation: 'portrait',
+      margins: { top: 20, right: 20, bottom: 20, left: 20 },
+      useColor: true,
+      showQrCode: true,
+    }
+  });
+
   const dummySubject = (val: number) => ({
     rapor: { s9: val, s10: val, s11: val, s12: val },
     us: val
@@ -218,7 +272,37 @@ export function Settings() {
         content: { ...prev.content, ...data.content }
       }));
     }
-  }, [schoolDoc, gradDoc, transDoc, envDoc, skkbDoc]);
+    if (skDecisionDoc?.exists()) {
+      const data = skDecisionDoc.data() as SKDecisionConfig;
+      setSkDecisionState(prev => {
+        const nextLayout = { ...prev.layout, ...data.layout };
+        if (nextLayout.margins) {
+          nextLayout.margins = sanitizeMarginsMm(nextLayout.margins);
+        }
+        return { 
+          ...prev, 
+          ...data,
+          layout: nextLayout,
+          menimbangList: data.menimbangList || prev.menimbangList,
+          mengingatList: data.mengingatList || prev.mengingatList
+        };
+      });
+    }
+    if (sknrDoc?.exists()) {
+      const data = sknrDoc.data() as SKNRConfig;
+      setSknrState(prev => {
+        const nextLayout = { ...prev.layout, ...data.layout };
+        if (nextLayout.margins) {
+          nextLayout.margins = sanitizeMarginsMm(nextLayout.margins);
+        }
+        return { 
+          ...prev, 
+          ...data,
+          layout: nextLayout
+        };
+      });
+    }
+  }, [schoolDoc, gradDoc, transDoc, envDoc, skkbDoc, skDecisionDoc, sknrDoc]);
 
   const handleFileUpload = (field: 'logoUrl' | 'stampUrl' | 'signatureUrl' | 'fullHeaderUrl' | 'envelopeHeaderUrl') => (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -257,6 +341,8 @@ export function Settings() {
       await setDoc(getUserDoc('settings', 'transcript'), { ...transState, updatedAt: ts });
       await setDoc(getUserDoc('settings', 'envelope'), { ...envState, updatedAt: ts });
       await setDoc(getUserDoc('settings', 'good_conduct'), { ...skkbState, updatedAt: ts });
+      await setDoc(getUserDoc('settings', 'sk_decision'), { ...skDecisionState, updatedAt: ts });
+      await setDoc(getUserDoc('settings', 'sknr'), { ...sknrState, updatedAt: ts });
       setShowToast(true);
       setTimeout(() => setShowToast(false), 3000);
     } catch (e) {
@@ -264,7 +350,7 @@ export function Settings() {
     }
   };
 
-  if (schoolLoading || gradLoading || transLoading || envLoading || skkbLoading) return (
+  if (schoolLoading || gradLoading || transLoading || envLoading || skkbLoading || skDecisionLoading || sknrLoading) return (
     <div className="flex h-64 items-center justify-center text-gray-400">
       <Loader2 className="h-8 w-8 animate-spin" />
     </div>
@@ -287,10 +373,12 @@ export function Settings() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 border-b">
+      <div className="flex flex-wrap gap-2 border-b">
         <TabButton active={activeTab === 'school'} onClick={() => setActiveTab('school')} icon={School} label="Identitas Sekolah" />
         <TabButton active={activeTab === 'skl'} onClick={() => setActiveTab('skl')} icon={Award} label="Format SKL" />
         <TabButton active={activeTab === 'transcript'} onClick={() => setActiveTab('transcript')} icon={FileText} label="Format Transkrip" />
+        <TabButton active={activeTab === 'sk_decision'} onClick={() => setActiveTab('sk_decision')} icon={SettingsIcon} label="Format SK Kasek" />
+        <TabButton active={activeTab === 'sknr'} onClick={() => setActiveTab('sknr')} icon={CheckCircle2} label="Format SKNR" />
         <TabButton active={activeTab === 'envelope'} onClick={() => setActiveTab('envelope')} icon={Mail} label="Format Amplop" />
         <TabButton active={activeTab === 'skkb'} onClick={() => setActiveTab('skkb')} icon={ShieldCheck} label="Format SKKB" />
       </div>
@@ -1200,6 +1288,413 @@ export function Settings() {
                       <SKKBTemplate student={dummyStudent} school={schoolState} config={skkbState} />
                    </div>
                 </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'sk_decision' && (
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+            <div className="space-y-8">
+              <div className="rounded-2xl border bg-white p-8 shadow-sm">
+                <div className="mb-6 flex items-center gap-3 border-b pb-4">
+                  <SettingsIcon className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Format SK Kasek (Keputusan Kepala Sekolah)</h2>
+                </div>
+                <div className="space-y-6">
+                  <Input 
+                    label="Nomor Surat Keputusan" 
+                    value={skDecisionState.letterNumber} 
+                    onChange={v => setSkDecisionState({...skDecisionState, letterNumber: v})} 
+                  />
+                  <Input 
+                    label="Tahun Pelajaran" 
+                    value={skDecisionState.academicYear} 
+                    onChange={v => setSkDecisionState({...skDecisionState, academicYear: v})} 
+                  />
+                  <div className="grid grid-cols-2 gap-4">
+                    <Input 
+                      label="Tempat Penetapan" 
+                      value={skDecisionState.decisionPlace} 
+                      onChange={v => setSkDecisionState({...skDecisionState, decisionPlace: v})} 
+                    />
+                    <Input 
+                      label="Tanggal Penetapan SK" 
+                      value={skDecisionState.decisionDate} 
+                      onChange={v => setSkDecisionState({...skDecisionState, decisionDate: v})} 
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <Input 
+                      label="Tanggal Rapat Pleno" 
+                      value={skDecisionState.plenoDate} 
+                      onChange={v => setSkDecisionState({...skDecisionState, plenoDate: v})} 
+                    />
+                    <Input 
+                      label="Tingkat Kelas" 
+                      value={skDecisionState.classLevel} 
+                      onChange={v => setSkDecisionState({...skDecisionState, classLevel: v})} 
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Dynamic Lists Editor */}
+              <div className="rounded-2xl border bg-white p-8 shadow-sm">
+                <div className="mb-6 flex justify-between items-center border-b pb-4">
+                  <h2 className="text-xl font-bold text-gray-900">Butir Menimbang</h2>
+                  <button
+                    onClick={() => setSkDecisionState({
+                      ...skDecisionState,
+                      menimbangList: [...skDecisionState.menimbangList, '']
+                    })}
+                    className="flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-600 hover:bg-blue-100 transition-all"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Tambah
+                  </button>
+                </div>
+                <div className="space-y-4">
+                  {skDecisionState.menimbangList.map((item, idx) => (
+                    <div key={idx} className="flex gap-2.5 items-start">
+                      <span className="text-sm font-bold text-gray-400 mt-2 shrink-0">{String.fromCharCode(97 + idx)}.</span>
+                      <textarea
+                        rows={2}
+                        value={item}
+                        onChange={e => {
+                          const updated = [...skDecisionState.menimbangList];
+                          updated[idx] = e.target.value;
+                          setSkDecisionState({...skDecisionState, menimbangList: updated});
+                        }}
+                        className="flex-1 rounded-lg border bg-gray-50 px-3 py-1.5 text-xs font-semibold focus:bg-white focus:outline-none"
+                      />
+                      <button
+                        onClick={() => {
+                          const updated = skDecisionState.menimbangList.filter((_, i) => i !== idx);
+                          setSkDecisionState({...skDecisionState, menimbangList: updated});
+                        }}
+                        className="rounded-lg bg-red-50 p-2 text-red-500 hover:bg-red-100 transition-colors mt-1"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border bg-white p-8 shadow-sm">
+                <div className="mb-6 flex justify-between items-center border-b pb-4">
+                  <h2 className="text-xl font-bold text-gray-900">Butir Mengingat</h2>
+                  <button
+                    onClick={() => setSkDecisionState({
+                      ...skDecisionState,
+                      mengingatList: [...skDecisionState.mengingatList, '']
+                    })}
+                    className="flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-600 hover:bg-blue-100 transition-all"
+                  >
+                    <Plus className="h-3.5 w-3.5" /> Tambah
+                  </button>
+                </div>
+                <div className="space-y-4">
+                  {skDecisionState.mengingatList.map((item, idx) => (
+                    <div key={idx} className="flex gap-2.5 items-start">
+                      <span className="text-sm font-bold text-gray-400 mt-2 shrink-0">{idx + 1}.</span>
+                      <textarea
+                        rows={2}
+                        value={item}
+                        onChange={e => {
+                          const updated = [...skDecisionState.mengingatList];
+                          updated[idx] = e.target.value;
+                          setSkDecisionState({...skDecisionState, mengingatList: updated});
+                        }}
+                        className="flex-1 rounded-lg border bg-gray-50 px-3 py-1.5 text-xs font-semibold focus:bg-white focus:outline-none"
+                      />
+                      <button
+                        onClick={() => {
+                          const updated = skDecisionState.mengingatList.filter((_, i) => i !== idx);
+                          setSkDecisionState({...skDecisionState, mengingatList: updated});
+                        }}
+                        className="rounded-lg bg-red-50 p-2 text-red-500 hover:bg-red-100 transition-colors mt-1"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Layout settings block */}
+              <div className="rounded-2xl border bg-white p-8 shadow-sm">
+                <div className="mb-6 flex items-center gap-3 border-b pb-4">
+                  <LayoutIcon className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Tata Letak (Layout)</h2>
+                </div>
+                <div className="space-y-6">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Ukuran Kertas</label>
+                      <select 
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                        value={skDecisionState.layout.paperSize}
+                        onChange={e => setSkDecisionState({
+                          ...skDecisionState,
+                          layout: { ...skDecisionState.layout, paperSize: e.target.value as any }
+                        })}
+                      >
+                        <option value="A4">A4 (210 x 297 mm)</option>
+                        <option value="F4">F4 / Folio (215 x 330 mm)</option>
+                        <option value="Letter">Letter (215.9 x 279.4 mm)</option>
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Font Konten</label>
+                      <select 
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                        value={skDecisionState.layout.fontFamily}
+                        onChange={e => setSkDecisionState({
+                          ...skDecisionState,
+                          layout: { ...skDecisionState.layout, fontFamily: e.target.value }
+                        })}
+                      >
+                        <option value="font-serif">Times New Roman (Serif)</option>
+                        <option value="font-sans">Arial / Helvetica (Sans-Serif)</option>
+                        <option value="font-mono">Courier / Consolas (Monospace)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <ToggleSwitch 
+                      label="Gunakan Warna" 
+                      active={!!skDecisionState.layout.useColor} 
+                      onClick={() => setSkDecisionState({
+                        ...skDecisionState,
+                        layout: { ...skDecisionState.layout, useColor: !skDecisionState.layout.useColor }
+                      })} 
+                    />
+                    <ToggleSwitch 
+                      label="Tampilkan Kode QR Verifikasi" 
+                      active={skDecisionState.layout.showQrCode !== false} 
+                      onClick={() => setSkDecisionState({
+                        ...skDecisionState,
+                        layout: { ...skDecisionState.layout, showQrCode: skDecisionState.layout.showQrCode === false ? true : false }
+                      })} 
+                    />
+                  </div>
+
+                  <div className="space-y-3">
+                    <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Margin Halaman (mm)</label>
+                    <div className="grid grid-cols-4 gap-2">
+                      {(['top', 'right', 'bottom', 'left'] as const).map(dir => (
+                        <div key={dir}>
+                          <input 
+                            type="number" step="1"
+                            className="w-full rounded-lg border bg-gray-50 px-2 py-2 text-center text-xs font-bold focus:bg-white outline-none"
+                            value={skDecisionState.layout.margins?.[dir] || 20}
+                            onChange={e => setSkDecisionState({
+                              ...skDecisionState,
+                              layout: { 
+                                ...skDecisionState.layout, 
+                                margins: { 
+                                  ...(skDecisionState.layout.margins || { top: 20, right: 20, bottom: 20, left: 20 }), 
+                                  [dir]: parseFloat(e.target.value) || 0 
+                                } 
+                              }
+                            })}
+                          />
+                          <p className="mt-1 text-center text-[10px] uppercase text-gray-400 font-bold">{dir === 'top' ? 'Atas' : dir === 'right' ? 'Kanan' : dir === 'bottom' ? 'Bawah' : 'Kiri'}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <FontSlider 
+                    label="Ukuran Font" 
+                    value={skDecisionState.layout.fontSize} 
+                    min={9} max={16} 
+                    onChange={v => setSkDecisionState({
+                      ...skDecisionState,
+                      layout: { ...skDecisionState.layout, fontSize: v }
+                    })} 
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border bg-white p-8 shadow-sm h-fit sticky top-6">
+              <div className="mb-6 flex items-center gap-3 border-b pb-4">
+                <Maximize2 className="h-6 w-6 text-blue-600" />
+                <h2 className="text-xl font-bold text-gray-900">Pratinjau SK</h2>
+              </div>
+              <p className="text-xs text-gray-400 mb-4 italic">Catatan: Tampilan pratinjau dikompresi sesuai skala.</p>
+              <div className="flex justify-center bg-gray-100/30 p-6 rounded-xl overflow-hidden min-h-[400px]">
+                <div className="scale-[0.3] origin-top shadow-2xl">
+                  <SKTemplate 
+                    school={schoolState}
+                    letterNumber={skDecisionState.letterNumber}
+                    academicYear={skDecisionState.academicYear}
+                    decisionPlace={skDecisionState.decisionPlace}
+                    decisionDate={skDecisionState.decisionDate}
+                    plenoDate={skDecisionState.plenoDate}
+                    classLevel={skDecisionState.classLevel}
+                    menimbangList={skDecisionState.menimbangList}
+                    mengingatList={skDecisionState.mengingatList}
+                    graduatedStudents={[dummyStudent]}
+                    fontFamily={skDecisionState.layout.fontFamily}
+                    fontSize={skDecisionState.layout.fontSize}
+                    paperSize={skDecisionState.layout.paperSize}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'sknr' && (
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+            <div className="space-y-8">
+              <div className="rounded-2xl border bg-white p-8 shadow-sm">
+                <div className="mb-6 flex items-center gap-3 border-b pb-4">
+                  <CheckCircle2 className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Format SKNR (Nilai Rapor)</h2>
+                </div>
+                <div className="space-y-6">
+                  <Input 
+                    label="Nomor Surat Keterangan" 
+                    value={sknrState.letterNumber} 
+                    onChange={v => setSknrState({...sknrState, letterNumber: v})} 
+                  />
+                  <div className="grid grid-cols-2 gap-4">
+                    <Input 
+                      label="Tempat Penerbitan" 
+                      value={sknrState.placeName} 
+                      onChange={v => setSknrState({...sknrState, placeName: v})} 
+                    />
+                    <Input 
+                      label="Tanggal Surat" 
+                      value={sknrState.letterDate} 
+                      onChange={v => setSknrState({...sknrState, letterDate: v})} 
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border bg-white p-8 shadow-sm">
+                <div className="mb-6 flex items-center gap-3 border-b pb-4">
+                  <LayoutIcon className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Tata Letak (Layout)</h2>
+                </div>
+                <div className="space-y-6">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Ukuran Kertas</label>
+                      <select 
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                        value={sknrState.layout.paperSize}
+                        onChange={e => setSknrState({
+                          ...sknrState,
+                          layout: { ...sknrState.layout, paperSize: e.target.value as any }
+                        })}
+                      >
+                        <option value="A4">A4 (210 x 297 mm)</option>
+                        <option value="F4">F4 / Folio (215 x 330 mm)</option>
+                        <option value="Letter">Letter (215.9 x 279.4 mm)</option>
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Font Konten</label>
+                      <select 
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                        value={sknrState.layout.fontFamily}
+                        onChange={e => setSknrState({
+                          ...sknrState,
+                          layout: { ...sknrState.layout, fontFamily: e.target.value }
+                        })}
+                      >
+                        <option value="font-serif">Times New Roman (Serif)</option>
+                        <option value="font-sans">Arial / Helvetica (Sans-Serif)</option>
+                        <option value="font-mono">Courier / Consolas (Monospace)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <ToggleSwitch 
+                      label="Gunakan Warna" 
+                      active={!!sknrState.layout.useColor} 
+                      onClick={() => setSknrState({
+                        ...sknrState,
+                        layout: { ...sknrState.layout, useColor: !sknrState.layout.useColor }
+                      })} 
+                    />
+                    <ToggleSwitch 
+                      label="Tampilkan Kode QR Verifikasi" 
+                      active={sknrState.layout.showQrCode !== false} 
+                      onClick={() => setSknrState({
+                        ...sknrState,
+                        layout: { ...sknrState.layout, showQrCode: sknrState.layout.showQrCode === false ? true : false }
+                      })} 
+                    />
+                  </div>
+
+                  <div className="space-y-3">
+                    <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Margin Halaman (mm)</label>
+                    <div className="grid grid-cols-4 gap-2">
+                      {(['top', 'right', 'bottom', 'left'] as const).map(dir => (
+                        <div key={dir}>
+                          <input 
+                            type="number" step="1"
+                            className="w-full rounded-lg border bg-gray-50 px-2 py-2 text-center text-xs font-bold focus:bg-white outline-none"
+                            value={sknrState.layout.margins?.[dir] || 20}
+                            onChange={e => setSknrState({
+                              ...sknrState,
+                              layout: { 
+                                ...sknrState.layout, 
+                                margins: { 
+                                  ...(sknrState.layout.margins || { top: 20, right: 20, bottom: 20, left: 20 }), 
+                                  [dir]: parseFloat(e.target.value) || 0 
+                                } 
+                              }
+                            })}
+                          />
+                          <p className="mt-1 text-center text-[10px] uppercase text-gray-400 font-bold">{dir === 'top' ? 'Atas' : dir === 'right' ? 'Kanan' : dir === 'bottom' ? 'Bawah' : 'Kiri'}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <FontSlider 
+                    label="Ukuran Font" 
+                    value={sknrState.layout.fontSize} 
+                    min={9} max={16} 
+                    onChange={v => setSknrState({
+                      ...sknrState,
+                      layout: { ...sknrState.layout, fontSize: v }
+                    })} 
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border bg-white p-8 shadow-sm h-fit sticky top-6">
+              <div className="mb-6 flex items-center gap-3 border-b pb-4">
+                <Maximize2 className="h-6 w-6 text-blue-600" />
+                <h2 className="text-xl font-bold text-gray-900">Pratinjau SKNR</h2>
+              </div>
+              <p className="text-xs text-gray-400 mb-4 italic">Catatan: Tampilan pratinjau dikompresi sesuai skala.</p>
+              <div className="flex justify-center bg-gray-100/30 p-6 rounded-xl overflow-hidden min-h-[400px]">
+                <div className="scale-[0.3] origin-top shadow-2xl">
+                  <SKNRTemplate 
+                    student={dummyStudent}
+                    school={schoolState}
+                    letterNumber={sknrState.letterNumber}
+                    parentName="Erik Rustaman"
+                    letterDate={sknrState.letterDate}
+                    placeName={sknrState.placeName}
+                    fontFamily={sknrState.layout.fontFamily}
+                    fontSize={sknrState.layout.fontSize}
+                    paperSize={sknrState.layout.paperSize}
+                  />
+                </div>
+              </div>
             </div>
           </div>
         )}

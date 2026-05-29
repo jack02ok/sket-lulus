@@ -2,7 +2,7 @@ import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { db, getUserDoc, auth } from '../lib/firebase';
 import { QRCodeSVG } from 'qrcode.react';
-import { Student, SchoolConfig } from '../types';
+import { Student, SchoolConfig, SKNRConfig } from '../types';
 import { ChevronLeft, Printer, Download, Loader2, ExternalLink, RefreshCw } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
@@ -15,8 +15,9 @@ export function PrintSKNR() {
   const location = useLocation();
   const isRaw = location.pathname.startsWith('/print/sknr/');
 
-  const [studentDoc, studentLoading] = useDocument(id ? getUserDoc('students', id) : null);
-  const [schoolDoc, schoolLoading] = useDocument(getUserDoc('settings', 'school'));
+  const [studentDoc, studentLoading] = useDocument(id && auth.currentUser ? getUserDoc('students', id) : null);
+  const [schoolDoc, schoolLoading] = useDocument(auth.currentUser ? getUserDoc('settings', 'school') : null);
+  const [sknrDoc, sknrLoading] = useDocument(auth.currentUser ? getUserDoc('settings', 'sknr') : null);
 
   const [isExporting, setIsExporting] = useState(false);
   const templateRef = useRef<HTMLDivElement>(null);
@@ -27,28 +28,45 @@ export function PrintSKNR() {
   const [letterDate, setLetterDate] = useState('');
   const [placeName, setPlaceName] = useState('');
 
+  // Layout states
+  const [fontFamily, setFontFamily] = useState('font-serif');
+  const [fontSize, setFontSize] = useState(12);
+  const [paperSize, setPaperSize] = useState('A4');
+
   const student = studentDoc?.data() as Student;
   const school = schoolDoc?.data() as SchoolConfig;
+  const sknrConfig = sknrDoc?.data() as SKNRConfig;
 
   // Set default letter date & place once data loaded
   useEffect(() => {
     if (school) {
-      if (!placeName) setPlaceName(school.kabupaten ? (school.kabupaten.toLowerCase().includes('kabupaten') ? school.kabupaten : `Kabupaten ${school.kabupaten}`) : 'Kabupaten Bogor');
+      if (!placeName) {
+        setPlaceName(sknrConfig?.placeName || (school.kabupaten ? (school.kabupaten.toLowerCase().includes('kabupaten') ? school.kabupaten : `Kabupaten ${school.kabupaten}`) : 'Kabupaten Bogor'));
+      }
       if (!letterDate) {
-        const d = new Date();
-        const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-        setLetterDate(`${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`);
+        if (sknrConfig?.letterDate) {
+          setLetterDate(sknrConfig.letterDate);
+        } else {
+          const d = new Date();
+          const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+          setLetterDate(`${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`);
+        }
       }
       if (!letterNumber) {
-        setLetterNumber(`400.3.11 / 129-${school.npsn || '20201367'}/2026`);
+        setLetterNumber(sknrConfig?.letterNumber || `400.3.11 / 129-${school.npsn || '20201367'}/2026`);
+      }
+      if (sknrConfig?.layout) {
+        setFontFamily(sknrConfig.layout.fontFamily || 'font-serif');
+        setFontSize(sknrConfig.layout.fontSize || 12);
+        setPaperSize(sknrConfig.layout.paperSize || 'A4');
       }
     }
-  }, [school]);
+  }, [school, sknrConfig]);
 
   useEffect(() => {
     if (student) {
-      // Find candidate parent name from known patterns or leave empty for editing
-      if (!parentName) setParentName('Erik Rustaman');
+      // Use student's real parentName if set, otherwise default empty/placeholder
+      if (!parentName) setParentName(student.parentName || '');
     }
   }, [student]);
 
@@ -78,7 +96,10 @@ export function PrintSKNR() {
       letterNumber,
       parentName,
       letterDate,
-      placeName
+      placeName,
+      font: fontFamily,
+      size: String(fontSize),
+      paper: paperSize
     }).toString();
     window.open(`/print/sknr/${id}?${queryParams}`, '_blank');
   };
@@ -99,10 +120,17 @@ export function PrintSKNR() {
       margin: 0,
       filename: `SKNR_${student.name.replace(/\s+/g, '_')}.pdf`,
       image: { type: 'jpeg' as const, quality: 1.0 },
-      html2canvas: { scale: 4, useCORS: true },
+      html2canvas: { 
+        scale: 2, // Optimized from 4 to prevent canvas memory crash
+        useCORS: true,
+        logging: false,
+        letterRendering: true,
+        scrollX: 0,
+        scrollY: 0
+      },
       jsPDF: {
         unit: 'mm',
-        format: 'a4',
+        format: (paperSize === 'F4' ? [215, 330] : paperSize === 'Letter' ? 'letter' : 'a4') as string | [number, number],
         orientation: 'portrait' as const,
         compress: true
       }
@@ -126,15 +154,21 @@ export function PrintSKNR() {
       const urlP = params.get('parentName');
       const urlDate = params.get('letterDate');
       const urlPlace = params.get('placeName');
+      const urlFont = params.get('font');
+      const urlSize = params.get('size');
+      const urlPaper = params.get('paper');
 
       if (urlNum) setLetterNumber(urlNum);
       if (urlP) setParentName(urlP);
       if (urlDate) setLetterDate(urlDate);
       if (urlPlace) setPlaceName(urlPlace);
+      if (urlFont) setFontFamily(urlFont);
+      if (urlSize) setFontSize(Number(urlSize));
+      if (urlPaper) setPaperSize(urlPaper);
     }
   }, [isRaw]);
 
-  if (studentLoading || schoolLoading) {
+  if (studentLoading || schoolLoading || sknrLoading) {
     return (
       <div className="flex h-64 items-center justify-center text-gray-400">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -157,6 +191,9 @@ export function PrintSKNR() {
           parentName={parentName}
           letterDate={letterDate}
           placeName={placeName}
+          fontFamily={fontFamily}
+          fontSize={fontSize}
+          paperSize={paperSize}
         />
       </div>
     );
@@ -208,6 +245,52 @@ export function PrintSKNR() {
         {/* Editor controls on the left */}
         <div className="lg:col-span-1 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-5 h-fit">
           <h2 className="text-sm font-bold text-gray-950 uppercase tracking-wider border-b pb-2">Pengaturan Redaksi SKNR</h2>
+
+          {/* Layout & Paper Config */}
+          <div className="space-y-4 pt-1 pb-4 border-b border-gray-100">
+            <h3 className="text-[11px] font-bold uppercase text-blue-600 tracking-wider">Tata Letak & Ukuran Kertas</h3>
+            
+            <div className="space-y-1.5">
+              <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Ukuran Kertas</label>
+              <select
+                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                value={paperSize}
+                onChange={e => setPaperSize(e.target.value)}
+              >
+                <option value="A4">A4 (210 x 297 mm)</option>
+                <option value="F4">F4 / Folio (215 x 330 mm)</option>
+                <option value="Letter">Letter (216 x 279 mm)</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Gaya Font (Jenis Tulisan)</label>
+              <select
+                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                value={fontFamily}
+                onChange={e => setFontFamily(e.target.value)}
+              >
+                <option value="font-serif">Serif (Times New Roman / Klasik Resmi)</option>
+                <option value="font-sans">Sans-Serif (Inter / Modern Bersih)</option>
+                <option value="font-mono">Monospace (Courier / Data Monospace)</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Ukuran Font Konten</label>
+              <select
+                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                value={fontSize}
+                onChange={e => setFontSize(Number(e.target.value))}
+              >
+                <option value="10">Kecil Sekali (10px)</option>
+                <option value="11">Kecil (11px)</option>
+                <option value="12">Normal (12px)</option>
+                <option value="13">Cukup Besar (13px)</option>
+                <option value="14">Besar (14px)</option>
+              </select>
+            </div>
+          </div>
           
           <div className="space-y-1.5">
             <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Nomor Surat</label>
@@ -276,6 +359,9 @@ export function PrintSKNR() {
               parentName={parentName}
               letterDate={letterDate}
               placeName={placeName}
+              fontFamily={fontFamily}
+              fontSize={fontSize}
+              paperSize={paperSize}
             />
           </div>
         </div>
@@ -292,6 +378,9 @@ interface SKNRTemplateProps {
   letterDate: string;
   placeName: string;
   userId?: string;
+  fontFamily?: string;
+  fontSize?: number;
+  paperSize?: string;
 }
 
 export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
@@ -301,7 +390,10 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
   parentName,
   letterDate,
   placeName,
-  userId
+  userId,
+  fontFamily = 'font-serif',
+  fontSize = 12,
+  paperSize = 'A4'
 }, ref) => {
   const ownerUid = userId || auth.currentUser?.uid || 'verify';
   const studentId = student.id || 'placeholder';
@@ -384,30 +476,51 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
     return num.toFixed(2).replace('.', ',');
   };
 
+  const fontStyle = fontFamily === 'font-sans' ? 'sans-serif' : fontFamily === 'font-mono' ? 'monospace' : 'serif';
+  const getPaperDimensions = (size: string) => {
+    switch (size) {
+      case 'F4':
+        return { width: '215mm', height: '330mm' };
+      case 'Letter':
+        return { width: '215.9mm', height: '279.4mm' };
+      case 'A4':
+      default:
+        return { width: '210mm', height: '297mm' };
+    }
+  };
+  const dims = getPaperDimensions(paperSize);
+
+  const pageStyle = {
+    width: dims.width,
+    height: dims.height,
+    padding: '15mm 20mm 15mm 20mm',
+    fontFamily: fontStyle,
+    boxSizing: 'border-box' as const,
+    color: '#000000',
+    lineHeight: '1.25'
+  };
+
   return (
     <div
       ref={ref}
-      className="bg-white shadow-2xl border print:shadow-none print:border-none print:m-0 overflow-hidden break-inside-avoid relative pointer-events-none select-none"
-      style={{
-        width: '210mm',
-        height: '297mm',
-        padding: '15mm 20mm 15mm 20mm',
-        fontFamily: 'serif',
-        boxSizing: 'border-box',
-        color: '#000000',
-        lineHeight: '1.25'
-      }}
+      className="bg-white shadow-2xl border print:shadow-none print:border-none print:m-0 overflow-hidden break-inside-avoid relative pointer-events-none select-none text-black"
+      style={pageStyle}
     >
       <style dangerouslySetInnerHTML={{ __html: `
+        @media print {
+          body {
+            -webkit-print-color-adjust: exact;
+          }
+        }
         @page {
-          size: A4 portrait;
+          size: ${paperSize === 'F4' ? '215mm 330mm' : paperSize === 'Letter' ? 'letter portrait' : 'A4 portrait'};
           margin: 0;
         }
       `}} />
 
-      {/* School Header */}
+      {/* School Header without borderline (tidak perlu garis kop) */}
       {school.useFullHeaderImage && school.fullHeaderUrl ? (
-        <div className="mb-4 border-b-4 border-double border-black pb-2" style={{ borderColor: '#000000' }}>
+        <div className="mb-4 pb-2">
           <img
             referrerPolicy="no-referrer"
             src={school.fullHeaderUrl}
@@ -417,7 +530,7 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
           />
         </div>
       ) : (
-        <div className="flex border-b-4 border-double border-black pb-2 mb-4 items-center gap-4 text-center" style={{ borderColor: '#000000' }}>
+        <div className="flex pb-2 mb-4 items-center gap-4 text-center">
           {school.logoUrl && (
             <img
               referrerPolicy="no-referrer"
@@ -427,20 +540,20 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
               className="print:block shrink-0"
             />
           )}
-          <div className="flex-1 mt-1">
+          <div className="flex-1 mt-1" style={{ fontFamily: fontStyle }}>
             <div style={{ fontSize: `${header.fontSizeKab}px` }} className="font-bold uppercase leading-tight">
-              PEMERINTAH {school.kabupaten.toUpperCase()}
+              PEMERINTAH {(school.kabupaten || '').toUpperCase()}
             </div>
             <div style={{ fontSize: `${header.fontSizeDinas}px` }} className="font-bold uppercase leading-tight">
-              {school.dinas.toUpperCase()}
+              {(school.dinas || '').toUpperCase()}
             </div>
             <div style={{ fontSize: `${header.fontSizeSchool}px` }} className="font-black uppercase leading-tight">
-              {school.schoolName.toUpperCase()}
+              {(school.schoolName || '').toUpperCase()}
             </div>
             <div style={{ fontSize: `${header.fontSizeSchool - 6}px` }} className="font-bold uppercase leading-tight">
-              KECAMATAN {school.kecamatan.toUpperCase()}
+              KECAMATAN {(school.kecamatan || '').toUpperCase()}
             </div>
-            <div style={{ fontSize: `${header.fontSizeAddress}px` }} className="italic text-xs font-serif leading-snug">
+            <div style={{ fontSize: `${header.fontSizeAddress}px` }} className="italic text-xs leading-snug">
               {school.address} - Kodepos {school.zipCode}
             </div>
             {school.npsn || school.email ? (
@@ -456,17 +569,17 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
 
       {/* Title */}
       <div className="text-center mb-4">
-        <h2 className="text-base font-bold uppercase underline decoration-1.5 underline-offset-4 tracking-wide">SURAT KETERANGAN HASIL NILAI RAPOR</h2>
-        <p className="text-sm font-medium">Nomor : {letterNumber || '-'}</p>
+        <h2 className="font-bold uppercase underline decoration-1.5 underline-offset-4 tracking-wide" style={{ fontSize: `${fontSize + 2}px` }}>SURAT KETERANGAN HASIL NILAI RAPOR</h2>
+        <p className="font-medium" style={{ fontSize: `${fontSize}px` }}>Nomor : {letterNumber || '-'}</p>
       </div>
 
       {/* Opening statement */}
-      <div className="text-sm mb-4 leading-relaxed font-serif text-justify">
+      <div className="mb-4 leading-relaxed text-justify" style={{ fontSize: `${fontSize}px` }}>
         Yang bertanda tangan di bawah ini, Kepala {school.schoolName} Kecamatan {school.kecamatan} {school.kabupaten} Provinsi Jawa Barat, menerangkan bahwa :
       </div>
 
       {/* Meta profile */}
-      <div className="pl-6 mb-4 text-sm font-serif">
+      <div className="pl-6 mb-4" style={{ fontSize: `${fontSize}px` }}>
         <table className="w-full">
           <tbody>
             <tr className="align-top">
@@ -499,12 +612,12 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
       </div>
 
       {/* Mid statement */}
-      <div className="text-sm mb-3 font-serif">
+      <div className="mb-3 font-medium" style={{ fontSize: `${fontSize}px` }}>
         Menerangkan bahwa hasil nilai rapor {semesterText} sebagai berikut:
       </div>
 
       {/* Rapor grade table */}
-      <table className="w-full border-collapse border border-black text-xs font-serif mb-4">
+      <table className="w-full border-collapse border border-black mb-4" style={{ fontSize: `${fontSize - 1}px` }}>
         <thead>
           <tr className="bg-gray-50/10">
             <th rowSpan={2} className="border border-black px-2 py-1 text-center w-8">No</th>
@@ -534,7 +647,7 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
 
           {/* Bottom Total Rows */}
           <tr className="font-bold">
-            <td colSpan={2} className="border border-black text-center py-1 font-serif uppercase tracking-wider">Total</td>
+            <td colSpan={2} className="border border-black text-center py-1 uppercase tracking-wider">Total</td>
             {colSums.map((sumVal, cellIdx) => (
               <td key={cellIdx} className="border border-black text-center py-1 font-mono">{formatWithComma(sumVal)}</td>
             ))}
@@ -542,7 +655,7 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
             <td className="border border-black text-center font-mono py-1">{grandAvgSum > 0 ? formatWithComma(grandAvgSum) : '0,00'}</td>
           </tr>
           <tr className="font-bold">
-            <td colSpan={2} className="border border-black text-center py-1 font-serif uppercase tracking-wider">Total Rata-rata</td>
+            <td colSpan={2} className="border border-black text-center py-1 uppercase tracking-wider">Total Rata-rata</td>
             {colAverages.map((avgVal, cellIdx) => (
               <td key={cellIdx} className="border border-black text-center py-1 font-mono">{formatWithComma(avgVal)}</td>
             ))}
@@ -553,7 +666,7 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
       </table>
 
       {/* Closing Statement */}
-      <div className="text-sm mb-6 leading-relaxed font-serif text-justify">
+      <div className="mb-6 leading-relaxed text-justify" style={{ fontSize: `${fontSize}px` }}>
         Demikian Surat Keterangan ini dibuat untuk dipergunakan sebagaimana mestinya.
       </div>
 
@@ -572,7 +685,7 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
         </div>
 
         {/* Signature */}
-        <div className="text-center w-72 relative select-none text-sm font-serif">
+        <div className="text-center w-72 relative select-none" style={{ fontSize: `${fontSize}px` }}>
           <p>{placeName || 'Kabupaten Bogor'}, {letterDate}</p>
           <p className="mb-2">Kepala Sekolah,</p>
 

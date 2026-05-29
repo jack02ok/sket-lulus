@@ -72,6 +72,7 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
       diplomaNumber: '',
       birthPlace: '',
       birthDate: '',
+      parentName: '',
       graduated: 'LULUS',
       grades: normalizeGrades({})
     };
@@ -199,6 +200,15 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
                   className="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-2 text-sm font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
                   value={formData.birthDate || ''}
                   onChange={e => setFormData({...formData, birthDate: e.target.value})}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Nama Orang Tua / Wali</label>
+                <input 
+                  type="text" 
+                  className="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-2 text-sm font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                  value={formData.parentName || ''}
+                  onChange={e => setFormData({...formData, parentName: e.target.value})}
                 />
               </div>
               <div className="space-y-1">

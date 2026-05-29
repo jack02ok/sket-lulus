@@ -2,7 +2,7 @@ import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useDocument, useCollection } from 'react-firebase-hooks/firestore';
 import { db, getUserDoc, getUserCollection, auth } from '../lib/firebase';
 import { QRCodeSVG } from 'qrcode.react';
-import { Student, SchoolConfig, GraduationConfig } from '../types';
+import { Student, SchoolConfig, GraduationConfig, SKDecisionConfig } from '../types';
 import { ChevronLeft, Printer, Download, Loader2, ExternalLink, RefreshCw, Plus, Trash2 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
@@ -14,15 +14,17 @@ export function PrintSK() {
   const location = useLocation();
   const isRaw = location.pathname.startsWith('/print/sk-kasek');
 
-  const [schoolDoc, schoolLoading] = useDocument(getUserDoc('settings', 'school'));
-  const [gradDoc, gradLoading] = useDocument(getUserDoc('settings', 'graduation'));
-  const [studentsValue, studentsLoading] = useCollection(getUserCollection('students'));
+  const [schoolDoc, schoolLoading] = useDocument(auth.currentUser ? getUserDoc('settings', 'school') : null);
+  const [gradDoc, gradLoading] = useDocument(auth.currentUser ? getUserDoc('settings', 'graduation') : null);
+  const [skDecisionDoc, skDecisionLoading] = useDocument(auth.currentUser ? getUserDoc('settings', 'sk_decision') : null);
+  const [studentsValue, studentsLoading] = useCollection(auth.currentUser ? getUserCollection('students') : null);
 
   const [isExporting, setIsExporting] = useState(false);
   const templateRef = useRef<HTMLDivElement>(null);
 
   const school = schoolDoc?.data() as SchoolConfig;
   const graduation = gradDoc?.data() as GraduationConfig;
+  const skDecisionConfig = skDecisionDoc?.data() as SKDecisionConfig;
   const students = studentsValue?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Student)) || [];
   const graduatedStudents = students.filter(s => s.graduated === 'LULUS');
 
@@ -34,6 +36,11 @@ export function PrintSK() {
   const [plenoDate, setPlenoDate] = useState('29 Mei 2026');
   const [classLevel, setClassLevel] = useState('VI');
 
+  // Layout states
+  const [fontFamily, setFontFamily] = useState('font-serif');
+  const [fontSize, setFontSize] = useState(11);
+  const [paperSize, setPaperSize] = useState('A4');
+
   // Menimbang and Mengingat list
   const [menimbangList, setMenimbangList] = useState<string[]>([]);
   const [mengingatList, setMengingatList] = useState<string[]>([]);
@@ -42,33 +49,44 @@ export function PrintSK() {
   useEffect(() => {
     if (school && graduation) {
       if (!letterNumber) {
-        setLetterNumber(graduation.skNumber || `400.3.11 / 125-${school.npsn || '20201367'}/2026`);
+        setLetterNumber(skDecisionConfig?.letterNumber || graduation.skNumber || `400.3.11 / 125-${school.npsn || '20201367'}/2026`);
       }
       if (!academicYear) {
-        setAcademicYear(graduation.academicYear || '2025/2026');
+        setAcademicYear(skDecisionConfig?.academicYear || graduation.academicYear || '2025/2026');
       }
       if (!decisionPlace) {
-        setDecisionPlace(school.kabupaten ? (school.kabupaten.toLowerCase().includes('kabupaten') ? school.kabupaten : `Kabupaten ${school.kabupaten}`) : 'Kabupaten Bogor');
+        setDecisionPlace(skDecisionConfig?.decisionPlace || school.kabupaten ? (school.kabupaten.toLowerCase().includes('kabupaten') ? school.kabupaten : `Kabupaten ${school.kabupaten}`) : 'Kabupaten Bogor');
       }
       if (!decisionDate) {
-        setDecisionDate(graduation.skDate || '2 Juni 2026');
+        setDecisionDate(skDecisionConfig?.decisionDate || graduation.skDate || '2 Juni 2026');
       }
-      
-      // Determine default class level based on scheme
-      const scheme = school.semesterScheme || '9-12';
-      if (scheme.includes('12')) {
-        setClassLevel('VI'); // Primary default in template
+      if (skDecisionConfig?.plenoDate) {
+        setPlenoDate(skDecisionConfig.plenoDate);
+      }
+      if (skDecisionConfig?.classLevel) {
+        setClassLevel(skDecisionConfig.classLevel);
       } else {
-        setClassLevel('IX'); // Alternative standard
+        // Determine default class level based on scheme
+        const scheme = school.semesterScheme || '9-12';
+        if (scheme.includes('12')) {
+          setClassLevel('VI'); // Primary default in template
+        } else {
+          setClassLevel('IX'); // Alternative standard
+        }
+      }
+      if (skDecisionConfig?.layout) {
+        setFontFamily(skDecisionConfig.layout.fontFamily || 'font-serif');
+        setFontSize(skDecisionConfig.layout.fontSize || 11);
+        setPaperSize(skDecisionConfig.layout.paperSize || 'F4');
       }
     }
-  }, [school, graduation]);
+  }, [school, graduation, skDecisionConfig]);
 
   // Default paragraphs derived from PDF
   useEffect(() => {
     if (school && academicYear && plenoDate && classLevel) {
       if (menimbangList.length === 0) {
-        setMenimbangList([
+        setMenimbangList(skDecisionConfig?.menimbangList || [
           'bahwa pendidikan merupakan proses pembentukan karakter, peningkatan kompetensi, serta pengembangan potensi peserta didik secara utuh dan berkelanjutan;',
           `bahwa peserta didik kelas ${classLevel} Tahun Ajaran ${academicYear} telah menyelesaikan seluruh program pembelajaran, mengikuti proses evaluasi satuan pendidikan, serta menunjukkan capaian kompetensi, sikap, pengetahuan, dan keterampilan sesuai ketentuan yang berlaku;`,
           `bahwa berdasarkan hasil rapat pleno dewan guru tentang penetapan kelulusan peserta didik yang dilaksanakan pada tanggal ${plenoDate}, seluruh proses penilaian telah dilaksanakan secara objektif, transparan, akuntabel dan berkeadilan;`,
@@ -76,7 +94,7 @@ export function PrintSK() {
         ]);
       }
       if (mengingatList.length === 0) {
-        setMengingatList([
+        setMengingatList(skDecisionConfig?.mengingatList || [
           'Undang-Undang Nomor 20 Tahun 2003 tentang Sistem Pendidikan Nasional;',
           'Peraturan Pemerintah Nomor 57 Tahun 2021 tentang Standar Nasional Pendidikan sebagaimana telah diubah melalui Peraturan Pemerintah Nomor 4 Tahun 2022;',
           'Peraturan Menteri Pendidikan Dasar dan Menengah Nomor 10 Tahun 2025 tentang Standar Kompetensi Lulusan;',
@@ -88,7 +106,7 @@ export function PrintSK() {
         ]);
       }
     }
-  }, [school, academicYear, plenoDate, classLevel]);
+  }, [school, academicYear, plenoDate, classLevel, skDecisionConfig]);
 
   // Synchronize dynamic variables into arrays on change
   const handleResetToDefault = () => {
@@ -133,6 +151,9 @@ export function PrintSK() {
       const date = params.get('date');
       const pleno = params.get('pleno');
       const lvl = params.get('lvl');
+      const urlFont = params.get('font');
+      const urlSize = params.get('size');
+      const urlPaper = params.get('paper');
 
       if (num) setLetterNumber(num);
       if (year) setAcademicYear(year);
@@ -140,6 +161,9 @@ export function PrintSK() {
       if (date) setDecisionDate(date);
       if (pleno) setPlenoDate(pleno);
       if (lvl) setClassLevel(lvl);
+      if (urlFont) setFontFamily(urlFont);
+      if (urlSize) setFontSize(Number(urlSize));
+      if (urlPaper) setPaperSize(urlPaper);
 
       const cachedMenimbang = localStorage.getItem('print_sk_menimbang');
       if (cachedMenimbang) {
@@ -183,7 +207,10 @@ export function PrintSK() {
       place: decisionPlace,
       date: decisionDate,
       pleno: plenoDate,
-      lvl: classLevel
+      lvl: classLevel,
+      font: fontFamily,
+      size: String(fontSize),
+      paper: paperSize
     }).toString();
 
     window.open(`/print/sk-kasek?${params}`, '_blank');
@@ -204,8 +231,21 @@ export function PrintSK() {
       margin: 0,
       filename: `SK_Kelulusan_Kasek_${academicYear.replace(/\//g, '_')}.pdf`,
       image: { type: 'jpeg' as const, quality: 1.0 },
-      html2canvas: { scale: 3, useCORS: true },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' as const, compress: true }
+      html2canvas: { 
+        scale: 1.5, // Optimized lower scale to prevent crash with 3-page canvas
+        useCORS: true,
+        logging: false,
+        letterRendering: true,
+        scrollX: 0,
+        scrollY: 0
+      },
+      jsPDF: { 
+        unit: 'mm', 
+        format: (paperSize === 'F4' ? [215, 330] : paperSize === 'Letter' ? 'letter' : 'a4') as string | [number, number], 
+        orientation: 'portrait' as const, 
+        compress: true 
+      },
+      pagebreak: { mode: ['css', 'legacy'] }
     };
 
     try {
@@ -218,7 +258,7 @@ export function PrintSK() {
     }
   };
 
-  if (schoolLoading || gradLoading || studentsLoading) {
+  if (schoolLoading || gradLoading || studentsLoading || skDecisionLoading) {
     return (
       <div className="flex h-64 items-center justify-center text-gray-400">
         <Loader2 className="h-8 w-8 animate-spin" />
@@ -245,6 +285,9 @@ export function PrintSK() {
           menimbangList={menimbangList}
           mengingatList={mengingatList}
           graduatedStudents={graduatedStudents}
+          fontFamily={fontFamily}
+          fontSize={fontSize}
+          paperSize={paperSize}
         />
       </div>
     );
@@ -297,6 +340,52 @@ export function PrintSK() {
         <div className="lg:col-span-1 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-5 h-fit max-h-[85vh] overflow-y-auto">
           <h2 className="text-sm font-bold text-gray-950 uppercase tracking-wider border-b pb-2">Pengaturan SK Kepala Sekolah</h2>
           
+          {/* Layout & Paper Config */}
+          <div className="space-y-4 pt-1 pb-4 border-b border-gray-100">
+            <h3 className="text-[11px] font-bold uppercase text-blue-600 tracking-wider">Tata Letak & Ukuran Kertas</h3>
+            
+            <div className="space-y-1.5">
+              <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Ukuran Kertas</label>
+              <select
+                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                value={paperSize}
+                onChange={e => setPaperSize(e.target.value)}
+              >
+                <option value="A4">A4 (210 x 297 mm)</option>
+                <option value="F4">F4 / Folio (215 x 330 mm)</option>
+                <option value="Letter">Letter (216 x 279 mm)</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Gaya Font (Jenis Tulisan)</label>
+              <select
+                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                value={fontFamily}
+                onChange={e => setFontFamily(e.target.value)}
+              >
+                <option value="font-serif">Serif (Times New Roman / Klasik Resmi)</option>
+                <option value="font-sans">Sans-Serif (Inter / Modern Bersih)</option>
+                <option value="font-mono">Monospace (Courier / Data Monospace)</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Ukuran Font Konten</label>
+              <select
+                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
+                value={fontSize}
+                onChange={e => setFontSize(Number(e.target.value))}
+              >
+                <option value="10">Kecil Sekali (10px)</option>
+                <option value="11">Kecil (11px)</option>
+                <option value="12">Normal (12px)</option>
+                <option value="13">Cukup Besar (13px)</option>
+                <option value="14">Besar (14px)</option>
+              </select>
+            </div>
+          </div>
+
           <div className="space-y-1.5">
             <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Nomor SK Kelulusan</label>
             <input
@@ -462,6 +551,9 @@ export function PrintSK() {
               menimbangList={menimbangList}
               mengingatList={mengingatList}
               graduatedStudents={graduatedStudents}
+              fontFamily={fontFamily}
+              fontSize={fontSize}
+              paperSize={paperSize}
             />
           </div>
         </div>
@@ -481,6 +573,9 @@ interface SKTemplateProps {
   menimbangList: string[];
   mengingatList: string[];
   graduatedStudents: Student[];
+  fontFamily?: string;
+  fontSize?: number;
+  paperSize?: string;
 }
 
 export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
@@ -493,7 +588,10 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
   classLevel,
   menimbangList,
   mengingatList,
-  graduatedStudents
+  graduatedStudents,
+  fontFamily = 'font-serif',
+  fontSize = 11,
+  paperSize = 'A4'
 }, ref) => {
   const header = school.headerSettings || {
     fontSizeKab: 14,
@@ -502,6 +600,30 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
     fontSizeAddress: 12,
     alignment: 'center',
     logoSize: 96
+  };
+
+  const fontStyle = fontFamily === 'font-sans' ? 'sans-serif' : fontFamily === 'font-mono' ? 'monospace' : 'serif';
+  const getPaperDimensions = (size: string) => {
+    switch (size) {
+      case 'F4':
+        return { width: '215mm', height: '330mm' };
+      case 'Letter':
+        return { width: '215.9mm', height: '279.4mm' };
+      case 'A4':
+      default:
+        return { width: '210mm', height: '297mm' };
+    }
+  };
+  const dims = getPaperDimensions(paperSize);
+
+  const pageStyle = {
+    width: dims.width,
+    height: dims.height,
+    padding: '15mm 20mm 15mm 20mm',
+    fontFamily: fontStyle,
+    boxSizing: 'border-box' as const,
+    color: '#000000',
+    lineHeight: '1.25'
   };
 
   // Render header kop surat
@@ -530,18 +652,18 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
             className="print:block shrink-0 animate-fade-in"
           />
         )}
-        <div className="flex-1 mt-1 font-serif text-black">
+        <div className="flex-1 mt-1 text-black" style={{ fontFamily: fontStyle }}>
           <div style={{ fontSize: `${header.fontSizeKab}px` }} className="font-bold uppercase leading-tight text-center">
-            PEMERINTAH {school.kabupaten.toUpperCase()}
+            PEMERINTAH {(school.kabupaten || '').toUpperCase()}
           </div>
           <div style={{ fontSize: `${header.fontSizeDinas}px` }} className="font-bold uppercase leading-tight text-center">
-            {school.dinas.toUpperCase()}
+            {(school.dinas || '').toUpperCase()}
           </div>
           <div style={{ fontSize: `${header.fontSizeSchool}px` }} className="font-black uppercase leading-tight text-center">
-            {school.schoolName.toUpperCase()}
+            {(school.schoolName || '').toUpperCase()}
           </div>
           <div style={{ fontSize: `${header.fontSizeSchool - 6}px` }} className="font-bold uppercase leading-tight text-center">
-            KECAMATAN {school.kecamatan.toUpperCase()}
+            KECAMATAN {(school.kecamatan || '').toUpperCase()}
           </div>
           <div style={{ fontSize: `${header.fontSizeAddress}px` }} className="italic text-xs leading-snug text-center">
             {school.address} - Kodepos {school.zipCode}
@@ -561,17 +683,23 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
   return (
     <div ref={ref} className="space-y-8 select-none pointer-events-none print:space-y-0 text-black">
       {/* -------------------- PAGE 1 -------------------- */}
+      <style dangerouslySetInnerHTML={{ __html: `
+        @media print {
+          body {
+            -webkit-print-color-adjust: exact;
+          }
+          .page-break {
+            page-break-before: always;
+          }
+        }
+        @page {
+          size: ${paperSize === 'F4' ? '215mm 330mm' : paperSize === 'Letter' ? 'letter portrait' : 'A4 portrait'};
+          margin: 0;
+        }
+      `}} />
       <div
         className="bg-white shadow-2xl border print:shadow-none print:border-none print:m-0 overflow-hidden break-inside-avoid relative"
-        style={{
-          width: '210mm',
-          height: '297mm',
-          padding: '15mm 20mm 15mm 20mm',
-          fontFamily: 'serif',
-          boxSizing: 'border-box',
-          color: '#000000',
-          lineHeight: '1.25'
-        }}
+        style={pageStyle}
       >
         <style dangerouslySetInnerHTML={{ __html: `
           @media print {
@@ -602,7 +730,7 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
         </div>
 
         {/* Table of Contents: Menimbang & Mengingat */}
-        <div className="space-y-2.5 text-[11px] leading-normal text-justify">
+        <div className="space-y-2.5 leading-normal text-justify" style={{ fontSize: `${fontSize}px` }}>
           {/* Menimbang */}
           <div className="grid grid-cols-12 gap-1 select-none">
             <div className="col-span-2 font-bold focus:outline-none">Menimbang :</div>
@@ -635,13 +763,8 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
       <div
         className="bg-white shadow-2xl border print:shadow-none print:border-none print:m-0 overflow-hidden break-inside-avoid relative page-break"
         style={{
-          width: '210mm',
-          height: '297mm',
-          padding: '20mm 20mm 15mm 20mm',
-          fontFamily: 'serif',
-          boxSizing: 'border-box',
-          color: '#000000',
-          lineHeight: '1.25'
+          ...pageStyle,
+          padding: '20mm 20mm 15mm 20mm'
         }}
       >
         <div className="text-center mb-6 font-bold tracking-widest text-xs uppercase">
@@ -649,7 +772,7 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
         </div>
 
         {/* Decision details */}
-        <div className="text-[11px] leading-relaxed space-y-4 text-justify select-none">
+        <div className="leading-relaxed space-y-4 text-justify select-none" style={{ fontSize: `${fontSize}px` }}>
           <div className="grid grid-cols-12 gap-1">
             <div className="col-span-2 font-bold">Menetapkan :</div>
           </div>
@@ -725,9 +848,9 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
         </div>
 
         {/* Signature Box */}
-        <div className="flex justify-end p-4 mt-16 font-serif">
-          <div className="text-center w-72 text-xs relative select-none">
-            <table className="w-full text-justify text-xs mb-3">
+        <div className="flex justify-end p-4 mt-6">
+          <div className="text-center w-72 relative select-none" style={{ fontSize: `${fontSize}px` }}>
+            <table className="w-full text-justify mb-3" style={{ fontSize: `${fontSize}px` }}>
               <tbody>
                 <tr>
                   <td className="w-24">Ditetapkan di</td>
@@ -742,7 +865,7 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
               </tbody>
             </table>
             
-            <p className="text-center font-bold mb-10">Kepala Sekolah,</p>
+            <p className="text-center font-bold mb-14">Kepala Sekolah,</p>
 
             <div className="relative h-20 mb-2 flex justify-center">
               {school.signatureUrl && (
@@ -762,24 +885,16 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
       {/* -------------------- PAGE 3 (LAMPIRAN I) -------------------- */}
       <div
         className="bg-white shadow-2xl border print:shadow-none print:border-none print:m-0 overflow-hidden break-inside-avoid relative page-break"
-        style={{
-          width: '210mm',
-          height: '297mm',
-          padding: '15mm 20mm 15mm 20mm',
-          fontFamily: 'serif',
-          boxSizing: 'border-box',
-          color: '#000000',
-          lineHeight: '1.25'
-        }}
+        style={pageStyle}
       >
-        <div className="text-right text-[10px] italic leading-relaxed border-b pb-2 mb-6 select-none font-serif">
+        <div className="text-right text-[10px] italic leading-relaxed border-b pb-2 mb-6 select-none font-sans">
           LAMPIRAN I KEPUTUSAN KEPALA SEKOLAH <br />
           NOMOR : {letterNumber} <br />
           TENTANG : PENETAPAN KELULUSAN PESERTA DIDIK TAHUN AJARAN {academicYear}
         </div>
 
         <div className="text-center mb-6">
-          <h2 className="text-xs font-bold uppercase tracking-wider">
+          <h2 className="text-sm font-bold uppercase tracking-wider">
             DAFTAR PESERTA DIDIK YANG DINYATAKAN LULUS
           </h2>
           <p className="text-xs font-medium uppercase mt-1">
@@ -789,7 +904,7 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
 
         {/* Student Table */}
         <div className="overflow-hidden min-h-[140mm] border border-black rounded-sm mb-4">
-          <table className="w-full border-collapse border border-black text-[10px] font-serif">
+          <table className="w-full border-collapse border border-black" style={{ fontSize: `${fontSize - 1}px` }}>
             <thead>
               <tr className="bg-gray-50/10">
                 <th className="border border-black py-2 px-1 text-center w-8">No</th>
@@ -807,7 +922,7 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
                   </td>
                 </tr>
               ) : (
-                graduatedStudents.slice(0, 20).map((std, index) => (
+                (window.location.pathname.includes('/print/') ? graduatedStudents : graduatedStudents.slice(0, 20)).map((std, index) => (
                   <tr key={std.id || index} className="align-middle">
                     <td className="border border-black text-center py-1.5">{index + 1}</td>
                     <td className="border border-black px-3 py-1.5 font-bold uppercase">{std.name}</td>
@@ -819,17 +934,17 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
               )}
             </tbody>
           </table>
-          {graduatedStudents.length > 20 && (
+          {!window.location.pathname.includes('/print/') && graduatedStudents.length > 20 && (
             <div className="p-3 text-[9px] text-gray-400 italic text-center font-sans">
-              Menampilkan {20} dari {graduatedStudents.length} siswa yang lulus. Gunakan preview Tab Baru untuk mencetak keseluruhan lampiran dokumen.
+              Menampilkan 20 dari {graduatedStudents.length} siswa yang lulus. Gunakan preview Tab Baru untuk mencetak keseluruhan lampiran dokumen.
             </div>
           )}
         </div>
 
         {/* Footer Signature */}
-        <div className="flex justify-end p-4 mt-8 font-serif">
-          <div className="text-center w-72 text-xs relative select-none">
-            <p className="mb-8">Kepala Sekolah,</p>
+        <div className="flex justify-end p-4 mt-8">
+          <div className="text-center w-72 relative select-none" style={{ fontSize: `${fontSize}px` }}>
+            <p className="mb-14">Kepala Sekolah,</p>
 
             <div className="relative h-16 mb-2 flex justify-center">
               {school.signatureUrl && (

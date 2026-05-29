@@ -15,6 +15,7 @@ export interface Student {
   name: string;
   birthPlace: string;
   birthDate: string;
+  parentName?: string;
   nisn: string;
   examNumber?: string;
   diplomaNumber?: string;
@@ -159,6 +160,52 @@ export interface EnvelopeConfig {
     paddingLeft: number;
     paddingTop: number;
     fontSize: number;
+  };
+}
+
+export interface SKDecisionConfig {
+  letterNumber: string;
+  academicYear: string;
+  decisionPlace: string;
+  decisionDate: string;
+  plenoDate: string;
+  classLevel: string;
+  layout: {
+    fontSize: number;
+    fontFamily: string;
+    paperSize: 'A4' | 'F4' | 'Letter';
+    orientation: 'portrait' | 'landscape';
+    margins: {
+      top: number;
+      right: number;
+      bottom: number;
+      left: number;
+    };
+    lineHeight?: number;
+    showQrCode?: boolean;
+    useColor?: boolean;
+  };
+  menimbangList: string[];
+  mengingatList: string[];
+}
+
+export interface SKNRConfig {
+  letterNumber: string;
+  letterDate: string;
+  placeName: string;
+  layout: {
+    fontSize: number;
+    fontFamily: string;
+    paperSize: 'A4' | 'F4' | 'Letter';
+    orientation: 'portrait' | 'landscape';
+    margins: {
+      top: number;
+      right: number;
+      bottom: number;
+      left: number;
+    };
+    useColor?: boolean;
+    showQrCode?: boolean;
   };
 }
 

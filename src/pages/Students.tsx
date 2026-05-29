@@ -109,30 +109,60 @@ export function Students() {
       { key: 'mulok', label: 'Mulok' },
     ];
 
-    const templateData: any = {
-      'Nama Lengkap': 'AHMAD SUKRI',
-      'NISN': '0123456789',
-      'Tempat Lahir': 'BOGOR',
-      'Tanggal Lahir': '12 MEI 2012',
-      'Status Kelulusan (LULUS/TIDAK LULUS)': 'LULUS',
-      'Nomor Peserta Ujian': '1-26-02-01-0001-001',
-      'Nomor Ijazah': 'DN-01/D-SD/K13/240001',
-    };
-
     const sems = semesterScheme === '7-12' 
       ? [7, 8, 9, 10, 11, 12] 
       : semesterScheme === '7-11'
         ? [7, 8, 9, 10, 11]
         : [9, 10, 11, 12];
 
-    subjects.forEach(sub => {
-      sems.forEach(sem => {
-        templateData[`${sub.label} SMT ${sem}`] = 80;
-      });
-      templateData[`${sub.label} US`] = 80;
-    });
+    const rows: any[] = [];
 
-    const worksheet = XLSX.utils.json_to_sheet([templateData]);
+    if (students && students.length > 0) {
+      students.forEach(student => {
+        const studentRow: any = {
+          'Nama Lengkap': student.name || '',
+          'NISN': student.nisn || '',
+          'Tempat Lahir': student.birthPlace || '',
+          'Tanggal Lahir': student.birthDate || '',
+          'Nama Orang Tua / Wali': student.parentName || '',
+          'Status Kelulusan (LULUS/TIDAK LULUS)': student.graduated || 'LULUS',
+          'Nomor Peserta Ujian': student.examNumber || '',
+          'Nomor Ijazah': student.diplomaNumber || '',
+        };
+
+        subjects.forEach(sub => {
+          const g = student.grades?.[sub.key as keyof typeof student.grades];
+          sems.forEach(sem => {
+            studentRow[`${sub.label} SMT ${sem}`] = g?.rapor?.[`s${sem}` as keyof typeof g.rapor] ?? 0;
+          });
+          studentRow[`${sub.label} US`] = g?.us ?? 0;
+        });
+
+        rows.push(studentRow);
+      });
+    } else {
+      const templateData: any = {
+        'Nama Lengkap': 'AHMAD SUKRI',
+        'NISN': '0123456789',
+        'Tempat Lahir': 'BOGOR',
+        'Tanggal Lahir': '12 MEI 2012',
+        'Nama Orang Tua / Wali': 'ERIK RUSTAMAN',
+        'Status Kelulusan (LULUS/TIDAK LULUS)': 'LULUS',
+        'Nomor Peserta Ujian': '1-26-02-01-0001-001',
+        'Nomor Ijazah': 'DN-01/D-SD/K13/240001',
+      };
+
+      subjects.forEach(sub => {
+        sems.forEach(sem => {
+          templateData[`${sub.label} SMT ${sem}`] = 80;
+        });
+        templateData[`${sub.label} US`] = 80;
+      });
+
+      rows.push(templateData);
+    }
+
+    const worksheet = XLSX.utils.json_to_sheet(rows);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, 'Template Siswa');
     XLSX.writeFile(workbook, 'Format_Impor_Siswa.xlsx');
@@ -431,6 +461,7 @@ export function Students() {
         <ExcelImportModal 
           onClose={() => setIsExcelModalOpen(false)} 
           semesterScheme={semesterScheme as '7-11' | '7-12' | '9-12'}
+          existingStudents={students}
         />
       )}
 
@@ -446,7 +477,7 @@ export function Students() {
   );
 }
 
-function ExcelImportModal({ onClose, semesterScheme }: { onClose: () => void; semesterScheme: '7-11' | '7-12' | '9-12' }) {
+function ExcelImportModal({ onClose, semesterScheme, existingStudents }: { onClose: () => void; semesterScheme: '7-11' | '7-12' | '9-12'; existingStudents: Student[] }) {
   const [fileData, setFileData] = useState<any[]>([]);
   const [headers, setHeaders] = useState<string[]>([]);
   const [mapping, setMapping] = useState<Record<string, string>>({});
@@ -457,6 +488,7 @@ function ExcelImportModal({ onClose, semesterScheme }: { onClose: () => void; se
     { key: 'nisn', label: 'NISN' },
     { key: 'birthPlace', label: 'Tempat Lahir' },
     { key: 'birthDate', label: 'Tanggal Lahir' },
+    { key: 'parentName', label: 'Nama Orang Tua / Wali' },
     { key: 'graduated', label: 'Status Kelulusan (LULUS/TIDAK LULUS)' },
     { key: 'examNumber', label: 'Nomor Peserta Ujian' },
     { key: 'diplomaNumber', label: 'Nomor Ijazah' },
@@ -538,63 +570,124 @@ function ExcelImportModal({ onClose, semesterScheme }: { onClose: () => void; se
     for (const row of fileData) {
       try {
         const getVal = (key: string) => row[mapping[key]];
-        const parseGradeValue = (val: any) => {
-          if (val === undefined || val === null || val === '') return 0;
-          const num = parseFloat(String(val).replace(',', '.'));
+
+        const studentNisn = String(getVal('nisn') || '').trim();
+        const studentName = String(getVal('name') || '').trim();
+
+        if (!studentNisn) {
+          console.warn('Skipping row due to missing NISN:', row);
+          errorCount++;
+          continue;
+        }
+
+        // Check if student exists
+        const existingStudent = existingStudents.find(s => s.nisn === studentNisn);
+
+        const getMergedValue = (key: string, existingVal: string) => {
+          const rowVal = getVal(key);
+          if (rowVal === undefined || rowVal === null || String(rowVal).trim() === '') {
+            return existingVal;
+          }
+          return String(rowVal).trim();
+        };
+
+        const getMergedGradeValue = (fieldKey: string, existingVal: number) => {
+          const rowVal = getVal(fieldKey);
+          if (rowVal === undefined || rowVal === null || String(rowVal).trim() === '') {
+            return existingVal;
+          }
+          const num = parseFloat(String(rowVal).replace(',', '.'));
           return isNaN(num) ? 0 : num;
         };
 
-        const createGradeObj = (subKey: string) => {
-          const s7 = (semesterScheme === '7-12' || semesterScheme === '7-11') ? parseGradeValue(getVal(`${subKey}_s7`)) : 0;
-          const s8 = (semesterScheme === '7-12' || semesterScheme === '7-11') ? parseGradeValue(getVal(`${subKey}_s8`)) : 0;
-          const s9 = parseGradeValue(getVal(`${subKey}_s9`));
-          const s10 = parseGradeValue(getVal(`${subKey}_s10`));
-          const s11 = parseGradeValue(getVal(`${subKey}_s11`));
-          const s12 = semesterScheme !== '7-11' ? parseGradeValue(getVal(`${subKey}_s12`)) : 0;
-          const us = parseGradeValue(getVal(`${subKey}_us`));
+        const createGradeObj = (subKey: string, existingGradObj?: any) => {
+          const defaultRapor = existingGradObj?.rapor || {};
+          const defaultUs = existingGradObj?.us !== undefined ? existingGradObj.us : 0;
+
+          const s7 = (semesterScheme === '7-12' || semesterScheme === '7-11') 
+            ? getMergedGradeValue(`${subKey}_s7`, defaultRapor.s7 || 0) 
+            : 0;
+          const s8 = (semesterScheme === '7-12' || semesterScheme === '7-11') 
+            ? getMergedGradeValue(`${subKey}_s8`, defaultRapor.s8 || 0) 
+            : 0;
+          const s9 = getMergedGradeValue(`${subKey}_s9`, defaultRapor.s9 || 0);
+          const s10 = getMergedGradeValue(`${subKey}_s10`, defaultRapor.s10 || 0);
+          const s11 = getMergedGradeValue(`${subKey}_s11`, defaultRapor.s11 || 0);
+          const s12 = semesterScheme !== '7-11' ? getMergedGradeValue(`${subKey}_s12`, defaultRapor.s12 || 0) : 0;
+          const us = getMergedGradeValue(`${subKey}_us`, defaultUs);
           return {
             rapor: { s7, s8, s9, s10, s11, s12 },
             us
           };
         };
 
-        const graduatedVal = String(getVal('graduated') || 'LULUS').trim().toUpperCase();
-        const graduatedStatus = graduatedVal.includes('TIDAK') ? 'TIDAK LULUS' : 'LULUS';
-
-        const studentName = String(getVal('name') || '').trim();
-        const studentNisn = String(getVal('nisn') || '').trim();
-
-        if (!studentName || !studentNisn) {
-          console.warn('Skipping row due to missing name or NISN:', row);
+        const finalName = existingStudent ? getMergedValue('name', existingStudent.name) : studentName;
+        if (!finalName) {
+          console.warn('Skipping row due to missing name:', row);
           errorCount++;
           continue;
         }
 
-        const payload = {
-          name: studentName,
-          nisn: studentNisn,
-          birthPlace: String(getVal('birthPlace') || '').trim(),
-          birthDate: String(getVal('birthDate') || '').trim(),
-          graduated: graduatedStatus,
-          examNumber: String(getVal('examNumber') || '').trim(),
-          diplomaNumber: String(getVal('diplomaNumber') || '').trim(),
-          grades: {
-            pabp: createGradeObj('pabp'),
-            pancasila: createGradeObj('pancasila'),
-            indonesia: createGradeObj('indonesia'),
-            matematika: createGradeObj('matematika'),
-            ipas: createGradeObj('ipas'),
-            pjok: createGradeObj('pjok'),
-            seni: createGradeObj('seni'),
-            inggris: createGradeObj('inggris'),
-            mulok: createGradeObj('mulok'),
-          },
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        };
+        let graduatedStatus = 'LULUS';
+        const graduatedVal = getVal('graduated');
+        if (graduatedVal !== undefined && graduatedVal !== null && String(graduatedVal).trim() !== '') {
+          graduatedStatus = String(graduatedVal).trim().toUpperCase().includes('TIDAK') ? 'TIDAK LULUS' : 'LULUS';
+        } else if (existingStudent) {
+          graduatedStatus = existingStudent.graduated;
+        }
 
-        console.log('Attempting to add student:', payload);
-        await addDoc(getUserCollection('students'), payload);
+        if (existingStudent) {
+          const payload = {
+            name: finalName,
+            nisn: studentNisn,
+            birthPlace: getMergedValue('birthPlace', existingStudent.birthPlace),
+            birthDate: getMergedValue('birthDate', existingStudent.birthDate),
+            parentName: getMergedValue('parentName', existingStudent.parentName || ''),
+            graduated: graduatedStatus,
+            examNumber: getMergedValue('examNumber', existingStudent.examNumber || ''),
+            diplomaNumber: getMergedValue('diplomaNumber', existingStudent.diplomaNumber || ''),
+            grades: {
+              pabp: createGradeObj('pabp', existingStudent.grades?.pabp),
+              pancasila: createGradeObj('pancasila', existingStudent.grades?.pancasila),
+              indonesia: createGradeObj('indonesia', existingStudent.grades?.indonesia),
+              matematika: createGradeObj('matematika', existingStudent.grades?.matematika),
+              ipas: createGradeObj('ipas', existingStudent.grades?.ipas),
+              pjok: createGradeObj('pjok', existingStudent.grades?.pjok),
+              seni: createGradeObj('seni', existingStudent.grades?.seni),
+              inggris: createGradeObj('inggris', existingStudent.grades?.inggris),
+              mulok: createGradeObj('mulok', existingStudent.grades?.mulok),
+            },
+            updatedAt: serverTimestamp(),
+          };
+
+          await updateDoc(getUserDoc('students', existingStudent.id), payload);
+        } else {
+          const payload = {
+            name: finalName,
+            nisn: studentNisn,
+            birthPlace: String(getVal('birthPlace') || '').trim(),
+            birthDate: String(getVal('birthDate') || '').trim(),
+            parentName: String(getVal('parentName') || '').trim(),
+            graduated: graduatedStatus,
+            examNumber: String(getVal('examNumber') || '').trim(),
+            diplomaNumber: String(getVal('diplomaNumber') || '').trim(),
+            grades: {
+              pabp: createGradeObj('pabp'),
+              pancasila: createGradeObj('pancasila'),
+              indonesia: createGradeObj('indonesia'),
+              matematika: createGradeObj('matematika'),
+              ipas: createGradeObj('ipas'),
+              pjok: createGradeObj('pjok'),
+              seni: createGradeObj('seni'),
+              inggris: createGradeObj('inggris'),
+              mulok: createGradeObj('mulok'),
+            },
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          };
+
+          await addDoc(getUserCollection('students'), payload);
+        }
         successCount++;
       } catch (err: any) {
         console.error('Error importing row:', row, 'Error:', err.message, 'Code:', err.code);
