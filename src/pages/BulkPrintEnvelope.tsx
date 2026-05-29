@@ -5,8 +5,7 @@ import { db, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, EnvelopeConfig } from '../types';
 import { ChevronLeft, Printer, Download, Search, Loader2, FileJson, ExternalLink } from 'lucide-react';
 import { useRef, useState, useEffect, forwardRef } from 'react';
-import html2pdf from 'html2pdf.js';
-import { cn } from '../lib/utils';
+import { cn, safeGeneratePDF } from '../lib/utils';
 
 import { DEFAULT_ENVELOPE_CONFIG } from './PrintEnvelope';
 
@@ -93,7 +92,7 @@ export function BulkPrintEnvelope() {
     };
     
     try {
-      await html2pdf().from(element).set(opt).save();
+      await safeGeneratePDF(element, opt);
     } catch (err) {
       console.error(err);
       alert('Gagal mendownload PDF');

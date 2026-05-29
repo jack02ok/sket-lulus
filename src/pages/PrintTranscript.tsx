@@ -5,10 +5,9 @@ import { db, getUserDoc, auth } from '../lib/firebase';
 import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, GraduationConfig, TranscriptConfig } from '../types';
 import { ChevronLeft, Printer, Download, Edit, ExternalLink, FileJson, Loader2 } from 'lucide-react';
-import { calculateAverage, formatGrade, calculateSubjectFinal, cn } from '../lib/utils';
+import { calculateAverage, formatGrade, calculateSubjectFinal, cn, safeGeneratePDF } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
 import { useRef, useEffect, useState, forwardRef } from 'react';
-import html2pdf from 'html2pdf.js';
 
 import { StudentModal } from '../components/StudentModal';
 
@@ -92,7 +91,7 @@ export function PrintTranscript() {
     };
     
     try {
-      await html2pdf().from(element).set(opt).save();
+      await safeGeneratePDF(element, opt);
     } catch (error) {
       console.error('PDF Export Error:', error);
       alert('Gagal mengekspor PDF. Silakan coba lagi.');

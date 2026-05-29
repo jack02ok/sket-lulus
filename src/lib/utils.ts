@@ -99,3 +99,62 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
   console.error('Firestore Error: ', JSON.stringify(errInfo));
   throw new Error(JSON.stringify(errInfo));
 }
+
+interface SavedRule {
+  sheet: CSSStyleSheet;
+  index: number;
+  cssText: string;
+}
+
+export async function safeGeneratePDF(
+  element: HTMLElement,
+  options: any
+): Promise<void> {
+  // @ts-ignore
+  const html2pdf = (await import('html2pdf.js')).default;
+  const oklabRules: SavedRule[] = [];
+
+  try {
+    for (let i = 0; i < document.styleSheets.length; i++) {
+      const sheet = document.styleSheets[i];
+      try {
+        if (!sheet.cssRules) continue;
+        
+        // Go backwards to prevent index shifting when deleting
+        for (let j = sheet.cssRules.length - 1; j >= 0; j--) {
+          const rule = sheet.cssRules[j];
+          if (
+            rule.cssText.includes('oklab') || 
+            rule.cssText.includes('oklch')
+          ) {
+            oklabRules.push({
+              sheet,
+              index: j,
+              cssText: rule.cssText
+            });
+            sheet.deleteRule(j);
+          }
+        }
+      } catch (e) {
+        // Ignored for cross-origin or restricted stylesheet access
+      }
+    }
+  } catch (e) {
+    console.error('Error pre-processing stylesheets for pdf generation:', e);
+  }
+
+  try {
+    await html2pdf().from(element).set(options).save();
+  } finally {
+    // Restore rules in the forward/ascending order of their original indices
+    // Reverse array because it was pushed in descending order (backwards iteration)
+    for (const saved of oklabRules.reverse()) {
+      try {
+        saved.sheet.insertRule(saved.cssText, saved.index);
+      } catch (e) {
+        // Ignored if insertion fails
+      }
+    }
+  }
+}
+

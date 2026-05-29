@@ -6,8 +6,7 @@ import { Student, SchoolConfig, EnvelopeConfig } from '../types';
 import { ChevronLeft, Printer, Download, Loader2 } from 'lucide-react';
 import { useRef, useState, forwardRef } from 'react';
 import { addActivityLog } from '../lib/activity';
-import html2pdf from 'html2pdf.js';
-import { cn } from '../lib/utils';
+import { cn, safeGeneratePDF } from '../lib/utils';
 
 export const DEFAULT_ENVELOPE_CONFIG: EnvelopeConfig = {
   layout: {
@@ -92,7 +91,7 @@ export function PrintEnvelope() {
     };
     
     try {
-      await html2pdf().from(element).set(opt).save();
+      await safeGeneratePDF(element, opt);
     } catch (error) {
       console.error('PDF Export Error:', error);
       alert('Gagal mengekspor PDF.');

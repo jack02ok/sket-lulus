@@ -5,10 +5,9 @@ import { db, getUserDoc, auth } from '../lib/firebase';
 import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, GoodConductConfig } from '../types';
 import { ChevronLeft, Printer, Download, Loader2 } from 'lucide-react';
-import { cn } from '../lib/utils';
+import { cn, safeGeneratePDF } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
 import { useRef, useState, forwardRef, useEffect } from 'react';
-import html2pdf from 'html2pdf.js';
 
 export function PrintGoodConduct() {
   const { id } = useParams<{ id: string }>();
@@ -74,7 +73,7 @@ export function PrintGoodConduct() {
     };
     
     try {
-      await html2pdf().from(element).set(opt).save();
+      await safeGeneratePDF(element, opt);
     } finally {
       setIsExporting(false);
     }

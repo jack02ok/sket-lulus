@@ -5,9 +5,8 @@ import { db, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, GoodConductConfig } from '../types';
 import { SKKBTemplate } from './PrintGoodConduct';
 import { Printer, Loader2, Search, CheckCircle2, Circle, GraduationCap, ShieldCheck, Download, ExternalLink } from 'lucide-react';
-import { cn } from '../lib/utils';
+import { cn, safeGeneratePDF } from '../lib/utils';
 import { useSearchParams, useLocation } from 'react-router-dom';
-import html2pdf from 'html2pdf.js';
 
 export function BulkPrintGoodConduct() {
   const [searchParams] = useSearchParams();
@@ -88,7 +87,7 @@ export function BulkPrintGoodConduct() {
     };
     
     try {
-      await html2pdf().from(element).set(opt).save();
+      await safeGeneratePDF(element, opt);
     } catch (err) {
       console.error(err);
       alert('Gagal mendownload PDF');

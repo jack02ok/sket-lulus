@@ -4,10 +4,9 @@ import { db, getUserDoc, auth } from '../lib/firebase';
 import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, SKNRConfig } from '../types';
 import { ChevronLeft, Printer, Download, Loader2, ExternalLink, RefreshCw } from 'lucide-react';
-import { cn } from '../lib/utils';
+import { cn, safeGeneratePDF } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
 import { useRef, useState, forwardRef, useEffect } from 'react';
-import html2pdf from 'html2pdf.js';
 
 export function PrintSKNR() {
   const { id } = useParams<{ id: string }>();
@@ -137,7 +136,7 @@ export function PrintSKNR() {
     };
 
     try {
-      await html2pdf().from(element).set(opt).save();
+      await safeGeneratePDF(element, opt);
     } catch (err) {
       console.error(err);
       alert('Gagal mengekspor PDF, silakan coba lagi.');

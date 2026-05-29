@@ -4,10 +4,9 @@ import { db, getUserDoc, getUserCollection, auth } from '../lib/firebase';
 import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, GraduationConfig, SKDecisionConfig } from '../types';
 import { ChevronLeft, Printer, Download, Loader2, ExternalLink, RefreshCw, Plus, Trash2 } from 'lucide-react';
-import { cn } from '../lib/utils';
+import { cn, safeGeneratePDF } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
 import { useRef, useState, forwardRef, useEffect } from 'react';
-import html2pdf from 'html2pdf.js';
 
 export function PrintSK() {
   const navigate = useNavigate();
@@ -249,7 +248,7 @@ export function PrintSK() {
     };
 
     try {
-      await html2pdf().from(element).set(opt).save();
+      await safeGeneratePDF(element, opt);
     } catch (err) {
       console.error(err);
       alert('Gagal mengekspor PDF, silakan coba lagi.');

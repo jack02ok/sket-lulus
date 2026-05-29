@@ -5,10 +5,9 @@ import { db, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, GraduationConfig } from '../types';
 import { SKLTemplate } from './PrintSKL';
 import { Printer, Loader2, Search, CheckCircle2, Circle, GraduationCap, ExternalLink, Download } from 'lucide-react';
-import { cn } from '../lib/utils';
+import { cn, safeGeneratePDF } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import html2pdf from 'html2pdf.js';
 
 export function BulkPrint() {
   const [searchParams] = useSearchParams();
@@ -101,7 +100,7 @@ export function BulkPrint() {
     };
     
     try {
-      await html2pdf().from(element).set(opt).save();
+      await safeGeneratePDF(element, opt);
     } catch (err) {
       console.error(err);
       alert('Gagal mendownload PDF');

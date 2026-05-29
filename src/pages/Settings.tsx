@@ -3,9 +3,10 @@ import { useDocument } from 'react-firebase-hooks/firestore';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db, auth, getUserDoc } from '../lib/firebase';
 import { SchoolConfig, GraduationConfig, Student, TranscriptConfig, EnvelopeConfig, GoodConductConfig, SKDecisionConfig, SKNRConfig } from '../types';
-import { Save, School, Award, CheckCircle2, Layout as LayoutIcon, Image as ImageIcon, Loader2, Maximize2, Move, Type, Paperclip, X, FileText, Mail, Settings as SettingsIcon, ShieldCheck, Plus, Trash2 } from 'lucide-react';
+import { Save, School, Award, CheckCircle2, Layout as LayoutIcon, Image as ImageIcon, Loader2, Maximize2, Move, Type, Paperclip, X, FileText, Mail, Settings as SettingsIcon, ShieldCheck, Plus, Trash2, Sun, Moon } from 'lucide-react';
 import { OperationType, handleFirestoreError, cn } from '../lib/utils';
 import { LogoUpload } from '../components/LogoUpload';
+import { useTheme } from '../components/ThemeContext';
 import { SKLTemplate } from './PrintSKL';
 import { TranscriptTemplate } from './PrintTranscript';
 import { EnvelopeTemplate } from './PrintEnvelope';
@@ -33,6 +34,7 @@ export function Settings() {
   const [sknrDoc, sknrLoading] = useDocument(getUserDoc('settings', 'sknr'));
 
   const [activeTab, setActiveTab] = useState<'school' | 'skl' | 'transcript' | 'envelope' | 'skkb' | 'sk_decision' | 'sknr'>('school');
+  const { theme, setTheme } = useTheme();
 
   const [schoolState, setSchoolState] = useState<SchoolConfig>({
     kabupaten: 'BOGOR',
@@ -563,6 +565,50 @@ export function Settings() {
                     onFileChange={handleFileUpload('stampUrl')}
                     onRemove={() => handleRemoveFile('stampUrl')}
                   />
+                </div>
+              </div>
+
+              <div className="rounded-2xl border bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800/80 p-8 shadow-sm">
+                <div className="mb-6 flex items-center gap-3 border-b pb-4 border-gray-200 dark:border-gray-800">
+                  <Sun className="h-6 w-6 text-blue-600 dark:text-amber-500" />
+                  <h2 className="text-xl font-bold text-gray-900 dark:text-white">Pilih Tema Aplikasi</h2>
+                </div>
+                <div className="space-y-4">
+                  <p className="text-xs text-gray-500 dark:text-gray-400">Pilih tema tampilan untuk kenyamanan visual Anda selama menggunakan sistem ini.</p>
+                  
+                  <div className="grid grid-cols-2 gap-4">
+                    <button
+                      onClick={() => setTheme('light')}
+                      className={cn(
+                        "flex flex-col items-center gap-3 p-4 rounded-xl border text-center transition-all",
+                        theme === 'light'
+                          ? "border-blue-600 bg-blue-50/50 text-blue-700 dark:bg-blue-950/20 dark:text-blue-300 dark:border-blue-500"
+                          : "border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700 text-gray-600 dark:text-gray-400"
+                      )}
+                    >
+                      <Sun className={cn("h-6 w-6", theme === 'light' ? "text-blue-600 dark:text-amber-500" : "text-gray-450")} />
+                      <div className="space-y-0.5">
+                        <p className="text-sm font-bold">Mode Terang</p>
+                        <p className="text-[10px] text-gray-400 dark:text-gray-500">Nyaman di lingkungan terang</p>
+                      </div>
+                    </button>
+                    
+                    <button
+                      onClick={() => setTheme('dark')}
+                      className={cn(
+                        "flex flex-col items-center gap-3 p-4 rounded-xl border text-center transition-all",
+                        theme === 'dark'
+                          ? "border-blue-500 bg-blue-950/40 text-blue-400 dark:text-blue-300 dark:border-blue-500"
+                          : "border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700 text-gray-600 dark:text-gray-400"
+                      )}
+                    >
+                      <Moon className={cn("h-6 w-6", theme === 'dark' ? "text-blue-400" : "text-gray-400")} />
+                      <div className="space-y-0.5">
+                        <p className="text-sm font-bold">Mode Gelap</p>
+                        <p className="text-[10px] text-gray-450 dark:text-gray-500">Nyaman di kondisi kurang cahaya</p>
+                      </div>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
