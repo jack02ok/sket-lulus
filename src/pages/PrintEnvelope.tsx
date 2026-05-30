@@ -7,6 +7,7 @@ import { ChevronLeft, Printer, Download, Loader2 } from 'lucide-react';
 import { useRef, useState, forwardRef } from 'react';
 import { addActivityLog } from '../lib/activity';
 import { cn, safeGeneratePDF } from '../lib/utils';
+import { GoogleDriveUploadButton } from '../components/GoogleDriveUploadButton';
 
 export const DEFAULT_ENVELOPE_CONFIG: EnvelopeConfig = {
   layout: {
@@ -60,6 +61,24 @@ export function PrintEnvelope() {
     window.print();
   };
 
+  const pdfOptions = envelope ? {
+    margin: 0,
+    filename: `Amplop_${student.name.replace(/\s+/g, '_')}.pdf`,
+    image: { type: 'jpeg' as const, quality: 1.0 },
+    html2canvas: { 
+      scale: 4, 
+      useCORS: true, 
+      logging: false,
+      letterRendering: true,
+    },
+    jsPDF: { 
+      unit: 'mm', 
+      format: envelope.layout.paperSize === '230x110' ? ([230, 110] as [number, number]) : (envelope.layout.paperSize as any),
+      orientation: envelope.layout.orientation,
+      compress: true
+    }
+  } : {};
+
   const handleDownloadPDF = async () => {
     if (!templateRef.current || !student || !envelope) return;
     
@@ -72,26 +91,8 @@ export function PrintEnvelope() {
     );
     const element = templateRef.current;
     
-    const opt = {
-      margin: 0,
-      filename: `Amplop_${student.name.replace(/\s+/g, '_')}.pdf`,
-      image: { type: 'jpeg' as const, quality: 1.0 },
-      html2canvas: { 
-        scale: 4, 
-        useCORS: true, 
-        logging: false,
-        letterRendering: true,
-      },
-      jsPDF: { 
-        unit: 'mm', 
-        format: envelope.layout.paperSize === '230x110' ? ([230, 110] as [number, number]) : (envelope.layout.paperSize as any),
-        orientation: envelope.layout.orientation,
-        compress: true
-      }
-    };
-    
     try {
-      await safeGeneratePDF(element, opt);
+      await safeGeneratePDF(element, pdfOptions);
     } catch (error) {
       console.error('PDF Export Error:', error);
       alert('Gagal mengekspor PDF.');
@@ -115,7 +116,7 @@ export function PrintEnvelope() {
             <p className="text-xs text-gray-500">{student.name} • {student.nisn}</p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 w-max select-none">
           <button 
             onClick={handleDownloadPDF}
             disabled={isExporting}
@@ -127,6 +128,14 @@ export function PrintEnvelope() {
             {isExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
             {isExporting ? 'Memproses...' : 'Simpan PDF'}
           </button>
+          <GoogleDriveUploadButton
+            elementRef={templateRef}
+            filename={`Amplop_${student.name.replace(/\s+/g, '_')}.pdf`}
+            pdfOptions={pdfOptions}
+            studentName={student.name}
+            nisn={student.nisn}
+            documentType="Amplop"
+          />
           <button 
             onClick={handlePrint}
             className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-md transition-all hover:bg-blue-700 hover:shadow-lg active:scale-95"

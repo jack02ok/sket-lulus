@@ -27,6 +27,15 @@ const app = initializeApp(firebaseConfig);
 export const db = databaseId === '(default)' ? getFirestore(app) : getFirestore(app, databaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
+googleProvider.addScope('https://www.googleapis.com/auth/drive.file');
+
+// Cache the access token in memory
+let cachedAccessToken: string | null = null;
+
+export const getCachedAccessToken = () => cachedAccessToken;
+export const setCachedAccessToken = (token: string | null) => {
+  cachedAccessToken = token;
+};
 
 /**
  * Returns a collection reference scoped to the current authenticated user.
@@ -49,6 +58,10 @@ export const getUserDoc = (coll: string, docId: string) => {
 export const signIn = async () => {
   try {
     const result = await signInWithPopup(auth, googleProvider);
+    const credential = GoogleAuthProvider.credentialFromResult(result);
+    if (credential?.accessToken) {
+      cachedAccessToken = credential.accessToken;
+    }
     if (result.user) {
       toast.success(`Selamat datang, ${result.user.displayName || 'Admin'}!`);
     }
@@ -62,11 +75,40 @@ export const signIn = async () => {
   }
 };
 
+export const connectGoogleDrive = async (): Promise<string | null> => {
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    const credential = GoogleAuthProvider.credentialFromResult(result);
+    if (!credential?.accessToken) {
+      throw new Error('Gagal mendapatkan token akses Google Drive.');
+    }
+    cachedAccessToken = credential.accessToken;
+    toast.success('Google Drive berhasil dihubungkan!');
+    return cachedAccessToken;
+  } catch (error: any) {
+    console.error('Error connecting Google Drive:', error);
+    if (error.code === 'auth/popup-closed-by-user') {
+      toast.error('Koneksi Google Drive dibatalkan.');
+    } else {
+      toast.error('Gagal menghubungkan Google Drive.');
+    }
+    return null;
+  }
+};
+
 export const signOut = async () => {
   try {
     await auth.signOut();
+    cachedAccessToken = null;
     toast.success('Berhasil keluar.');
   } catch (error) {
     toast.error('Gagal keluar.');
   }
 };
+
+// Reset access token when out of auth state
+auth.onAuthStateChanged((user) => {
+  if (!user) {
+    cachedAccessToken = null;
+  }
+});

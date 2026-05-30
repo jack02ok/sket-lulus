@@ -4,8 +4,8 @@ import { query, orderBy } from 'firebase/firestore';
 import { db, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig } from '../types';
 import { SKNRTemplate } from './PrintSKNR';
-import { Printer, Loader2, Search, CheckCircle2, Circle, FileText, ExternalLink, Download, RefreshCw } from 'lucide-react';
-import { cn, safeGeneratePDF } from '../lib/utils';
+import { Printer, Loader2, Search, CheckCircle2, Circle, FileText, ExternalLink, Download, RefreshCw, Archive } from 'lucide-react';
+import { cn, safeGeneratePDF, generateBulkPDFsToZip } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
 import { useLocation, useSearchParams } from 'react-router-dom';
 
@@ -26,7 +26,7 @@ export function BulkPrintSKNR() {
 
   // States for user-controlled letter parameters
   const [letterNumber, setLetterNumber] = useState('');
-  const [parentName, setParentName] = useState('Erik Rustaman');
+  const [parentName, setParentName] = useState('');
   const [letterDate, setLetterDate] = useState('');
   const [placeName, setPlaceName] = useState('');
 
@@ -145,6 +145,57 @@ export function BulkPrintSKNR() {
     }
   };
 
+  const [isExportingZip, setIsExportingZip] = useState(false);
+  const [zipProgress, setZipProgress] = useState<{ current: number, total: number } | null>(null);
+
+  const handleDownloadZIP = async () => {
+    if (!pdfExportRef.current || selectedStudents.length === 0) return;
+    setIsExportingZip(true);
+    addActivityLog(
+      'PRINT_SKNR_BULK',
+      'print',
+      `Mengunduh ZIP SKNR Massal`,
+      `Sebanyak ${selectedStudents.length} siswa.`
+    );
+    
+    const zipOptions = {
+      margin: 0,
+      image: { type: 'jpeg' as const, quality: 1.0 },
+      html2canvas: { 
+        scale: 2, 
+        useCORS: true, 
+        logging: false,
+        letterRendering: true,
+        backgroundColor: '#ffffff'
+      },
+      jsPDF: { 
+        unit: 'mm', 
+        format: 'a4', 
+        orientation: 'portrait' as const,
+        compress: true
+      },
+      pagebreak: { mode: 'css' as const }
+    };
+    
+    const filenames = selectedStudents.map(student => `SKNR_${student.name.replace(/\s+/g, '_')}.pdf`);
+    
+    try {
+      await generateBulkPDFsToZip(
+        pdfExportRef.current,
+        filenames,
+        zipOptions,
+        `SKNR_Individu_Masal_${new Date().toISOString().split('T')[0]}.zip`,
+        (current, total) => setZipProgress({ current, total })
+      );
+    } catch (err) {
+      console.error(err);
+      alert('Gagal mendownload ZIP');
+    } finally {
+      setIsExportingZip(false);
+      setZipProgress(null);
+    }
+  };
+
   const handlePrint = () => {
     if (selectedStudents.length > 0) {
       addActivityLog(
@@ -214,10 +265,21 @@ export function BulkPrintSKNR() {
           <button 
             disabled={selectedIds.size === 0 || isExporting}
             onClick={handleDownloadPDF}
-            className="flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-bold text-orange-700 hover:bg-orange-100 shadow-sm transition-all disabled:opacity-50"
+            className="flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-bold text-orange-700 hover:bg-orange-100 shadow-sm transition-all disabled:opacity-50 hover:cursor-pointer"
           >
             {isExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
             {isExporting ? 'Proses...' : `PDF (${selectedIds.size})`}
+          </button>
+
+          <button 
+            disabled={selectedIds.size === 0 || isExportingZip || isExporting}
+            onClick={handleDownloadZIP}
+            className="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-700 hover:bg-blue-100 shadow-sm transition-all disabled:opacity-50 hover:cursor-pointer"
+          >
+            {isExportingZip ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />}
+            {isExportingZip 
+              ? (zipProgress ? `Zip (${zipProgress.current}/${zipProgress.total})...` : 'Proses ZIP...') 
+              : `ZIP (${selectedIds.size})`}
           </button>
 
           <button
@@ -261,16 +323,6 @@ export function BulkPrintSKNR() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Nama Orang Tua / Wali</label>
-              <input
-                type="text"
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 timeline-none outline-none"
-                value={parentName}
-                onChange={e => setParentName(e.target.value)}
-              />
-            </div>
-
-            <div className="space-y-1.5">
               <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Tempat Penerbitan</label>
               <input
                 type="text"
@@ -293,7 +345,6 @@ export function BulkPrintSKNR() {
             <button
               onClick={() => {
                 setLetterNumber(`400.3.11 / 129-${school?.npsn || '20201367'}/2026`);
-                setParentName('Erik Rustaman');
                 setPlaceName(school?.kabupaten ? (school.kabupaten.toLowerCase().includes('kabupaten') ? school.kabupaten : `Kabupaten ${school.kabupaten}`) : 'Kabupaten Bogor');
                 const d = new Date();
                 const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];

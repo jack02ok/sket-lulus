@@ -4,9 +4,10 @@ import { query, orderBy } from 'firebase/firestore';
 import { db, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, GoodConductConfig } from '../types';
 import { SKKBTemplate } from './PrintGoodConduct';
-import { Printer, Loader2, Search, CheckCircle2, Circle, GraduationCap, ShieldCheck, Download, ExternalLink } from 'lucide-react';
-import { cn, safeGeneratePDF } from '../lib/utils';
+import { Printer, Loader2, Search, CheckCircle2, Circle, GraduationCap, ShieldCheck, Download, ExternalLink, Archive } from 'lucide-react';
+import { cn, safeGeneratePDF, generateBulkPDFsToZip } from '../lib/utils';
 import { useSearchParams, useLocation } from 'react-router-dom';
+import { GoogleDriveUploadButton } from '../components/GoogleDriveUploadButton';
 
 export function BulkPrintGoodConduct() {
   const [searchParams] = useSearchParams();
@@ -61,38 +62,69 @@ export function BulkPrintGoodConduct() {
     window.print();
   };
 
+  const pdfOptions = {
+    margin: 0,
+    filename: `SKKB_Masal_${new Date().toISOString().split('T')[0]}.pdf`,
+    image: { type: 'jpeg' as const, quality: 1.0 },
+    html2canvas: { 
+      scale: 2, 
+      useCORS: true,
+      logging: false,
+      backgroundColor: '#ffffff'
+    },
+    jsPDF: { 
+      unit: 'mm', 
+      format: 'a4', 
+      orientation: 'portrait' as const,
+      compress: true
+    },
+    pagebreak: { mode: ['css'], before: '.break-before-page' }
+  };
+
   const handleDownloadPDF = async () => {
     if (!pdfExportRef.current || selectedStudents.length === 0 || !config) return;
     
     setIsExporting(true);
     const element = pdfExportRef.current;
-
-    const opt = {
-      margin: 0,
-      filename: `SKKB_Masal_${new Date().toISOString().split('T')[0]}.pdf`,
-      image: { type: 'jpeg' as const, quality: 1.0 },
-      html2canvas: { 
-        scale: 2, 
-        useCORS: true,
-        logging: false,
-        backgroundColor: '#ffffff'
-      },
-      jsPDF: { 
-        unit: 'mm', 
-        format: 'a4', 
-        orientation: 'portrait' as const,
-        compress: true
-      },
-      pagebreak: { mode: ['css'], before: '.break-before-page' }
-    };
     
     try {
-      await safeGeneratePDF(element, opt);
+      await safeGeneratePDF(element, pdfOptions);
     } catch (err) {
       console.error(err);
       alert('Gagal mendownload PDF');
     } finally {
       setIsExporting(false);
+    }
+  };
+
+  const [isExportingZip, setIsExportingZip] = useState(false);
+  const [zipProgress, setZipProgress] = useState<{ current: number, total: number } | null>(null);
+
+  const handleDownloadZIP = async () => {
+    if (!pdfExportRef.current || selectedStudents.length === 0 || !config) return;
+    setIsExportingZip(true);
+    
+    const zipOptions = {
+      ...pdfOptions,
+      pagebreak: { mode: ['css'] }
+    };
+    
+    const filenames = selectedStudents.map(student => `SKKB_${student.name.replace(/\s+/g, '_')}.pdf`);
+    
+    try {
+      await generateBulkPDFsToZip(
+        pdfExportRef.current,
+        filenames,
+        zipOptions,
+        `SKKB_Individu_Masal_${new Date().toISOString().split('T')[0]}.zip`,
+        (current, total) => setZipProgress({ current, total })
+      );
+    } catch (err) {
+      console.error(err);
+      alert('Gagal mendownload ZIP');
+    } finally {
+      setIsExportingZip(false);
+      setZipProgress(null);
     }
   };
 
@@ -142,11 +174,30 @@ export function BulkPrintGoodConduct() {
           <button 
             onClick={handleDownloadPDF}
             disabled={isExporting || selectedIds.size === 0}
-            className="flex items-center gap-2 rounded-xl bg-white border-2 border-gray-100 px-6 py-3 font-bold text-gray-700 shadow-sm transition-all hover:bg-gray-50 disabled:opacity-50"
+            className="flex items-center gap-2 rounded-xl bg-white border-2 border-gray-100 px-6 py-3 font-bold text-gray-700 shadow-sm transition-all hover:bg-gray-50 disabled:opacity-50 hover:cursor-pointer"
           >
             {isExporting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
             Download PDF
           </button>
+          <button 
+            onClick={handleDownloadZIP}
+            disabled={isExporting || isExportingZip || selectedIds.size === 0}
+            className="flex items-center gap-2 rounded-xl bg-blue-50 border-2 border-blue-100 px-6 py-3 font-bold text-blue-700 shadow-sm transition-all hover:bg-blue-100 disabled:opacity-50 hover:cursor-pointer"
+          >
+            {isExportingZip ? <Loader2 className="h-5 w-5 animate-spin" /> : <Archive className="h-5 w-5" />}
+            {isExportingZip 
+              ? (zipProgress ? `Zip (${zipProgress.current}/${zipProgress.total})` : 'Proses ZIP...') 
+              : 'Download ZIP'}
+          </button>
+          <GoogleDriveUploadButton
+            elementRef={pdfExportRef}
+            filename={`SKKB_Masal_${new Date().toISOString().split('T')[0]}.pdf`}
+            pdfOptions={pdfOptions}
+            studentName="Ekspor Massal SKKB"
+            nisn=""
+            documentType="SKKB Massal"
+            disabled={selectedIds.size === 0}
+          />
           <a 
             href={selectedIds.size > 0 ? `/print/skkb-bulk?ids=${idsParam}` : '#'}
             target="_blank"

@@ -3,9 +3,9 @@ import { useCollection, useDocument } from 'react-firebase-hooks/firestore';
 import { query, orderBy } from 'firebase/firestore';
 import { db, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, EnvelopeConfig } from '../types';
-import { ChevronLeft, Printer, Download, Search, Loader2, FileJson, ExternalLink } from 'lucide-react';
+import { ChevronLeft, Printer, Download, Search, Loader2, FileJson, ExternalLink, Archive } from 'lucide-react';
 import { useRef, useState, useEffect, forwardRef } from 'react';
-import { cn, safeGeneratePDF } from '../lib/utils';
+import { cn, safeGeneratePDF, generateBulkPDFsToZip } from '../lib/utils';
 
 import { DEFAULT_ENVELOPE_CONFIG } from './PrintEnvelope';
 
@@ -101,6 +101,51 @@ export function BulkPrintEnvelope() {
     }
   };
 
+  const [isExportingZip, setIsExportingZip] = useState(false);
+  const [zipProgress, setZipProgress] = useState<{ current: number, total: number } | null>(null);
+
+  const handleDownloadZIP = async () => {
+    if (!pdfExportRef.current || selectedStudents.length === 0) return;
+    setIsExportingZip(true);
+    
+    const zipOptions = {
+      margin: 0,
+      image: { type: 'jpeg' as const, quality: 1.0 },
+      html2canvas: { 
+        scale: 2, 
+        useCORS: true, 
+        logging: false,
+        letterRendering: true,
+        backgroundColor: '#ffffff'
+      },
+      jsPDF: { 
+        unit: 'mm', 
+        format: envelope.layout.paperSize === '230x110' ? ([230, 110] as [number, number]) : (envelope.layout.paperSize as any),
+        orientation: envelope.layout.orientation,
+        compress: true
+      },
+      pagebreak: { mode: 'css' as const }
+    };
+    
+    const filenames = selectedStudents.map(student => `Amplop_${student.name.replace(/\s+/g, '_')}.pdf`);
+    
+    try {
+      await generateBulkPDFsToZip(
+        pdfExportRef.current,
+        filenames,
+        zipOptions,
+        `Amplop_Individu_Masal_${new Date().toISOString().split('T')[0]}.zip`,
+        (current, total) => setZipProgress({ current, total })
+      );
+    } catch (err) {
+      console.error(err);
+      alert('Gagal mendownload ZIP');
+    } finally {
+      setIsExportingZip(false);
+      setZipProgress(null);
+    }
+  };
+
   const handlePrint = () => {
     window.print();
   };
@@ -148,10 +193,21 @@ export function BulkPrintEnvelope() {
           <button 
             disabled={selectedIds.size === 0 || isExporting}
             onClick={handleDownloadPDF}
-            className="flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-bold text-orange-700 hover:bg-orange-100 shadow-sm transition-all disabled:opacity-50"
+            className="flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-bold text-orange-700 hover:bg-orange-100 shadow-sm transition-all disabled:opacity-50 hover:cursor-pointer"
           >
             {isExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
             {isExporting ? 'Proses...' : `PDF (${selectedIds.size})`}
+          </button>
+
+          <button 
+            disabled={selectedIds.size === 0 || isExportingZip || isExporting}
+            onClick={handleDownloadZIP}
+            className="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-700 hover:bg-blue-100 shadow-sm transition-all disabled:opacity-50 hover:cursor-pointer"
+          >
+            {isExportingZip ? <Loader2 className="h-4 w-4 animate-spin" /> : <Archive className="h-4 w-4" />}
+            {isExportingZip 
+              ? (zipProgress ? `Zip (${zipProgress.current}/${zipProgress.total})...` : 'Proses ZIP...') 
+              : `ZIP (${selectedIds.size})`}
           </button>
 
           <a 

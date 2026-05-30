@@ -158,3 +158,137 @@ export async function safeGeneratePDF(
   }
 }
 
+export async function safeGeneratePDFBlob(
+  element: HTMLElement,
+  options: any
+): Promise<Blob> {
+  // @ts-ignore
+  const html2pdf = (await import('html2pdf.js')).default;
+  const oklabRules: SavedRule[] = [];
+
+  try {
+    for (let i = 0; i < document.styleSheets.length; i++) {
+      const sheet = document.styleSheets[i];
+      try {
+        if (!sheet.cssRules) continue;
+        
+        // Go backwards to prevent index shifting when deleting
+        for (let j = sheet.cssRules.length - 1; j >= 0; j--) {
+          const rule = sheet.cssRules[j];
+          if (
+            rule.cssText.includes('oklab') || 
+            rule.cssText.includes('oklch')
+          ) {
+            oklabRules.push({
+              sheet,
+              index: j,
+              cssText: rule.cssText
+            });
+            sheet.deleteRule(j);
+          }
+        }
+      } catch (e) {
+        // Ignored for cross-origin or restricted stylesheet access
+      }
+    }
+  } catch (e) {
+    console.error('Error pre-processing stylesheets for pdf generation:', e);
+  }
+
+  try {
+    const blob = await html2pdf().from(element).set(options).output('blob');
+    return blob;
+  } finally {
+    for (const saved of oklabRules.reverse()) {
+      try {
+        saved.sheet.insertRule(saved.cssText, saved.index);
+      } catch (e) {
+        // Ignored if insertion fails
+      }
+    }
+  }
+}
+
+export async function generateBulkPDFsToZip(
+  parent: HTMLElement,
+  filenames: string[],
+  options: any,
+  zipFilename: string,
+  onProgress?: (current: number, total: number) => void
+): Promise<void> {
+  // @ts-ignore
+  const JSZip = (await import('jszip')).default;
+  const zip = new JSZip();
+  const children = Array.from(parent.children) as HTMLElement[];
+  const total = children.length;
+
+  for (let i = 0; i < total; i++) {
+    const child = children[i];
+    const filename = filenames[i] || `Document_${i + 1}.pdf`;
+    
+    if (onProgress) {
+      onProgress(i + 1, total);
+    }
+    
+    const childOptions = {
+      ...options,
+      filename
+    };
+    
+    const blob = await safeGeneratePDFBlob(child, childOptions);
+    zip.file(filename, blob);
+  }
+  
+  const content = await zip.generateAsync({ type: 'blob' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(content);
+  link.download = zipFilename;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+export function formatIndonesianDate(dateStr: string | undefined): string {
+  if (!dateStr) return '-';
+  
+  // Try parsing YYYY-MM-DD
+  const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (match) {
+    const [_, year, month, day] = match;
+    const months = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    const monthIndex = parseInt(month, 10) - 1;
+    const monthName = months[monthIndex] || month;
+    return `${parseInt(day, 10)} ${monthName} ${year}`;
+  }
+  
+  // Try parsing YYYY/MM/DD
+  const slashMatch = dateStr.match(/^(\d{4})\/(\d{2})\/(\d{2})$/);
+  if (slashMatch) {
+    const [_, year, month, day] = slashMatch;
+    const months = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    const monthIndex = parseInt(month, 10) - 1;
+    const monthName = months[monthIndex] || month;
+    return `${parseInt(day, 10)} ${monthName} ${year}`;
+  }
+
+  // Try parsing DD/MM/YYYY or DD-MM-YYYY
+  const indonesianMatch = dateStr.match(/^(\d{2})[-/](\d{2})[-/](\d{4})$/);
+  if (indonesianMatch) {
+    const [_, day, month, year] = indonesianMatch;
+    const months = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    const monthIndex = parseInt(month, 10) - 1;
+    const monthName = months[monthIndex] || month;
+    return `${parseInt(day, 10)} ${monthName} ${year}`;
+  }
+  
+  return dateStr;
+}
+

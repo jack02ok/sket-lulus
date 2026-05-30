@@ -7,6 +7,7 @@ import { ChevronLeft, Printer, Download, Loader2, ExternalLink, RefreshCw } from
 import { cn, safeGeneratePDF } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
 import { useRef, useState, forwardRef, useEffect } from 'react';
+import { GoogleDriveUploadButton } from '../components/GoogleDriveUploadButton';
 
 export function PrintSKNR() {
   const { id } = useParams<{ id: string }>();
@@ -103,6 +104,26 @@ export function PrintSKNR() {
     window.open(`/print/sknr/${id}?${queryParams}`, '_blank');
   };
 
+  const pdfOptions = {
+    margin: 0,
+    filename: student ? `SKNR_${student.name.replace(/\s+/g, '_')}.pdf` : 'SKNR.pdf',
+    image: { type: 'jpeg' as const, quality: 1.0 },
+    html2canvas: { 
+      scale: 2, // Optimized from 4 to prevent canvas memory crash
+      useCORS: true,
+      logging: false,
+      letterRendering: true,
+      scrollX: 0,
+      scrollY: 0
+    },
+    jsPDF: {
+      unit: 'mm',
+      format: (paperSize === 'F4' ? [215, 330] : paperSize === 'Letter' ? 'letter' : 'a4') as string | [number, number],
+      orientation: 'portrait' as const,
+      compress: true
+    }
+  };
+
   const handleDownloadPDF = async () => {
     if (!templateRef.current || !student) return;
 
@@ -115,28 +136,8 @@ export function PrintSKNR() {
     );
     const element = templateRef.current;
 
-    const opt = {
-      margin: 0,
-      filename: `SKNR_${student.name.replace(/\s+/g, '_')}.pdf`,
-      image: { type: 'jpeg' as const, quality: 1.0 },
-      html2canvas: { 
-        scale: 2, // Optimized from 4 to prevent canvas memory crash
-        useCORS: true,
-        logging: false,
-        letterRendering: true,
-        scrollX: 0,
-        scrollY: 0
-      },
-      jsPDF: {
-        unit: 'mm',
-        format: (paperSize === 'F4' ? [215, 330] : paperSize === 'Letter' ? 'letter' : 'a4') as string | [number, number],
-        orientation: 'portrait' as const,
-        compress: true
-      }
-    };
-
     try {
-      await safeGeneratePDF(element, opt);
+      await safeGeneratePDF(element, pdfOptions);
     } catch (err) {
       console.error(err);
       alert('Gagal mengekspor PDF, silakan coba lagi.');
@@ -223,6 +224,14 @@ export function PrintSKNR() {
             {isExporting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
             PDF
           </button>
+          <GoogleDriveUploadButton
+            elementRef={templateRef}
+            filename={`SKNR_${student.name.replace(/\s+/g, '_')}.pdf`}
+            pdfOptions={pdfOptions}
+            studentName={student.name}
+            nisn={student.nisn}
+            documentType="SKNR"
+          />
           <button
             onClick={handleOpenNewTab}
             className="flex items-center gap-2 rounded-xl bg-white border-2 border-gray-100 px-6 py-3 font-bold text-gray-700 shadow-sm transition-all hover:bg-gray-50 cursor-pointer"
@@ -245,50 +254,16 @@ export function PrintSKNR() {
         <div className="lg:col-span-1 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-5 h-fit">
           <h2 className="text-sm font-bold text-gray-950 uppercase tracking-wider border-b pb-2">Pengaturan Redaksi SKNR</h2>
 
-          {/* Layout & Paper Config */}
-          <div className="space-y-4 pt-1 pb-4 border-b border-gray-100">
-            <h3 className="text-[11px] font-bold uppercase text-blue-600 tracking-wider">Tata Letak & Ukuran Kertas</h3>
-            
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Ukuran Kertas</label>
-              <select
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
-                value={paperSize}
-                onChange={e => setPaperSize(e.target.value)}
-              >
-                <option value="A4">A4 (210 x 297 mm)</option>
-                <option value="F4">F4 / Folio (215 x 330 mm)</option>
-                <option value="Letter">Letter (216 x 279 mm)</option>
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Gaya Font (Jenis Tulisan)</label>
-              <select
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
-                value={fontFamily}
-                onChange={e => setFontFamily(e.target.value)}
-              >
-                <option value="font-serif">Serif (Times New Roman / Klasik Resmi)</option>
-                <option value="font-sans">Sans-Serif (Inter / Modern Bersih)</option>
-                <option value="font-mono">Monospace (Courier / Data Monospace)</option>
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Ukuran Font Konten</label>
-              <select
-                className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
-                value={fontSize}
-                onChange={e => setFontSize(Number(e.target.value))}
-              >
-                <option value="10">Kecil Sekali (10px)</option>
-                <option value="11">Kecil (11px)</option>
-                <option value="12">Normal (12px)</option>
-                <option value="13">Cukup Besar (13px)</option>
-                <option value="14">Besar (14px)</option>
-              </select>
-            </div>
+          {/* Layout & Paper Config (Managed dynamically via global Settings) */}
+          <div className="bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl p-4 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400 space-y-2">
+            <span className="font-bold text-slate-900 dark:text-slate-100 block text-xs">📐 Tata Letak & Ukuran Kertas</span>
+            <p>Ukuran kertas (F4/A4), gaya huruf, ukuran font, margin halaman, dan QR Code sekarang diatur langsung secara terpusat melalui menu pengaturan.</p>
+            <Link 
+              to="/settings?tab=sknr" 
+              className="mt-2 inline-flex items-center gap-1 font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 underline cursor-pointer"
+            >
+              Ubah Desain di Pengaturan &rarr;
+            </Link>
           </div>
           
           <div className="space-y-1.5">
@@ -298,16 +273,6 @@ export function PrintSKNR() {
               className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
               value={letterNumber}
               onChange={e => setLetterNumber(e.target.value)}
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-black uppercase tracking-widest text-gray-400">Nama Orang Tua / Wali</label>
-            <input
-              type="text"
-              className="w-full rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"
-              value={parentName}
-              onChange={e => setParentName(e.target.value)}
             />
           </div>
 
@@ -333,14 +298,13 @@ export function PrintSKNR() {
 
           <button
             onClick={() => {
-              setLetterNumber(`400.3.11 / 129-${school.npsn || '20201367'}/2026`);
-              setParentName('Erik Rustaman');
-              setPlaceName(school.kabupaten ? (school.kabupaten.toLowerCase().includes('kabupaten') ? school.kabupaten : `Kabupaten ${school.kabupaten}`) : 'Kabupaten Bogor');
+              setLetterNumber(sknrConfig?.letterNumber || `400.3.11 / 129-${school.npsn || '20201367'}/2026`);
+              setPlaceName(sknrConfig?.placeName || (school.kabupaten ? (school.kabupaten.toLowerCase().includes('kabupaten') ? school.kabupaten : `Kabupaten ${school.kabupaten}`) : 'Kabupaten Bogor'));
               const d = new Date();
               const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
               setLetterDate(`${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`);
             }}
-            className="flex items-center justify-center gap-2 w-full rounded-xl bg-gray-50 border border-gray-200 py-2.5 text-xs font-bold text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-all"
+            className="flex items-center justify-center gap-2 w-full rounded-xl bg-gray-50 border border-gray-200 py-2.5 text-xs font-bold text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-all cursor-pointer"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             Reset ke Default
@@ -594,7 +558,7 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
             <tr className="align-top">
               <td className="py-0.5">Nama Orang tua / wali</td>
               <td className="py-0.5">:</td>
-              <td className="py-0.5">{parentName || '-'}</td>
+              <td className="py-0.5">{student.parentName || parentName || '-'}</td>
             </tr>
             <tr className="align-top">
               <td className="py-0.5">Nomor Induk Siswa (NIS)</td>

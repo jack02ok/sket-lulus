@@ -5,9 +5,10 @@ import { db, getUserDoc, auth } from '../lib/firebase';
 import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, GoodConductConfig } from '../types';
 import { ChevronLeft, Printer, Download, Loader2 } from 'lucide-react';
-import { cn, safeGeneratePDF } from '../lib/utils';
+import { cn, safeGeneratePDF, formatIndonesianDate } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
 import { useRef, useState, forwardRef, useEffect } from 'react';
+import { GoogleDriveUploadButton } from '../components/GoogleDriveUploadButton';
 
 export function PrintGoodConduct() {
   const { id } = useParams<{ id: string }>();
@@ -47,6 +48,19 @@ export function PrintGoodConduct() {
     window.print();
   };
 
+  const pdfOptions = {
+    margin: 0,
+    filename: student ? `SKKB_${student.name.replace(/\s+/g, '_')}.pdf` : 'SKKB.pdf',
+    image: { type: 'jpeg' as const, quality: 1.0 },
+    html2canvas: { scale: 4, useCORS: true },
+    jsPDF: { 
+      unit: 'mm', 
+      format: 'a4', 
+      orientation: 'portrait' as const,
+      compress: true
+    }
+  };
+
   const handleDownloadPDF = async () => {
     if (!templateRef.current || !student || !config) return;
     
@@ -59,21 +73,8 @@ export function PrintGoodConduct() {
     );
     const element = templateRef.current;
     
-    const opt = {
-      margin: 0,
-      filename: `SKKB_${student.name.replace(/\s+/g, '_')}.pdf`,
-      image: { type: 'jpeg' as const, quality: 1.0 },
-      html2canvas: { scale: 4, useCORS: true },
-      jsPDF: { 
-        unit: 'mm', 
-        format: 'a4', 
-        orientation: 'portrait' as const,
-        compress: true
-      }
-    };
-    
     try {
-      await safeGeneratePDF(element, opt);
+      await safeGeneratePDF(element, pdfOptions);
     } finally {
       setIsExporting(false);
     }
@@ -120,6 +121,14 @@ export function PrintGoodConduct() {
             {isExporting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
             PDF
           </button>
+          <GoogleDriveUploadButton
+            elementRef={templateRef}
+            filename={`SKKB_${student.name.replace(/\s+/g, '_')}.pdf`}
+            pdfOptions={pdfOptions}
+            studentName={student.name}
+            nisn={student.nisn}
+            documentType="SKKB"
+          />
           <button 
             onClick={handlePrint}
             className="flex items-center gap-2 rounded-xl bg-blue-600 px-8 py-3 font-bold text-white shadow-lg shadow-blue-200 transition-all hover:bg-blue-700 hover:shadow-blue-300 active:scale-95"
@@ -299,7 +308,7 @@ export const SKKBTemplate = forwardRef<HTMLDivElement, { student: Student; schoo
         {/* Signature */}
         <div className="w-64 text-center select-none">
           <div className="space-y-1">
-            <p className="text-sm">{content.place}, {content.date || school.headerSettings?.date || '-'}</p>
+            <p className="text-sm">{content.place}, {formatIndonesianDate(content.date) || school.headerSettings?.date || '-'}</p>
             <p className="text-sm font-bold">Kepala Sekolah,</p>
           </div>
           

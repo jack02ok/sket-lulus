@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db, auth, getUserDoc } from '../lib/firebase';
@@ -33,7 +34,16 @@ export function Settings() {
   const [skDecisionDoc, skDecisionLoading] = useDocument(getUserDoc('settings', 'sk_decision'));
   const [sknrDoc, sknrLoading] = useDocument(getUserDoc('settings', 'sknr'));
 
+  const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState<'school' | 'skl' | 'transcript' | 'envelope' | 'skkb' | 'sk_decision' | 'sknr'>('school');
+  
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam && ['school', 'skl', 'transcript', 'envelope', 'skkb', 'sk_decision', 'sknr'].includes(tabParam)) {
+      setActiveTab(tabParam as any);
+    }
+  }, [searchParams]);
+
   const { theme, setTheme } = useTheme();
 
   const [schoolState, setSchoolState] = useState<SchoolConfig>({
@@ -1243,24 +1253,16 @@ export function Settings() {
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                      <label className="text-xs font-bold uppercase tracking-widest text-gray-400">Tempat Penerbitan</label>
-                      <input 
-                        type="text" 
-                        value={skkbState.content.place} 
-                        onChange={e => setSkkbState({...skkbState, content: {...skkbState.content, place: e.target.value}})}
-                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-bold uppercase tracking-widest text-gray-400">Tanggal Penerbitan</label>
-                      <input 
-                        type="date" 
-                        value={skkbState.content.date} 
-                        onChange={e => setSkkbState({...skkbState, content: {...skkbState.content, date: e.target.value}})}
-                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
-                      />
-                    </div>
+                    <Input 
+                      label="Tempat Penerbitan" 
+                      value={skkbState.content.place} 
+                      onChange={v => setSkkbState({...skkbState, content: {...skkbState.content, place: v}})} 
+                    />
+                    <Input 
+                      label="Tanggal Penerbitan (misal: 08 Januari 2026)" 
+                      value={skkbState.content.date} 
+                      onChange={v => setSkkbState({...skkbState, content: {...skkbState.content, date: v}})} 
+                    />
                   </div>
                 </div>
               </div>
@@ -1572,22 +1574,30 @@ export function Settings() {
               </div>
               <p className="text-xs text-gray-400 mb-4 italic">Catatan: Tampilan pratinjau dikompresi sesuai skala.</p>
               <div className="flex justify-center bg-gray-100/30 p-6 rounded-xl overflow-hidden min-h-[400px]">
-                <div className="scale-[0.3] origin-top shadow-2xl">
-                  <SKTemplate 
-                    school={schoolState}
-                    letterNumber={skDecisionState.letterNumber}
-                    academicYear={skDecisionState.academicYear}
-                    decisionPlace={skDecisionState.decisionPlace}
-                    decisionDate={skDecisionState.decisionDate}
-                    plenoDate={skDecisionState.plenoDate}
-                    classLevel={skDecisionState.classLevel}
-                    menimbangList={skDecisionState.menimbangList}
-                    mengingatList={skDecisionState.mengingatList}
-                    graduatedStudents={[dummyStudent]}
-                    fontFamily={skDecisionState.layout.fontFamily}
-                    fontSize={skDecisionState.layout.fontSize}
-                    paperSize={skDecisionState.layout.paperSize}
-                  />
+                <div 
+                  className="border border-gray-200 shadow-2xl overflow-hidden bg-white relative rounded-lg flex-shrink-0"
+                  style={{ 
+                    width: `calc(${skDecisionState.layout.paperSize === 'F4' ? '215mm' : skDecisionState.layout.paperSize === 'Letter' ? '215.9mm' : '210mm'} * 0.24)`,
+                    height: `calc(${skDecisionState.layout.paperSize === 'F4' ? '330mm' : skDecisionState.layout.paperSize === 'Letter' ? '279.4mm' : '297mm'} * 0.24)`
+                  }}
+                >
+                  <div className="absolute top-0 left-0 origin-top-left scale-[0.24]">
+                    <SKTemplate 
+                      school={schoolState}
+                      letterNumber={skDecisionState.letterNumber}
+                      academicYear={skDecisionState.academicYear}
+                      decisionPlace={skDecisionState.decisionPlace}
+                      decisionDate={skDecisionState.decisionDate}
+                      plenoDate={skDecisionState.plenoDate}
+                      classLevel={skDecisionState.classLevel}
+                      menimbangList={skDecisionState.menimbangList}
+                      mengingatList={skDecisionState.mengingatList}
+                      graduatedStudents={[dummyStudent]}
+                      fontFamily={skDecisionState.layout.fontFamily}
+                      fontSize={skDecisionState.layout.fontSize}
+                      paperSize={skDecisionState.layout.paperSize}
+                    />
+                  </div>
                 </div>
               </div>
             </div>

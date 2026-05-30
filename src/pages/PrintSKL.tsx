@@ -10,6 +10,7 @@ import { addActivityLog } from '../lib/activity';
 import { useRef, useEffect, useState } from 'react';
 
 import { StudentModal } from '../components/StudentModal';
+import { GoogleDriveUploadButton } from '../components/GoogleDriveUploadButton';
 
 export function PrintSKL() {
   const { id } = useParams<{ id: string }>();
@@ -59,6 +60,27 @@ export function PrintSKL() {
     window.open(`/print/skl/${id}`, '_blank');
   };
 
+  const layout = grad?.layout || { paperSize: 'A4', orientation: 'portrait' };
+  const pdfOptions = {
+    margin: 0,
+    filename: student ? `SKL_${student.name.replace(/\s+/g, '_')}.pdf` : 'SKL.pdf',
+    image: { type: 'jpeg' as const, quality: 1.0 },
+    html2canvas: { 
+      scale: 4,
+      useCORS: true, 
+      logging: false,
+      letterRendering: true,
+      scrollX: 0,
+      scrollY: 0
+    },
+    jsPDF: { 
+      unit: 'mm', 
+      format: (layout.paperSize === 'F4' ? [215, 330] : 'a4') as string | [number, number], 
+      orientation: (layout.orientation || 'portrait') as 'portrait' | 'landscape',
+      compress: true
+    }
+  };
+
   const handleDownloadPDF = async () => {
     if (!templateRef.current || !student) return;
     
@@ -70,30 +92,9 @@ export function PrintSKL() {
       `NISN: ${student.nisn || '-'}`
     );
     const element = templateRef.current;
-    const layout = grad.layout || { paperSize: 'A4', orientation: 'portrait' };
-    
-    const opt = {
-      margin: 0,
-      filename: `SKL_${student.name.replace(/\s+/g, '_')}.pdf`,
-      image: { type: 'jpeg' as const, quality: 1.0 },
-      html2canvas: { 
-        scale: 4, // Higher scale for high quality
-        useCORS: true, 
-        logging: false,
-        letterRendering: true,
-        scrollX: 0,
-        scrollY: 0
-      },
-      jsPDF: { 
-        unit: 'mm', 
-        format: (layout.paperSize === 'F4' ? [215, 330] : 'a4') as string | [number, number], 
-        orientation: (layout.orientation || 'portrait') as 'portrait' | 'landscape',
-        compress: true
-      }
-    };
     
     try {
-      await safeGeneratePDF(element, opt);
+      await safeGeneratePDF(element, pdfOptions);
     } catch (error) {
       console.error('PDF Export Error:', error);
       alert('Gagal mengekspor PDF. Silakan coba lagi.');
@@ -147,6 +148,14 @@ export function PrintSKL() {
             {isExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
             {isExporting ? 'Memproses...' : 'Simpan PDF'}
           </button>
+          <GoogleDriveUploadButton
+            elementRef={templateRef}
+            filename={`SKL_${student.name.replace(/\s+/g, '_')}.pdf`}
+            pdfOptions={pdfOptions}
+            studentName={student.name}
+            nisn={student.nisn}
+            documentType="SKL"
+          />
           <button 
             onClick={handleOpenNewTab}
             className="flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 shadow-sm transition-colors"
