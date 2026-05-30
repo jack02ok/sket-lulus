@@ -2,12 +2,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useCollection, useDocument } from 'react-firebase-hooks/firestore';
 import { query, orderBy } from 'firebase/firestore';
 import { db, getUserCollection, getUserDoc } from '../lib/firebase';
-import { Student, SchoolConfig } from '../types';
+import { Student, SchoolConfig, SKNRConfig } from '../types';
 import { SKNRTemplate } from './PrintSKNR';
 import { Printer, Loader2, Search, CheckCircle2, Circle, FileText, ExternalLink, Download, RefreshCw, Archive } from 'lucide-react';
 import { cn, safeGeneratePDF, generateBulkPDFsToZip } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
 import { useLocation, useSearchParams } from 'react-router-dom';
+import { GoogleDriveUploadButton } from '../components/GoogleDriveUploadButton';
 
 export function BulkPrintSKNR() {
   const [searchParams] = useSearchParams();
@@ -17,6 +18,7 @@ export function BulkPrintSKNR() {
 
   const [studentsValue, loading] = useCollection(query(getUserCollection('students'), orderBy('name', 'asc')));
   const [schoolDoc, schoolLoading] = useDocument(getUserDoc('settings', 'school'));
+  const [sknrDoc, sknrLoading] = useDocument(getUserDoc('settings', 'sknr'));
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set(idsFromUrl));
   const [searchTerm, setSearchTerm] = useState('');
@@ -32,23 +34,28 @@ export function BulkPrintSKNR() {
 
   const students = studentsValue?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Student)) || [];
   const school = schoolDoc?.data() as SchoolConfig;
+  const sknrConfig = sknrDoc?.data() as SKNRConfig;
 
   // Initialize and load configurations
   useEffect(() => {
     if (school) {
       if (!placeName) {
-        setPlaceName(school.kabupaten ? (school.kabupaten.toLowerCase().includes('kabupaten') ? school.kabupaten : `Kabupaten ${school.kabupaten}`) : 'Kabupaten Bogor');
+        setPlaceName(sknrConfig?.placeName || (school.kabupaten ? (school.kabupaten.toLowerCase().includes('kabupaten') ? school.kabupaten : `Kabupaten ${school.kabupaten}`) : 'Kabupaten Bogor'));
       }
       if (!letterDate) {
-        const d = new Date();
-        const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-        setLetterDate(`${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`);
+        if (sknrConfig?.letterDate) {
+          setLetterDate(sknrConfig.letterDate);
+        } else {
+          const d = new Date();
+          const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+          setLetterDate(`${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`);
+        }
       }
       if (!letterNumber) {
-        setLetterNumber(`400.3.11 / 129-${school.npsn || '20201367'}/2026`);
+        setLetterNumber(sknrConfig?.letterNumber || `400.3.11 / 129-${school.npsn || '20201367'}/2026`);
       }
     }
-  }, [school]);
+  }, [school, sknrConfig]);
 
   // Sync parameters from URL query when opened in a new tab (raw print)
   useEffect(() => {
@@ -103,6 +110,27 @@ export function BulkPrintSKNR() {
 
   const selectedStudents = students.filter(s => selectedIds.has(s.id!));
 
+  const paperSizeLayout = sknrConfig?.layout?.paperSize || 'A4';
+  const pdfOptions = {
+    margin: 0,
+    filename: `SKNR_Masal_${new Date().toLocaleDateString('id-ID')}.pdf`,
+    image: { type: 'jpeg' as const, quality: 1.0 },
+    html2canvas: { 
+      scale: 2, 
+      useCORS: true, 
+      logging: false,
+      letterRendering: true,
+      backgroundColor: '#ffffff'
+    },
+    jsPDF: { 
+      unit: 'mm', 
+      format: (paperSizeLayout === 'F4' ? [215, 330] : paperSizeLayout === 'Letter' ? 'letter' : 'a4') as string | [number, number], 
+      orientation: 'portrait' as const,
+      compress: true
+    },
+    pagebreak: { mode: 'css' as const, before: '.break-before-page' }
+  };
+
   const handleDownloadPDF = async () => {
     if (!pdfExportRef.current || selectedStudents.length === 0) return;
     
@@ -114,29 +142,9 @@ export function BulkPrintSKNR() {
       `Sebanyak ${selectedStudents.length} siswa.`
     );
     const element = pdfExportRef.current;
-
-    const opt = {
-      margin: 0,
-      filename: `SKNR_Masal_${new Date().toLocaleDateString('id-ID')}.pdf`,
-      image: { type: 'jpeg' as const, quality: 1.0 },
-      html2canvas: { 
-        scale: 2, 
-        useCORS: true, 
-        logging: false,
-        letterRendering: true,
-        backgroundColor: '#ffffff'
-      },
-      jsPDF: { 
-        unit: 'mm', 
-        format: 'a4', 
-        orientation: 'portrait' as const,
-        compress: true
-      },
-      pagebreak: { mode: 'css' as const, before: '.break-before-page' }
-    };
     
     try {
-      await safeGeneratePDF(element, opt);
+      await safeGeneratePDF(element, pdfOptions);
     } catch (err) {
       console.error(err);
       alert('Gagal mendownload PDF');
@@ -159,21 +167,7 @@ export function BulkPrintSKNR() {
     );
     
     const zipOptions = {
-      margin: 0,
-      image: { type: 'jpeg' as const, quality: 1.0 },
-      html2canvas: { 
-        scale: 2, 
-        useCORS: true, 
-        logging: false,
-        letterRendering: true,
-        backgroundColor: '#ffffff'
-      },
-      jsPDF: { 
-        unit: 'mm', 
-        format: 'a4', 
-        orientation: 'portrait' as const,
-        compress: true
-      },
+      ...pdfOptions,
       pagebreak: { mode: 'css' as const }
     };
     
@@ -220,7 +214,7 @@ export function BulkPrintSKNR() {
     window.open(`/print/sknr-bulk?${params}`, '_blank');
   };
 
-  if (loading || schoolLoading) return (
+  if (loading || schoolLoading || sknrLoading) return (
     <div className="flex h-64 items-center justify-center text-gray-400">
       <Loader2 className="h-8 w-8 animate-spin" />
     </div>
@@ -281,6 +275,16 @@ export function BulkPrintSKNR() {
               ? (zipProgress ? `Zip (${zipProgress.current}/${zipProgress.total})...` : 'Proses ZIP...') 
               : `ZIP (${selectedIds.size})`}
           </button>
+
+          <GoogleDriveUploadButton
+            elementRef={pdfExportRef}
+            filename={`SKNR_Masal_${new Date().toLocaleDateString('id-ID').replace(/\//g, '-')}.pdf`}
+            pdfOptions={pdfOptions}
+            studentName="Ekspor Massal SKNR"
+            nisn=""
+            documentType="SKNR Massal"
+            disabled={selectedIds.size === 0}
+          />
 
           <button
             onClick={handleOpenNewTab}

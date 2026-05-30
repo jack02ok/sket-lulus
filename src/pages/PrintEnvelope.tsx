@@ -204,9 +204,10 @@ export const EnvelopeTemplate = forwardRef<HTMLDivElement, { student: Student; s
             marginTop: `${layout.headerMarginTop ?? 0}mm`,
             marginBottom: `${layout.headerMarginBottom ?? 6}mm`,
             marginLeft: `${layout.headerMarginLeft ?? 0}mm`,
-            width: `${layout.headerWidthPercent ?? 100}%`
+            width: `${layout.headerWidthPercent ?? 100}%`,
+            borderColor: '#000000'
           }} 
-          className="mx-auto"
+          className="mx-auto border-b-4 border-double border-black pb-2 mb-4"
         >
           <img 
             referrerPolicy="no-referrer"
@@ -222,9 +223,10 @@ export const EnvelopeTemplate = forwardRef<HTMLDivElement, { student: Student; s
             marginTop: `${layout.headerMarginTop ?? 0}mm`,
             marginBottom: `${layout.headerMarginBottom ?? 6}mm`,
             marginLeft: `${layout.headerMarginLeft ?? 0}mm`,
-            width: `${layout.headerWidthPercent ?? 100}%`
+            width: `${layout.headerWidthPercent ?? 100}%`,
+            borderColor: '#000000'
           }}
-          className="mx-auto"
+          className="mx-auto border-b-4 border-double border-black pb-2 mb-4"
         >
           <img 
             referrerPolicy="no-referrer"
@@ -234,7 +236,7 @@ export const EnvelopeTemplate = forwardRef<HTMLDivElement, { student: Student; s
           />
         </div>
       ) : (
-        <div className={cn("flex items-center gap-4 border-b-2 border-black pb-4 mb-4", header.alignment === 'center' ? "text-center flex-col" : "text-left")}>
+        <div className={cn("flex items-center gap-4 border-b-4 border-double border-black pb-2 mb-4", header.alignment === 'center' ? "text-center flex-col" : "text-left")} style={{ borderColor: '#000000' }}>
           <div className="flex items-center gap-4 w-full">
             {layout.showLogo && school.logoUrl && (
               <img 

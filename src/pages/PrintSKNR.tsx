@@ -481,9 +481,9 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
         }
       `}} />
 
-      {/* School Header without borderline (tidak perlu garis kop) */}
+      {/* School Header with borderline */}
       {school.useFullHeaderImage && school.fullHeaderUrl ? (
-        <div className="mb-4 pb-2">
+        <div className="mb-4 pb-2 border-b-4 border-double border-black" style={{ borderColor: '#000000' }}>
           <img
             referrerPolicy="no-referrer"
             src={school.fullHeaderUrl}
@@ -493,7 +493,7 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
           />
         </div>
       ) : (
-        <div className="flex pb-2 mb-4 items-center gap-4 text-center">
+        <div className="flex pb-2 mb-4 border-b-4 border-double border-black items-center gap-4 text-center" style={{ borderColor: '#000000' }}>
           {school.logoUrl && (
             <img
               referrerPolicy="no-referrer"
@@ -520,7 +520,7 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
               {school.address} - Kodepos {school.zipCode}
             </div>
             {school.npsn || school.email ? (
-              <div className="flex justify-center text-[10px] mt-0.5 font-sans gap-4 border-t border-black/10 pt-0.5">
+              <div className="flex justify-center text-[10px] mt-0.5 font-sans gap-4 border-t border-black/10 pt-0.5" style={{ borderTopColor: 'rgba(0,0,0,0.1)' }}>
                 {school?.nss && <span>NSS : {school.nss}</span>}
                 <span>NPSN : {school.npsn}</span>
                 <span>Pos-el : {school.email}</span>

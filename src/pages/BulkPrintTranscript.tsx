@@ -8,6 +8,7 @@ import { Printer, Loader2, Search, CheckCircle2, Circle, FileText, ExternalLink,
 import { cn, safeGeneratePDF, generateBulkPDFsToZip } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
 import { useLocation, useSearchParams } from 'react-router-dom';
+import { GoogleDriveUploadButton } from '../components/GoogleDriveUploadButton';
 
 export function BulkPrintTranscript() {
   const [searchParams] = useSearchParams();
@@ -66,6 +67,27 @@ export function BulkPrintTranscript() {
 
   const selectedStudents = students.filter(s => selectedIds.has(s.id!));
 
+  const layout = transcript?.layout || { paperSize: 'A4', orientation: 'portrait' };
+  const pdfOptions = {
+    margin: 0,
+    filename: `Transkrip_Masal_${new Date().toLocaleDateString('id-ID')}.pdf`,
+    image: { type: 'jpeg' as const, quality: 1.0 },
+    html2canvas: { 
+      scale: 2, 
+      useCORS: true, 
+      logging: false,
+      letterRendering: true,
+      backgroundColor: '#ffffff'
+    },
+    jsPDF: { 
+      unit: 'mm', 
+      format: (layout.paperSize === 'F4' ? [215, 330] : 'a4') as string | [number, number], 
+      orientation: (layout.orientation || 'portrait') as 'portrait' | 'landscape',
+      compress: true
+    },
+    pagebreak: { mode: 'css' as const, before: '.break-before-page' }
+  };
+
   const handleDownloadPDF = async () => {
     if (!pdfExportRef.current || selectedStudents.length === 0 || !transcript) return;
     
@@ -77,30 +99,9 @@ export function BulkPrintTranscript() {
       `Sebanyak ${selectedStudents.length} siswa.`
     );
     const element = pdfExportRef.current;
-    const layout = transcript.layout || { paperSize: 'A4', orientation: 'portrait' };
-
-    const opt = {
-      margin: 0,
-      filename: `Transkrip_Masal_${new Date().toLocaleDateString('id-ID')}.pdf`,
-      image: { type: 'jpeg' as const, quality: 1.0 },
-      html2canvas: { 
-        scale: 2, 
-        useCORS: true, 
-        logging: false,
-        letterRendering: true,
-        backgroundColor: '#ffffff'
-      },
-      jsPDF: { 
-        unit: 'mm', 
-        format: (layout.paperSize === 'F4' ? [215, 330] : 'a4') as string | [number, number], 
-        orientation: (layout.orientation || 'portrait') as 'portrait' | 'landscape',
-        compress: true
-      },
-      pagebreak: { mode: 'css' as const, before: '.break-before-page' }
-    };
     
     try {
-      await safeGeneratePDF(element, opt);
+      await safeGeneratePDF(element, pdfOptions);
     } catch (err) {
       console.error(err);
       alert('Gagal mendownload PDF');
@@ -122,23 +123,8 @@ export function BulkPrintTranscript() {
       `Sebanyak ${selectedStudents.length} siswa.`
     );
     
-    const layout = transcript.layout || { paperSize: 'A4', orientation: 'portrait' };
     const zipOptions = {
-      margin: 0,
-      image: { type: 'jpeg' as const, quality: 1.0 },
-      html2canvas: { 
-        scale: 2, 
-        useCORS: true, 
-        logging: false,
-        letterRendering: true,
-        backgroundColor: '#ffffff'
-      },
-      jsPDF: { 
-        unit: 'mm', 
-        format: (layout.paperSize === 'F4' ? [215, 330] : 'a4') as string | [number, number], 
-        orientation: (layout.orientation || 'portrait') as 'portrait' | 'landscape',
-        compress: true
-      },
+      ...pdfOptions,
       pagebreak: { mode: 'css' as const }
     };
     
@@ -229,6 +215,16 @@ export function BulkPrintTranscript() {
               ? (zipProgress ? `Zip (${zipProgress.current}/${zipProgress.total})...` : 'Proses ZIP...') 
               : `ZIP (${selectedIds.size})`}
           </button>
+
+          <GoogleDriveUploadButton
+            elementRef={pdfExportRef}
+            filename={`Transkrip_Masal_${new Date().toLocaleDateString('id-ID').replace(/\//g, '-')}.pdf`}
+            pdfOptions={pdfOptions}
+            studentName="Ekspor Massal Transkrip"
+            nisn=""
+            documentType="Transkrip Massal"
+            disabled={selectedIds.size === 0}
+          />
 
           <a 
             href={selectedIds.size > 0 ? `/print/transcript-bulk?ids=${idsParam}` : '#'}
