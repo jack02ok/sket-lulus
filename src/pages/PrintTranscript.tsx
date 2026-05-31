@@ -404,9 +404,9 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
             )}
           </div>
 
-          <div className="w-fit mx-auto">
+          <div className="w-fit mx-auto mt-6">
+            <div className="h-[1px] bg-black w-40 mx-auto mb-1.5" />
             <p className="font-bold">{school.principalName || '-'}</p>
-            <div className="h-[1px] bg-black w-full" />
           </div>
           <p className="mt-1">NIP. {school.principalNip || '-'}</p>
         </div>

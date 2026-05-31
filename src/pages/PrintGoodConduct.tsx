@@ -322,9 +322,9 @@ export const SKKBTemplate = forwardRef<HTMLDivElement, { student: Student; schoo
           </div>
           
           <div className="space-y-1">
-            <div className="w-fit mx-auto leading-tight">
+            <div className="w-fit mx-auto mt-6">
+              <div className="h-[1px] bg-black w-40 mx-auto mb-1.5" />
               <p className="text-base font-bold uppercase">{school.principalName || '-'}</p>
-              <div className="h-[1px] bg-black w-full" />
             </div>
             <p className="text-xs mt-1">NIP. {school.principalNip || '-'}</p>
           </div>

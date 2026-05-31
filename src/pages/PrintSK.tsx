@@ -852,8 +852,8 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
             </div>
 
             <div className="w-fit mx-auto mt-6">
+              <div className="h-[1px] bg-black w-40 mx-auto mb-1.5" />
               <p className="font-bold">{school.principalName || '-'}</p>
-              <div className="h-[1px] bg-black w-full" />
             </div>
             <p className="text-[10px] mt-1">NIP. {school.principalNip || '-'}</p>
           </div>
@@ -901,13 +901,13 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
                 </tr>
               ) : (
                 (window.location.pathname.includes('/print/') ? graduatedStudents : graduatedStudents.slice(0, 20)).map((std, index) => (
-                  <tr key={std.id || index} className="align-middle">
-                    <td className="border border-black text-center py-1.5">{index + 1}</td>
-                    <td className="border border-black px-3 py-1.5 font-bold uppercase">{std.name}</td>
-                    <td className="border border-black px-3 py-1.5 text-center">{std.birthPlace}, {std.birthDate}</td>
-                    <td className="border border-black text-center py-1.5 font-mono font-medium">{std.nisn}</td>
-                    <td className="border border-black text-center py-1.5 font-bold text-green-600 uppercase">LULUS</td>
-                  </tr>
+                   <tr key={std.id || index} className="align-middle">
+                     <td className="border border-black text-center py-1.5">{index + 1}</td>
+                     <td className="border border-black px-3 py-1.5 font-bold uppercase">{std.name}</td>
+                     <td className="border border-black px-3 py-1.5 text-center">{std.birthPlace}, {std.birthDate}</td>
+                     <td className="border border-black text-center py-1.5 font-mono font-medium">{std.nisn}</td>
+                     <td className="border border-black text-center py-1.5 font-bold text-green-600 uppercase">LULUS</td>
+                   </tr>
                 ))
               )}
             </tbody>
@@ -934,8 +934,8 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
             </div>
 
             <div className="w-fit mx-auto mt-4">
+              <div className="h-[1px] bg-black w-40 mx-auto mb-1.5" />
               <p className="font-bold">{school.principalName || '-'}</p>
-              <div className="h-[1px] bg-black w-full" />
             </div>
             <p className="text-[10px] mt-1">NIP. {school.principalNip || '-'}</p>
           </div>
