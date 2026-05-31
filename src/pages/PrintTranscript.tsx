@@ -393,7 +393,7 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
           <p>{transcript?.location || '-'}, {transcript?.transcriptDate || '-'}</p>
           <p className="mb-4">Kepala Sekolah,</p>
           
-          <div className="relative h-24 mb-4 flex justify-center">
+          <div className="relative mb-4 flex justify-center" style={{ height: `${school.signatureSpace ?? 96}px` }}>
             {school.signatureUrl && (
               <img src={school.signatureUrl} alt="Signature" className="absolute inset-0 h-full w-full object-contain z-10" />
             )}
@@ -403,8 +403,7 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
           </div>
 
           <div className="w-fit mx-auto mt-6">
-            <div className="h-[1px] bg-black w-40 mx-auto mb-1.5" />
-            <p className="font-bold">{school.principalName || '-'}</p>
+            <p className="font-bold underline">{school.principalName || '-'}</p>
           </div>
           <p className="mt-1">NIP. {school.principalNip || '-'}</p>
         </div>

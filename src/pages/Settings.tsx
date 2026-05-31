@@ -72,7 +72,8 @@ export function Settings() {
     useFullHeaderImage: false,
     useEnvelopeHeaderImage: false,
     principalName: 'Ukar, S.Pd.SD',
-    principalNip: '196701011993011002'
+    principalNip: '196701011993011002',
+    signatureSpace: 96
   });
 
   const [gradState, setGradState] = useState<GraduationConfig>({
@@ -319,11 +320,16 @@ export function Settings() {
     setSchoolState(prev => ({ ...prev, customSubjects: list }));
   };
 
+  const [showSubjectResetConfirm, setShowSubjectResetConfirm] = useState(false);
+
   const handleResetSubjectsToDefault = () => {
-    if (confirm('Apakah Anda yakin ingin mengembalikan daftar mata pelajaran ke pengaturan default kurikulum? Semua mata pelajaran kustom tambahan Anda akan terhapus.')) {
-      setSchoolState(prev => ({ ...prev, customSubjects: DEFAULT_SUBJECTS }));
-      handleCancelEdit();
-    }
+    setShowSubjectResetConfirm(true);
+  };
+
+  const confirmResetSubjects = () => {
+    setSchoolState(prev => ({ ...prev, customSubjects: DEFAULT_SUBJECTS }));
+    handleCancelEdit();
+    setShowSubjectResetConfirm(false);
   };
 
   const [showToast, setShowToast] = useState(false);
@@ -536,6 +542,23 @@ export function Settings() {
                   <div className="grid grid-cols-2 gap-4 pt-4 border-t">
                     <Input label="Nama Kepala Sekolah" value={schoolState.principalName} onChange={v => setSchoolState({...schoolState, principalName: v})} />
                     <Input label="NIP Kepala Sekolah" value={schoolState.principalNip} onChange={v => setSchoolState({...schoolState, principalNip: v})} />
+                  </div>
+
+                  <div className="space-y-1 pt-4 border-t">
+                    <div className="flex justify-between items-center">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Jarak Tanda Tangan Kepala Sekolah (Semua Dokumen)</label>
+                      <span className="text-xs font-black text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">{schoolState.signatureSpace ?? 96} px</span>
+                    </div>
+                    <input 
+                      type="range" min="20" max="240" step="4"
+                      value={schoolState.signatureSpace ?? 96}
+                      onChange={e => setSchoolState({
+                        ...schoolState,
+                        signatureSpace: parseInt(e.target.value) || 96
+                      })}
+                      className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                    />
+                    <p className="text-[10px] text-gray-500">Mengatur area tinggi ruang tanda tangan Kepala Sekolah pada semua dokumen (SKL, Transkrip, SK, SKNR, Surat Kelakuan Baik).</p>
                   </div>
                 </div>
               </div>
@@ -1044,21 +1067,6 @@ export function Settings() {
                         className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
                       />
                     </div>
-                    <div className="space-y-1">
-                      <div className="flex justify-between items-center">
-                        <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Jarak Tanda Tangan (Titimangsa)</label>
-                        <span className="text-xs font-black text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">{gradState.layout?.signatureSpace ?? 96} px</span>
-                      </div>
-                      <input 
-                        type="range" min="20" max="200" step="4"
-                        value={gradState.layout?.signatureSpace ?? 96}
-                        onChange={e => setGradState({
-                          ...gradState,
-                          layout: { ...gradState.layout!, signatureSpace: parseInt(e.target.value) || 96 }
-                        })}
-                        className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
-                      />
-                    </div>
                   </div>
                 </div>
               </div>
@@ -1222,7 +1230,7 @@ export function Settings() {
               </div>
               <div className="flex justify-center bg-gray-100/30 p-6 rounded-xl overflow-hidden min-h-[400px]">
                 <div className="scale-[0.4] origin-top shadow-2xl">
-                  <TranscriptTemplate student={dummyStudent} school={schoolState} grad={transState as any} />
+                  <TranscriptTemplate student={dummyStudent} school={schoolState} transcript={transState} />
                 </div>
               </div>
             </div>
@@ -2049,6 +2057,36 @@ export function Settings() {
             <CheckCircle2 className="h-4 w-4" />
           </div>
           <span className="font-bold">Konfigurasi Berhasil Disimpan</span>
+        </div>
+      )}
+
+      {showSubjectResetConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+          <div className="w-full max-w-md rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400">
+              <RotateCcw className="h-6 w-6" />
+            </div>
+            <h3 className="text-lg font-bold text-gray-905 dark:text-white mb-2">
+              Konfirmasi Reset Mata Pelajaran
+            </h3>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mb-6 leading-relaxed">
+              Apakah Anda yakin ingin mengembalikan daftar mata pelajaran ke pengaturan default kurikulum? Semua mata pelajaran kustom tambahan Anda akan terhapus secara permanen.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button 
+                onClick={() => setShowSubjectResetConfirm(false)}
+                className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+              >
+                Batal
+              </button>
+              <button 
+                onClick={confirmResetSubjects}
+                className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 transition-colors"
+              >
+                Ya, Reset ke Default
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

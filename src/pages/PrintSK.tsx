@@ -852,7 +852,7 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
             
             <p className="text-center font-bold mb-14">Kepala Sekolah,</p>
 
-            <div className="relative h-20 mb-2 flex justify-center">
+            <div className="relative mb-2 flex justify-center" style={{ height: `${school.signatureSpace ?? 80}px` }}>
               {school.signatureUrl && (
                 <img src={school.signatureUrl} alt="Signature" className="absolute inset-0 h-full w-full object-contain z-10" />
               )}
@@ -862,8 +862,7 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
             </div>
 
             <div className="w-fit mx-auto mt-6">
-              <div className="h-[1px] bg-black w-40 mx-auto mb-1.5" />
-              <p className="font-bold">{school.principalName || '-'}</p>
+              <p className="font-bold underline">{school.principalName || '-'}</p>
             </div>
             <p className="text-[10px] mt-1">NIP. {school.principalNip || '-'}</p>
           </div>
@@ -956,7 +955,7 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
           <div className="text-center w-72 relative select-none" style={{ fontSize: `${fontSize}px` }}>
             <p className="mb-14">Kepala Sekolah,</p>
 
-            <div className="relative h-16 mb-2 flex justify-center">
+            <div className="relative mb-2 flex justify-center" style={{ height: `${school.signatureSpace ?? 64}px` }}>
               {school.signatureUrl && (
                 <img src={school.signatureUrl} alt="Signature" className="absolute inset-0 h-full w-full object-contain z-10" />
               )}
@@ -966,8 +965,7 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
             </div>
 
             <div className="w-fit mx-auto mt-4">
-              <div className="h-[1px] bg-black w-40 mx-auto mb-1.5" />
-              <p className="font-bold">{school.principalName || '-'}</p>
+              <p className="font-bold underline">{school.principalName || '-'}</p>
             </div>
             <p className="text-[10px] mt-1">NIP. {school.principalNip || '-'}</p>
           </div>

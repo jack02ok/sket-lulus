@@ -317,7 +317,7 @@ export const SKKBTemplate = forwardRef<HTMLDivElement, { student: Student; schoo
             <p className="text-sm font-bold">Kepala Sekolah,</p>
           </div>
           
-          <div className="relative h-24 my-2 flex justify-center">
+          <div className="relative my-2 flex justify-center" style={{ height: `${school.signatureSpace ?? 96}px` }}>
             {school.signatureUrl && (
               <img src={school.signatureUrl} alt="Signature" className="absolute inset-0 h-full w-full object-contain z-10" />
             )}
@@ -328,8 +328,7 @@ export const SKKBTemplate = forwardRef<HTMLDivElement, { student: Student; schoo
           
           <div className="space-y-1">
             <div className="w-fit mx-auto mt-6">
-              <div className="h-[1px] bg-black w-40 mx-auto mb-1.5" />
-              <p className="text-base font-bold uppercase">{school.principalName || '-'}</p>
+              <p className="text-base font-bold uppercase underline">{school.principalName || '-'}</p>
             </div>
             <p className="text-xs mt-1">NIP. {school.principalNip || '-'}</p>
           </div>

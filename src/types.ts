@@ -76,6 +76,7 @@ export interface SchoolConfig {
   principalName: string;
   principalNip: string;
   customSubjects?: CustomSubject[];
+  signatureSpace?: number;
 }
 
 export interface GoodConductConfig {

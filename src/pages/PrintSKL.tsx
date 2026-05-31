@@ -427,7 +427,7 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
           <p>{school.kabupaten}, {grad.sklDate}</p>
           <p className="mb-4">Kepala,</p>
           
-          <div className="relative mb-4 flex justify-center" style={{ height: `${layout.signatureSpace ?? 96}px` }}>
+          <div className="relative mb-4 flex justify-center" style={{ height: `${school.signatureSpace ?? 96}px` }}>
             {school.signatureUrl && (
               <img 
                 src={school.signatureUrl} 
