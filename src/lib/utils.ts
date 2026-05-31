@@ -100,6 +100,113 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
   throw new Error(JSON.stringify(errInfo));
 }
 
+function oklabToRgb(l: number, a: number, b: number): [number, number, number] {
+  const l_ = l + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = l - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = l - 0.0894841775 * a - 1.2914855480 * b;
+
+  const l_cube = l_ * l_ * l_;
+  const m_cube = m_ * m_ * m_;
+  const s_cube = s_ * s_ * s_;
+
+  const r = +4.0767416621 * l_cube - 3.3077115913 * m_cube + 0.2309699292 * s_cube;
+  const g = -1.2684380046 * l_cube + 2.6097574011 * m_cube - 0.3413193965 * s_cube;
+  const b_val = -0.0041960863 * l_cube - 0.7034186147 * m_cube + 1.7076218008 * s_cube;
+
+  const toSRGB = (c: number) => {
+    const clamped = Math.max(0, Math.min(1, c));
+    return clamped <= 0.0031308
+      ? Math.round(clamped * 12.92 * 255)
+      : Math.round((1.055 * Math.pow(clamped, 1 / 2.4) - 0.055) * 255);
+  };
+
+  return [toSRGB(r), toSRGB(g), toSRGB(b_val)];
+}
+
+function oklchToOklab(l: number, c: number, h: number): [number, number, number] {
+  const hRad = (h * Math.PI) / 180;
+  const a = c * Math.cos(hRad);
+  const b = c * Math.sin(hRad);
+  return [l, a, b];
+}
+
+function colorSpaceReplacer(str: string): string {
+  if (typeof str !== 'string') return str;
+  if (!str.includes('oklch') && !str.includes('oklab')) return str;
+
+  let resolved = str;
+
+  // Replace oklch(...)
+  resolved = resolved.replace(/oklch\(([^)]+)\)/gi, (match, content) => {
+    try {
+      const parts = content.trim().split(/[\s,/\s]+/);
+      const cleanParts = parts.filter(p => p !== '');
+      if (cleanParts.length < 3) return match;
+
+      let lVal = parseFloat(cleanParts[0]);
+      if (cleanParts[0].includes('%')) lVal = lVal / 100;
+
+      let cVal = parseFloat(cleanParts[1]);
+      if (cleanParts[1].includes('%')) cVal = cVal / 100;
+
+      let hVal = parseFloat(cleanParts[2]);
+
+      let alpha = 1;
+      if (cleanParts.length >= 4) {
+        alpha = parseFloat(cleanParts[3]);
+        if (cleanParts[3].includes('%')) alpha = alpha / 100;
+      }
+
+      const [labL, labA, labB] = oklchToOklab(lVal, cVal, hVal);
+      const [r, g, b_val] = oklabToRgb(labL, labA, labB);
+
+      if (alpha === 1) {
+        return `rgb(${r}, ${g}, ${b_val})`;
+      } else {
+        return `rgba(${r}, ${g}, ${b_val}, ${alpha})`;
+      }
+    } catch (e) {
+      return match;
+    }
+  });
+
+  // Replace oklab(...)
+  resolved = resolved.replace(/oklab\(([^)]+)\)/gi, (match, content) => {
+    try {
+      const parts = content.trim().split(/[\s,/\s]+/);
+      const cleanParts = parts.filter(p => p !== '');
+      if (cleanParts.length < 3) return match;
+
+      let lVal = parseFloat(cleanParts[0]);
+      if (cleanParts[0].includes('%')) lVal = lVal / 100;
+
+      let aVal = parseFloat(cleanParts[1]);
+      if (cleanParts[1].includes('%')) aVal = aVal / 100;
+
+      let bVal = parseFloat(cleanParts[2]);
+      if (cleanParts[2].includes('%')) bVal = bVal / 100;
+
+      let alpha = 1;
+      if (cleanParts.length >= 4) {
+        alpha = parseFloat(cleanParts[3]);
+        if (cleanParts[3].includes('%')) alpha = alpha / 100;
+      }
+
+      const [r, g, b_val] = oklabToRgb(lVal, aVal, bVal);
+
+      if (alpha === 1) {
+        return `rgb(${r}, ${g}, ${b_val})`;
+      } else {
+        return `rgba(${r}, ${g}, ${b_val}, ${alpha})`;
+      }
+    } catch (e) {
+      return match;
+    }
+  });
+
+  return resolved;
+}
+
 interface SavedRule {
   sheet: CSSStyleSheet;
   index: number;
@@ -113,6 +220,7 @@ export async function safeGeneratePDF(
   // @ts-ignore
   const html2pdf = (await import('html2pdf.js')).default;
   const oklabRules: SavedRule[] = [];
+  const originalGetComputedStyle = window.getComputedStyle;
 
   try {
     for (let i = 0; i < document.styleSheets.length; i++) {
@@ -143,9 +251,41 @@ export async function safeGeneratePDF(
     console.error('Error pre-processing stylesheets for pdf generation:', e);
   }
 
+  // Monkey-patch window.getComputedStyle to replace any oklch/oklab colors with rgb on the fly
+  try {
+    // @ts-ignore
+    window.getComputedStyle = function (elt: Element, pseudoElt?: string | null) {
+      const style = originalGetComputedStyle.call(window, elt, pseudoElt);
+      return new Proxy(style, {
+        get(target, prop, receiver) {
+          if (prop === 'getPropertyValue') {
+            const origMethod = target[prop as keyof typeof target];
+            return function(propertyName: string) {
+              const val = (origMethod as Function).call(target, propertyName);
+              return colorSpaceReplacer(val);
+            };
+          }
+          const val = Reflect.get(target, prop);
+          if (typeof val === 'string') {
+            return colorSpaceReplacer(val);
+          }
+          if (typeof val === 'function') {
+            return val.bind(target);
+          }
+          return val;
+        }
+      }) as CSSStyleDeclaration;
+    };
+  } catch (e) {
+    console.error('Error patching getComputedStyle:', e);
+  }
+
   try {
     await html2pdf().from(element).set(options).save();
   } finally {
+    // Restore getComputedStyle
+    window.getComputedStyle = originalGetComputedStyle;
+
     // Restore rules in the forward/ascending order of their original indices
     // Reverse array because it was pushed in descending order (backwards iteration)
     for (const saved of oklabRules.reverse()) {
@@ -165,6 +305,7 @@ export async function safeGeneratePDFBlob(
   // @ts-ignore
   const html2pdf = (await import('html2pdf.js')).default;
   const oklabRules: SavedRule[] = [];
+  const originalGetComputedStyle = window.getComputedStyle;
 
   try {
     for (let i = 0; i < document.styleSheets.length; i++) {
@@ -195,10 +336,42 @@ export async function safeGeneratePDFBlob(
     console.error('Error pre-processing stylesheets for pdf generation:', e);
   }
 
+  // Monkey-patch window.getComputedStyle to replace any oklch/oklab colors with rgb on the fly
+  try {
+    // @ts-ignore
+    window.getComputedStyle = function (elt: Element, pseudoElt?: string | null) {
+      const style = originalGetComputedStyle.call(window, elt, pseudoElt);
+      return new Proxy(style, {
+        get(target, prop, receiver) {
+          if (prop === 'getPropertyValue') {
+            const origMethod = target[prop as keyof typeof target];
+            return function(propertyName: string) {
+              const val = (origMethod as Function).call(target, propertyName);
+              return colorSpaceReplacer(val);
+            };
+          }
+          const val = Reflect.get(target, prop);
+          if (typeof val === 'string') {
+            return colorSpaceReplacer(val);
+          }
+          if (typeof val === 'function') {
+            return val.bind(target);
+          }
+          return val;
+        }
+      }) as CSSStyleDeclaration;
+    };
+  } catch (e) {
+    console.error('Error patching getComputedStyle:', e);
+  }
+
   try {
     const blob = await html2pdf().from(element).set(options).output('blob');
     return blob;
   } finally {
+    // Restore getComputedStyle
+    window.getComputedStyle = originalGetComputedStyle;
+
     for (const saved of oklabRules.reverse()) {
       try {
         saved.sheet.insertRule(saved.cssText, saved.index);
