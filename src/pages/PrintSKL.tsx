@@ -3,7 +3,7 @@ import { useDocument } from 'react-firebase-hooks/firestore';
 import { doc } from 'firebase/firestore';
 import { db, getUserDoc, auth } from '../lib/firebase';
 import { QRCodeSVG } from 'qrcode.react';
-import { Student, SchoolConfig, GraduationConfig } from '../types';
+import { Student, SchoolConfig, GraduationConfig, SKDecisionConfig } from '../types';
 import { ChevronLeft, Printer, Download, Edit, ExternalLink, FileJson, Loader2, Mail } from 'lucide-react';
 import { calculateAverage, formatGrade, calculateSubjectFinal, cn, safeGeneratePDF, getActiveSubjects } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
@@ -189,6 +189,9 @@ export function PrintSKL() {
 import { forwardRef } from 'react';
 
 export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school: SchoolConfig, grad: GraduationConfig, userId?: string }>(({ student, school, grad, userId }, ref) => {
+  const [skDecisionDoc] = useDocument(getUserDoc('settings', 'sk_decision'));
+  const skDecision = skDecisionDoc?.data() as SKDecisionConfig | undefined;
+
   const activeSubjects = getActiveSubjects(school);
   const activeKeys = activeSubjects.map(sub => sub.key);
   const scheme = school?.semesterScheme || '9-12';
@@ -198,12 +201,11 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
   const verificationUrl = `${window.location.origin}/verify/${ownerUid}/${studentId}`;
   const qrValue = `NISN: ${student.nisn || ''}\nVerifikasi: ${verificationUrl}`;
   
-  const currentYear = grad?.academicYear ? (grad.academicYear.split('/')[1] || '2026') : '2026';
-  const displaySklNumber = student.sklNumber || (
-    grad?.sklNumber 
-      ? grad.sklNumber.replace('{nisn}', student.nisn || '').replace('{name}', student.name || '').replace('{year}', currentYear)
-      : `400.3.11/ ${student.nisn || '001'}-SD/ ${currentYear}`
-  );
+  const displaySklNumber = grad?.sklNumber || "...................";
+
+  const finalSkNumber = skDecision?.letterNumber || grad?.skNumber || "...................";
+  const finalSkDate = skDecision?.decisionDate || grad?.skDate || "..............";
+  const finalAcademicYear = skDecision?.academicYear || grad?.academicYear || "........";
 
   const layout = grad?.layout || { 
     fontSize: 14, 
@@ -337,8 +339,8 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
       </div>
 
       <p className="mb-4 text-justify leading-relaxed">
-        Berdasarkan Surat Keputusan Kepala Sekolah Nomor {grad.skNumber} tanggal {grad.skDate} tentang 
-        Penetapan Kelulusan Peserta Didik Tahun Pelajaran {grad.academicYear}, menerangkan bahwa :
+        Berdasarkan Surat Keputusan Kepala Sekolah Nomor {finalSkNumber} tanggal {finalSkDate} tentang 
+        Penetapan Kelulusan Peserta Didik Tahun Pelajaran {finalAcademicYear}, menerangkan bahwa :
       </p>
 
       {/* DATA DIRI */}
@@ -424,7 +426,7 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
 
         {/* Signature */}
         <div className="text-center w-64 relative">
-          <p>{school.kabupaten}, {grad.sklDate}</p>
+          <p>{grad.sklDate}</p>
           <p className="mb-4">Kepala,</p>
           
           <div className="relative mb-4 flex justify-center" style={{ height: `${school.signatureSpace ?? 96}px` }}>

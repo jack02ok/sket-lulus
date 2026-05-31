@@ -928,7 +928,7 @@ export function Settings() {
                   <h2 className="text-xl font-bold text-gray-900">Keterangan Lulus (SKL)</h2>
                 </div>
                 <div className="space-y-6">
-                  <Input label="Format Nomor SKL (Gunakan {nisn} untuk dinamis per siswa)" value={gradState.sklNumber || ''} onChange={v => setGradState({...gradState, sklNumber: v})} placeholder="Contoh: 400.3.11/ {nisn}-SD/ 2026" />
+                  <Input label="Nomor SKL" value={gradState.sklNumber || ''} onChange={v => setGradState({...gradState, sklNumber: v})} placeholder="Contoh: 400.3.11/ 001-SD/ 2026" />
                   <Input label="Nomor SK Kelulusan" value={gradState.skNumber} onChange={v => setGradState({...gradState, skNumber: v})} />
                   <Input label="Tanggal SK Kelulusan" value={gradState.skDate} onChange={v => setGradState({...gradState, skDate: v})} />
                   <Input label="Tanggal Terbit SKL" value={gradState.sklDate} onChange={v => setGradState({...gradState, sklDate: v})} />
