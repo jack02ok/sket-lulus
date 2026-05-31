@@ -280,11 +280,40 @@ export async function safeGeneratePDF(
     console.error('Error patching getComputedStyle:', e);
   }
 
+  const affectedStyles: { el: HTMLElement; shadow: string; border: string; outline: string }[] = [];
+  const stripPageStyles = (el: HTMLElement) => {
+    if (el && (el.classList.contains('shadow-2xl') || el === element)) {
+      affectedStyles.push({
+        el,
+        shadow: el.style.boxShadow,
+        border: el.style.border,
+        outline: el.style.outline
+      });
+      el.style.boxShadow = 'none';
+      el.style.border = 'none';
+      el.style.outline = 'none';
+    }
+    for (let i = 0; i < el.children.length; i++) {
+      const child = el.children[i] as HTMLElement;
+      if (child && child.nodeType === 1) {
+        stripPageStyles(child);
+      }
+    }
+  };
+
   try {
+    stripPageStyles(element);
     await html2pdf().from(element).set(options).save();
   } finally {
     // Restore getComputedStyle
     window.getComputedStyle = originalGetComputedStyle;
+
+    // Restore styles
+    for (const item of affectedStyles) {
+      item.el.style.boxShadow = item.shadow;
+      item.el.style.border = item.border;
+      item.el.style.outline = item.outline;
+    }
 
     // Restore rules in the forward/ascending order of their original indices
     // Reverse array because it was pushed in descending order (backwards iteration)
@@ -365,12 +394,41 @@ export async function safeGeneratePDFBlob(
     console.error('Error patching getComputedStyle:', e);
   }
 
+  const affectedStyles: { el: HTMLElement; shadow: string; border: string; outline: string }[] = [];
+  const stripPageStyles = (el: HTMLElement) => {
+    if (el && (el.classList.contains('shadow-2xl') || el === element)) {
+      affectedStyles.push({
+        el,
+        shadow: el.style.boxShadow,
+        border: el.style.border,
+        outline: el.style.outline
+      });
+      el.style.boxShadow = 'none';
+      el.style.border = 'none';
+      el.style.outline = 'none';
+    }
+    for (let i = 0; i < el.children.length; i++) {
+      const child = el.children[i] as HTMLElement;
+      if (child && child.nodeType === 1) {
+        stripPageStyles(child);
+      }
+    }
+  };
+
   try {
+    stripPageStyles(element);
     const blob = await html2pdf().from(element).set(options).output('blob');
     return blob;
   } finally {
     // Restore getComputedStyle
     window.getComputedStyle = originalGetComputedStyle;
+
+    // Restore styles
+    for (const item of affectedStyles) {
+      item.el.style.boxShadow = item.shadow;
+      item.el.style.border = item.border;
+      item.el.style.outline = item.outline;
+    }
 
     for (const saved of oklabRules.reverse()) {
       try {

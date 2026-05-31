@@ -404,8 +404,11 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
             )}
           </div>
 
-          <p className="font-bold border-b border-black w-fit mx-auto" style={{ borderBottomColor: '#000000' }}>{school.principalName || '-'}</p>
-          <p>NIP. {school.principalNip || '-'}</p>
+          <div className="w-fit mx-auto">
+            <p className="font-bold">{school.principalName || '-'}</p>
+            <div className="h-[1px] bg-black w-full" />
+          </div>
+          <p className="mt-1">NIP. {school.principalNip || '-'}</p>
         </div>
       </div>
     </div>

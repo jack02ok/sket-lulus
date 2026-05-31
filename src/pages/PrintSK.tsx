@@ -851,8 +851,11 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
               )}
             </div>
 
-            <p className="font-bold border-b border-black w-fit mx-auto mt-6" style={{ borderBottomColor: '#000000' }}>{school.principalName || '-'}</p>
-            <p className="text-[10px] mt-0.5">NIP. {school.principalNip || '-'}</p>
+            <div className="w-fit mx-auto mt-6">
+              <p className="font-bold">{school.principalName || '-'}</p>
+              <div className="h-[1px] bg-black w-full" />
+            </div>
+            <p className="text-[10px] mt-1">NIP. {school.principalNip || '-'}</p>
           </div>
         </div>
       </div>
@@ -930,8 +933,11 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
               )}
             </div>
 
-            <p className="font-bold border-b border-black w-fit mx-auto mt-4" style={{ borderBottomColor: '#000000' }}>{school.principalName || '-'}</p>
-            <p className="text-[10px] mt-0.5">NIP. {school.principalNip || '-'}</p>
+            <div className="w-fit mx-auto mt-4">
+              <p className="font-bold">{school.principalName || '-'}</p>
+              <div className="h-[1px] bg-black w-full" />
+            </div>
+            <p className="text-[10px] mt-1">NIP. {school.principalNip || '-'}</p>
           </div>
         </div>
       </div>
