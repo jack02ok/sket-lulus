@@ -4,7 +4,7 @@ import { db, getUserDoc, auth } from '../lib/firebase';
 import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, SKNRConfig } from '../types';
 import { ChevronLeft, Printer, Download, Loader2, ExternalLink, RefreshCw } from 'lucide-react';
-import { cn, safeGeneratePDF } from '../lib/utils';
+import { cn, safeGeneratePDF, getActiveSubjects } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
 import { useRef, useState, forwardRef, useEffect } from 'react';
 import { GoogleDriveUploadButton } from '../components/GoogleDriveUploadButton';
@@ -389,23 +389,11 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
   };
   const semesterText = `${totalSemesters} (${numWords[totalSemesters] || totalSemesters}) semester terakhir`;
 
-  const SUBJECT_LABELS: Record<string, string> = {
-    pabp: 'Pendidikan Agama dan Budi Pekerti',
-    pancasila: 'Pendidikan Pancasila',
-    indonesia: 'Bahasa Indonesia',
-    matematika: 'Matematika',
-    ipas: 'IPAS',
-    pjok: 'PJOK',
-    seni: 'Seni Budaya',
-    inggris: 'Bahasa Inggris',
-    mulok: 'Muatan Lokal Bahasa Sunda'
-  };
+  const activeSubjects = getActiveSubjects(school);
 
-  // Compute stats
-  const subjectsKeys = Object.keys(SUBJECT_LABELS);
-  
   // Calculate grades per subject
-  const gradesData = subjectsKeys.map(key => {
+  const gradesData = activeSubjects.map(sub => {
+    const key = sub.key;
     const sGrade = (student.grades as any)?.[key];
     const semValues = semesters.map(semNum => {
       const val = sGrade?.rapor?.[`s${semNum}`];
@@ -417,7 +405,7 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
 
     return {
       key,
-      label: SUBJECT_LABELS[key],
+      label: sub.label,
       semValues,
       sum,
       avg

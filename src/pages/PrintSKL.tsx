@@ -5,7 +5,7 @@ import { db, getUserDoc, auth } from '../lib/firebase';
 import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, GraduationConfig } from '../types';
 import { ChevronLeft, Printer, Download, Edit, ExternalLink, FileJson, Loader2, Mail } from 'lucide-react';
-import { calculateAverage, formatGrade, calculateSubjectFinal, cn, safeGeneratePDF } from '../lib/utils';
+import { calculateAverage, formatGrade, calculateSubjectFinal, cn, safeGeneratePDF, getActiveSubjects } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
 import { useRef, useEffect, useState } from 'react';
 
@@ -189,12 +189,22 @@ export function PrintSKL() {
 import { forwardRef } from 'react';
 
 export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school: SchoolConfig, grad: GraduationConfig, userId?: string }>(({ student, school, grad, userId }, ref) => {
+  const activeSubjects = getActiveSubjects(school);
+  const activeKeys = activeSubjects.map(sub => sub.key);
   const scheme = school?.semesterScheme || '9-12';
-  const avg = calculateAverage(student.grades, grad?.weighting, scheme);
+  const avg = calculateAverage(student.grades, grad?.weighting, scheme, activeKeys);
   const ownerUid = userId || auth.currentUser?.uid || 'verify';
   const studentId = student.id || 'placeholder';
   const verificationUrl = `${window.location.origin}/verify/${ownerUid}/${studentId}`;
   const qrValue = `NISN: ${student.nisn || ''}\nVerifikasi: ${verificationUrl}`;
+  
+  const currentYear = grad?.academicYear ? (grad.academicYear.split('/')[1] || '2026') : '2026';
+  const displaySklNumber = student.sklNumber || (
+    grad?.sklNumber 
+      ? grad.sklNumber.replace('{nisn}', student.nisn || '').replace('{name}', student.name || '').replace('{year}', currentYear)
+      : `400.3.11/ ${student.nisn || '001'}-SD/ ${currentYear}`
+  );
+
   const layout = grad?.layout || { 
     fontSize: 14, 
     showGrades: true, 
@@ -229,7 +239,7 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
     logoSize: 96
   };
 
-  const renderGradeRow = (id: number, label: string, subjectKey: keyof Student['grades']) => {
+  const renderGradeRow = (id: number, label: string, subjectKey: string) => {
     const grade = student.grades[subjectKey];
     // Safety check for legacy data if any
     const final = (typeof grade === 'number') ? grade : calculateSubjectFinal(grade, grad?.weighting, scheme);
@@ -323,7 +333,7 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
       {/* JUDUL */}
       <div className="text-center mb-6">
         <h3 className="text-lg font-bold border-b border-black w-fit mx-auto uppercase" style={{ borderBottomColor: '#000000' }}>Surat Keterangan Kelulusan</h3>
-        <p className="text-sm font-medium">Nomor : {grad.skNumber}</p>
+        <p className="text-sm font-medium">Nomor : {displaySklNumber}</p>
       </div>
 
       <p className="mb-4 text-justify leading-relaxed">
@@ -371,15 +381,7 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
               </tr>
             </thead>
             <tbody className="font-medium">
-              {renderGradeRow(1, 'Pendidikan Agama dan Budi Pekerti', 'pabp')}
-              {renderGradeRow(2, 'Pendidikan Pancasila', 'pancasila')}
-              {renderGradeRow(3, 'Bahasa Indonesia', 'indonesia')}
-              {renderGradeRow(4, 'Matematika', 'matematika')}
-              {renderGradeRow(5, 'Ilmu Pengetahuan Alam dan Sosial', 'ipas')}
-              {renderGradeRow(6, 'Pendidikan Jasmani Olahraga dan Kesehatan', 'pjok')}
-              {renderGradeRow(7, 'Seni dan Budaya', 'seni')}
-              {renderGradeRow(8, 'Bahasa Inggris', 'inggris')}
-              {renderGradeRow(9, 'Muatan Lokal Bahasa Sunda', 'mulok')}
+              {activeSubjects.map((sub, idx) => renderGradeRow(idx + 1, sub.label, sub.key))}
               <tr style={{ backgroundColor: 'rgba(0,0,0,0.02)', fontWeight: 'bold' }}>
                 <td colSpan={2} className="border border-black px-4 py-2 text-right" style={{ borderColor: '#000000' }}>Rata-rata</td>
                 <td className="border border-black" style={{ borderColor: '#000000' }}>{formatGrade(avg)}</td>

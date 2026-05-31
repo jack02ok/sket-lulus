@@ -38,6 +38,7 @@ import {
   OperationType,
   handleFirestoreError,
   calculateAverage,
+  getActiveSubjects,
 } from "../lib/utils";
 import { addActivityLog } from "../lib/activity";
 import * as XLSX from "xlsx";
@@ -49,6 +50,8 @@ export function Students() {
   );
   const [schoolDoc] = useDocument(getUserDoc("settings", "school"));
   const schoolConfig = schoolDoc?.exists() ? schoolDoc.data() : null;
+  const activeSubjects = getActiveSubjects(schoolConfig);
+  const activeKeys = activeSubjects.map(sub => sub.key);
   const semesterScheme = schoolConfig?.semesterScheme || "9-12";
   const [searchTerm, setSearchTerm] = useState("");
   const [graduationFilter, setGraduationFilter] = useState("ALL");
@@ -151,17 +154,10 @@ export function Students() {
   };
 
   const downloadTemplate = (prefilled: boolean = false) => {
-    const subjects = [
-      { key: "pabp", label: "PABP" },
-      { key: "pancasila", label: "Pancasila" },
-      { key: "indonesia", label: "B. Indonesia" },
-      { key: "matematika", label: "Matematika" },
-      { key: "ipas", label: "IPAS" },
-      { key: "pjok", label: "PJOK" },
-      { key: "seni", label: "Seni Budaya" },
-      { key: "inggris", label: "B. Inggris" },
-      { key: "mulok", label: "Mulok" },
-    ];
+    const subjects = activeSubjects.map(sub => ({
+      key: sub.key,
+      label: sub.label.replace("Pendidikan Agama & Budi Pekerti", "PABP").replace("Pendidikan ", "").replace("Muatan Lokal ", "")
+    }));
 
     const sems =
       semesterScheme === "7-12"
@@ -183,6 +179,7 @@ export function Students() {
           "Status Kelulusan (LULUS/TIDAK LULUS)": student.graduated || "LULUS",
           "Nomor Peserta Ujian": student.examNumber || "",
           "Nomor Ijazah": student.diplomaNumber || "",
+          "Nomor SKL": student.sklNumber || "",
         };
 
         subjects.forEach((sub) => {
@@ -206,6 +203,7 @@ export function Students() {
         "Status Kelulusan (LULUS/TIDAK LULUS)": "LULUS",
         "Nomor Peserta Ujian": "1-26-02-01-0001-001",
         "Nomor Ijazah": "DN-01/D-SD/K13/240001",
+        "Nomor SKL": "400.3.11/001/02.01-SD/2026",
       };
 
       subjects.forEach((sub) => {
@@ -388,11 +386,13 @@ export function Students() {
                     student.grades,
                     undefined,
                     semesterScheme,
+                    activeKeys,
                   );
                   const isSelected = selectedIds.has(student.id!);
                   const issues = getStudentIssues(
                     student,
                     semesterScheme as any,
+                    activeSubjects,
                   );
                   return (
                     <tr
@@ -647,6 +647,7 @@ export function Students() {
           onClose={() => setIsExcelModalOpen(false)}
           semesterScheme={semesterScheme as "7-11" | "7-12" | "9-12"}
           existingStudents={students}
+          activeSubjects={activeSubjects}
         />
       )}
 
@@ -666,10 +667,12 @@ function ExcelImportModal({
   onClose,
   semesterScheme,
   existingStudents,
+  activeSubjects,
 }: {
   onClose: () => void;
   semesterScheme: "7-11" | "7-12" | "9-12";
   existingStudents: Student[];
+  activeSubjects: any[];
 }) {
   const [fileData, setFileData] = useState<any[]>([]);
   const [headers, setHeaders] = useState<string[]>([]);
@@ -687,20 +690,14 @@ function ExcelImportModal({
     { key: "graduated", label: "Status Kelulusan (LULUS/TIDAK LULUS)" },
     { key: "examNumber", label: "Nomor Peserta Ujian" },
     { key: "diplomaNumber", label: "Nomor Ijazah" },
+    { key: "sklNumber", label: "Nomor SKL" },
   ];
 
   const subjectFields: { key: string; label: string }[] = [];
-  const subjectsMapping = [
-    { key: "pabp", label: "PABP" },
-    { key: "pancasila", label: "Pancasila" },
-    { key: "indonesia", label: "B. Indonesia" },
-    { key: "matematika", label: "Matematika" },
-    { key: "ipas", label: "IPAS" },
-    { key: "pjok", label: "PJOK" },
-    { key: "seni", label: "Seni Budaya" },
-    { key: "inggris", label: "B. Inggris" },
-    { key: "mulok", label: "Mulok" },
-  ];
+  const subjectsMapping = activeSubjects.map(sub => ({
+    key: sub.key,
+    label: sub.label.replace("Pendidikan Agama & Budi Pekerti", "PABP").replace("Pendidikan ", "").replace("Muatan Lokal ", "")
+  }));
 
   const semesters =
     semesterScheme === "7-12"
@@ -870,6 +867,11 @@ function ExcelImportModal({
         }
 
         if (existingStudent) {
+          const gradesPayload: Record<string, any> = {};
+          activeSubjects.forEach(sub => {
+            gradesPayload[sub.key] = createGradeObj(sub.key, existingStudent.grades?.[sub.key]);
+          });
+
           const payload = {
             name: finalName,
             nisn: studentNisn,
@@ -891,57 +893,35 @@ function ExcelImportModal({
               "diplomaNumber",
               existingStudent.diplomaNumber || "",
             ),
-            grades: {
-              pabp: createGradeObj("pabp", existingStudent.grades?.pabp),
-              pancasila: createGradeObj(
-                "pancasila",
-                existingStudent.grades?.pancasila,
-              ),
-              indonesia: createGradeObj(
-                "indonesia",
-                existingStudent.grades?.indonesia,
-              ),
-              matematika: createGradeObj(
-                "matematika",
-                existingStudent.grades?.matematika,
-              ),
-              ipas: createGradeObj("ipas", existingStudent.grades?.ipas),
-              pjok: createGradeObj("pjok", existingStudent.grades?.pjok),
-              seni: createGradeObj("seni", existingStudent.grades?.seni),
-              inggris: createGradeObj(
-                "inggris",
-                existingStudent.grades?.inggris,
-              ),
-              mulok: createGradeObj("mulok", existingStudent.grades?.mulok),
-            },
+            sklNumber: getMergedValue(
+              "sklNumber",
+              existingStudent.sklNumber || "",
+            ),
+            grades: gradesPayload,
             updatedAt: serverTimestamp(),
           };
 
           await updateDoc(getUserDoc("students", existingStudent.id), payload);
         } else {
-          const payload = {
-            name: finalName,
-            nisn: studentNisn,
-            birthPlace: String(getVal("birthPlace") || "").trim(),
-            birthDate: String(getVal("birthDate") || "").trim(),
-            parentName: String(getVal("parentName") || "").trim(),
-            graduated: graduatedStatus,
-            examNumber: String(getVal("examNumber") || "").trim(),
-            diplomaNumber: String(getVal("diplomaNumber") || "").trim(),
-            grades: {
-              pabp: createGradeObj("pabp"),
-              pancasila: createGradeObj("pancasila"),
-              indonesia: createGradeObj("indonesia"),
-              matematika: createGradeObj("matematika"),
-              ipas: createGradeObj("ipas"),
-              pjok: createGradeObj("pjok"),
-              seni: createGradeObj("seni"),
-              inggris: createGradeObj("inggris"),
-              mulok: createGradeObj("mulok"),
-            },
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          };
+            const gradesPayload: Record<string, any> = {};
+            activeSubjects.forEach(sub => {
+              gradesPayload[sub.key] = createGradeObj(sub.key);
+            });
+
+            const payload = {
+              name: finalName,
+              nisn: studentNisn,
+              birthPlace: String(getVal("birthPlace") || "").trim(),
+              birthDate: String(getVal("birthDate") || "").trim(),
+              parentName: String(getVal("parentName") || "").trim(),
+              graduated: graduatedStatus,
+              examNumber: String(getVal("examNumber") || "").trim(),
+              diplomaNumber: String(getVal("diplomaNumber") || "").trim(),
+              sklNumber: String(getVal("sklNumber") || "").trim(),
+              grades: gradesPayload,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            };
 
           await addDoc(getUserCollection("students"), payload);
         }
@@ -1240,6 +1220,7 @@ function BulkDeleteConfirmModal({
 const getStudentIssues = (
   student: Student,
   scheme: "7-11" | "7-12" | "9-12",
+  activeSubjects?: any[],
 ) => {
   const list: { type: "bio" | "grade"; msg: string }[] = [];
 
@@ -1251,35 +1232,25 @@ const getStudentIssues = (
     list.push({ type: "bio", msg: "Tanggal Lahir Kosong" });
 
   // Grades check
-  const subjectKeys = [
-    "pabp",
-    "pancasila",
-    "indonesia",
-    "matematika",
-    "ipas",
-    "pjok",
-    "seni",
-    "inggris",
-    "mulok",
+  const subjects = activeSubjects || [
+    { key: "pabp", label: "Agama" },
+    { key: "pancasila", label: "Pancasila" },
+    { key: "indonesia", label: "Indo" },
+    { key: "matematika", label: "MTK" },
+    { key: "ipas", label: "IPAS" },
+    { key: "pjok", label: "PJOK" },
+    { key: "seni", label: "Seni" },
+    { key: "inggris", label: "Inggris" },
+    { key: "mulok", label: "Mulok" }
   ];
-  const SHORT_SUBJECT_LABELS: Record<string, string> = {
-    pabp: "Agama",
-    pancasila: "Pancasila",
-    indonesia: "Indo",
-    matematika: "MTK",
-    ipas: "IPAS",
-    pjok: "PJOK",
-    seni: "Seni",
-    inggris: "Inggris",
-    mulok: "Mulok",
-  };
 
   if (!student.grades) {
     list.push({ type: "grade", msg: "Seluruh Nilai Kosong" });
   } else {
-    for (const key of subjectKeys) {
+    for (const sub of subjects) {
+      const key = sub.key;
       const g = student.grades[key as keyof typeof student.grades];
-      const label = SHORT_SUBJECT_LABELS[key] || key;
+      const label = sub.label.replace("Pendidikan Agama & Budi Pekerti", "PABP").replace("Pendidikan ", "").replace("Muatan Lokal ", "");
       if (!g) {
         list.push({ type: "grade", msg: `Nilai ${label} Kosong` });
         continue;

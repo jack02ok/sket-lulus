@@ -1,7 +1,26 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
-import { SubjectGrade } from '../types';
+import { SubjectGrade, CustomSubject, SchoolConfig } from '../types';
+
+export const DEFAULT_SUBJECTS: CustomSubject[] = [
+  { key: 'pabp', label: 'Pendidikan Agama & Budi Pekerti', isMulok: false },
+  { key: 'pancasila', label: 'Pendidikan Pancasila', isMulok: false },
+  { key: 'indonesia', label: 'Bahasa Indonesia', isMulok: false },
+  { key: 'matematika', label: 'Matematika', isMulok: false },
+  { key: 'ipas', label: 'IPAS (IPA & IPS)', isMulok: false },
+  { key: 'pjok', label: 'PJOK', isMulok: false },
+  { key: 'seni', label: 'Seni Budaya', isMulok: false },
+  { key: 'inggris', label: 'Bahasa Inggris', isMulok: false },
+  { key: 'mulok', label: 'Muatan Lokal Bahasa Sunda', isMulok: true }
+];
+
+export function getActiveSubjects(schoolConfig?: any): CustomSubject[] {
+  if (schoolConfig?.customSubjects && Array.isArray(schoolConfig.customSubjects) && schoolConfig.customSubjects.length > 0) {
+    return schoolConfig.customSubjects;
+  }
+  return DEFAULT_SUBJECTS;
+}
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -55,12 +74,21 @@ export function calculateSubjectFinal(
 export function calculateAverage(
   grades: Record<string, SubjectGrade | number>, 
   weighting?: { rapor: number, us: number },
-  scheme: '7-11' | '7-12' | '9-12' = '9-12'
+  scheme: '7-11' | '7-12' | '9-12' = '9-12',
+  activeKeys?: string[]
 ): number {
-  const subjects = Object.values(grades);
-  if (subjects.length === 0) return 0;
-  const finalGrades = subjects.map(s => calculateSubjectFinal(s, weighting, scheme));
-  return finalGrades.reduce((a, b) => a + b, 0) / finalGrades.length;
+  if (!grades) return 0;
+  const keys = activeKeys || ['pabp', 'pancasila', 'indonesia', 'matematika', 'ipas', 'pjok', 'seni', 'inggris', 'mulok'];
+  let sum = 0;
+  let count = 0;
+  keys.forEach(key => {
+    const val = grades[key];
+    if (val !== undefined) {
+      sum += calculateSubjectFinal(val, weighting, scheme);
+      count++;
+    }
+  });
+  return count > 0 ? sum / count : 0;
 }
 
 export enum OperationType {

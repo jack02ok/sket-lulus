@@ -5,7 +5,7 @@ import { db, getUserDoc, auth } from '../lib/firebase';
 import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, GraduationConfig, TranscriptConfig } from '../types';
 import { ChevronLeft, Printer, Download, Edit, ExternalLink, FileJson, Loader2 } from 'lucide-react';
-import { calculateAverage, formatGrade, calculateSubjectFinal, cn, safeGeneratePDF } from '../lib/utils';
+import { calculateAverage, formatGrade, calculateSubjectFinal, cn, safeGeneratePDF, getActiveSubjects } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
 import { useRef, useEffect, useState, forwardRef } from 'react';
 
@@ -178,6 +178,7 @@ export function PrintTranscript() {
 }
 
 export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student, school: SchoolConfig, transcript: TranscriptConfig, userId?: string }>(({ student, school, transcript, userId }, ref) => {
+  const activeSubjects = getActiveSubjects(school);
   const ownerUid = userId || auth.currentUser?.uid || 'verify';
   const studentId = student.id || 'placeholder';
   const verificationUrl = `${window.location.origin}/verify/${ownerUid}/${studentId}`;
@@ -217,7 +218,7 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
 
   const scheme = school?.semesterScheme || '9-12';
 
-  const renderGradeRow = (id: number, label: string, subjectKey: keyof Student['grades']) => {
+  const renderGradeRow = (id: number, label: string, subjectKey: string) => {
     const grade = student.grades[subjectKey];
     const final = (typeof grade === 'number') ? grade : calculateSubjectFinal(grade, transcript?.weighting, scheme);
     return (
@@ -360,15 +361,7 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
           </tr>
         </thead>
         <tbody>
-          {renderGradeRow(1, 'Pendidikan Agama dan Budi Pekerti', 'pabp')}
-          {renderGradeRow(2, 'Pendidikan Pancasila', 'pancasila')}
-          {renderGradeRow(3, 'Bahasa Indonesia', 'indonesia')}
-          {renderGradeRow(4, 'Matematika', 'matematika')}
-          {renderGradeRow(5, 'Ilmu Pengetahuan Alam dan Sosial', 'ipas')}
-          {renderGradeRow(6, 'Pendidikan Jasmani Olahraga dan Kesehatan', 'pjok')}
-          {renderGradeRow(7, 'Seni dan Budaya', 'seni')}
-          {renderGradeRow(8, 'Bahasa Inggris', 'inggris')}
-          {renderGradeRow(9, 'Muatan Lokal Bahasa Sunda', 'mulok')}
+          {activeSubjects.map((sub, idx) => renderGradeRow(idx + 1, sub.label, sub.key))}
         </tbody>
       </table>
 

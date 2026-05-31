@@ -5,20 +5,8 @@ import { db, auth, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student, SubjectGrade } from '../types';
 import { X } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { OperationType, handleFirestoreError, calculateSubjectFinal, cn } from '../lib/utils';
+import { OperationType, handleFirestoreError, calculateSubjectFinal, cn, getActiveSubjects } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
-
-const SUBJECT_LABELS: Record<string, string> = {
-  pabp: 'Pendidikan Agama & Budi Pekerti',
-  pancasila: 'Pendidikan Pancasila',
-  indonesia: 'Bahasa Indonesia',
-  matematika: 'Matematika',
-  ipas: 'IPAS (IPA & IPS)',
-  pjok: 'PJOK',
-  seni: 'Seni Budaya',
-  inggris: 'Bahasa Inggris',
-  mulok: 'Muatan Lokal Bahasa Sunda'
-};
 
 const initialSubjectGrade = (): SubjectGrade => ({
   rapor: { s7: 0, s8: 0, s9: 0, s10: 0, s11: 0, s12: 0 },
@@ -29,10 +17,12 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
   const [schoolDoc] = useDocument(getUserDoc('settings', 'school'));
   const schoolConfig = schoolDoc?.exists() ? schoolDoc.data() : null;
   const semesterScheme = (schoolConfig?.semesterScheme || '9-12') as '7-11' | '7-12' | '9-12';
+  const activeSubjects = getActiveSubjects(schoolConfig);
 
   const normalizeGrades = (grades: any) => {
     const normalized: Record<string, SubjectGrade> = {};
-    Object.keys(SUBJECT_LABELS).forEach(key => {
+    activeSubjects.forEach(sub => {
+      const key = sub.key;
       const val = grades?.[key];
       if (typeof val === 'number') {
         normalized[key] = {
@@ -62,7 +52,7 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
     if (student) {
       return {
         ...student,
-        grades: normalizeGrades(student.grades)
+        grades: {} // Will be filled below or on demand, but let's initialize it properly
       } as any;
     }
     return {
@@ -70,12 +60,41 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
       nisn: '',
       examNumber: '',
       diplomaNumber: '',
+      sklNumber: '',
       birthPlace: '',
       birthDate: '',
       parentName: '',
       graduated: 'LULUS',
-      grades: normalizeGrades({})
+      grades: {}
     };
+  });
+
+  // Since schoolConfig loads asynchronously, we should merge grades dynamically
+  const initializedGrades = { ...formData.grades } as Record<string, SubjectGrade>;
+  activeSubjects.forEach(sub => {
+    if (!initializedGrades[sub.key]) {
+      const val = student?.grades?.[sub.key];
+      if (typeof val === 'number') {
+        initializedGrades[sub.key] = {
+          rapor: { s7: val, s8: val, s9: val, s10: val, s11: val, s12: val },
+          us: val
+        };
+      } else if (val && val.rapor) {
+        initializedGrades[sub.key] = {
+          ...val,
+          rapor: {
+            s7: val.rapor.s7 !== undefined ? val.rapor.s7 : 0,
+            s8: val.rapor.s8 !== undefined ? val.rapor.s8 : 0,
+            s9: val.rapor.s9 !== undefined ? val.rapor.s9 : 0,
+            s10: val.rapor.s10 !== undefined ? val.rapor.s10 : 0,
+            s11: val.rapor.s11 !== undefined ? val.rapor.s11 : 0,
+            s12: val.rapor.s12 !== undefined ? val.rapor.s12 : 0,
+          }
+        };
+      } else {
+        initializedGrades[sub.key] = initialSubjectGrade();
+      }
+    }
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -86,8 +105,16 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
     }
     try {
       const { id, ...dataToSave } = formData as any;
+      const finalGrades = { ...initializedGrades };
+      // Make sure all active subjects are fully saved
+      activeSubjects.forEach(sub => {
+        if (!finalGrades[sub.key]) {
+          finalGrades[sub.key] = initialSubjectGrade();
+        }
+      });
       const finalData = {
         ...dataToSave,
+        grades: finalGrades,
         updatedAt: serverTimestamp()
       };
 
@@ -118,8 +145,7 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
   };
 
   const handleGradeChange = (subject: string, field: 'us' | 's7' | 's8' | 's9' | 's10' | 's11' | 's12', value: number) => {
-    const currentGrades = { ...formData.grades } as Record<string, SubjectGrade>;
-    const subjectGrade = { ...currentGrades[subject] };
+    const subjectGrade = { ...(initializedGrades[subject] || initialSubjectGrade()) };
 
     if (field === 'us') {
       subjectGrade.us = value;
@@ -130,7 +156,7 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
     setFormData({
       ...formData,
       grades: {
-        ...currentGrades,
+        ...initializedGrades,
         [subject]: subjectGrade
       } as any
     });
@@ -230,6 +256,16 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
                   onChange={e => setFormData({...formData, diplomaNumber: e.target.value})}
                 />
               </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Nomor SKL</label>
+                <input 
+                  type="text" 
+                  className="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-2 text-sm font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                  value={formData.sklNumber || ''}
+                  onChange={e => setFormData({...formData, sklNumber: e.target.value})}
+                  placeholder="Contoh: 400.3.11/001/02.01-SD/2026"
+                />
+              </div>
             </div>
           </div>
 
@@ -262,12 +298,13 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-105 dark:divide-gray-800/80">
-                  {Object.keys(SUBJECT_LABELS).map((key) => {
-                    const grade = (formData.grades as any)?.[key] as SubjectGrade;
+                  {activeSubjects.map((subject) => {
+                    const key = subject.key;
+                    const grade = (initializedGrades[key] || initialSubjectGrade()) as SubjectGrade;
                     const final = calculateSubjectFinal(grade, undefined, semesterScheme);
                     return (
                       <tr key={key} className="hover:bg-gray-50/40 dark:hover:bg-gray-850/20 transition-colors">
-                        <td className="px-4 py-3 font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">{SUBJECT_LABELS[key]}</td>
+                        <td className="px-4 py-3 font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">{subject.label}</td>
                         {(semesterScheme === '7-12' || semesterScheme === '7-11') && (
                           <>
                             <td className="px-1 py-1 bg-blue-50/10 dark:bg-blue-955/5">

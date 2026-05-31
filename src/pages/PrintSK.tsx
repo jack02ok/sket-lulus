@@ -900,7 +900,7 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
                   </td>
                 </tr>
               ) : (
-                (window.location.pathname.includes('/print/') ? graduatedStudents : graduatedStudents.slice(0, 20)).map((std, index) => (
+                graduatedStudents.map((std, index) => (
                    <tr key={std.id || index} className="align-middle">
                      <td className="border border-black text-center py-1.5">{index + 1}</td>
                      <td className="border border-black px-3 py-1.5 font-bold uppercase">{std.name}</td>
@@ -912,11 +912,6 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
               )}
             </tbody>
           </table>
-          {!window.location.pathname.includes('/print/') && graduatedStudents.length > 20 && (
-            <div className="p-3 text-[9px] text-gray-400 italic text-center font-sans">
-              Menampilkan 20 dari {graduatedStudents.length} siswa yang lulus. Gunakan preview Tab Baru untuk mencetak keseluruhan lampiran dokumen.
-            </div>
-          )}
         </div>
 
         {/* Footer Signature */}

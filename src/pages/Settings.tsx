@@ -634,8 +634,9 @@ export function Settings() {
                   <h2 className="text-xl font-bold text-gray-900">Keterangan Lulus (SKL)</h2>
                 </div>
                 <div className="space-y-6">
-                  <Input label="Nomor SK" value={gradState.skNumber} onChange={v => setGradState({...gradState, skNumber: v})} />
-                  <Input label="Tanggal SK" value={gradState.skDate} onChange={v => setGradState({...gradState, skDate: v})} />
+                  <Input label="Format Nomor SKL (Gunakan {nisn} untuk dinamis per siswa)" value={gradState.sklNumber || ''} onChange={v => setGradState({...gradState, sklNumber: v})} placeholder="Contoh: 400.3.11/ {nisn}-SD/ 2026" />
+                  <Input label="Nomor SK Kelulusan" value={gradState.skNumber} onChange={v => setGradState({...gradState, skNumber: v})} />
+                  <Input label="Tanggal SK Kelulusan" value={gradState.skDate} onChange={v => setGradState({...gradState, skDate: v})} />
                   <Input label="Tanggal Terbit SKL" value={gradState.sklDate} onChange={v => setGradState({...gradState, sklDate: v})} />
                   <Input label="Tahun Pelajaran" value={gradState.academicYear} onChange={v => setGradState({...gradState, academicYear: v})} />
                 </div>
@@ -1880,7 +1881,7 @@ function FileUpload({ label, currentUrl, onFileChange, onRemove }: { label: stri
   );
 }
 
-function Input({ label, value, onChange }: { label: string, value: string, onChange: (v: string) => void }) {
+function Input({ label, value, onChange, placeholder }: { label: string, value: string, onChange: (v: string) => void, placeholder?: string }) {
   return (
     <div className="space-y-1">
       <label className="text-xs font-bold uppercase tracking-wider text-gray-500">{label}</label>
@@ -1888,6 +1889,7 @@ function Input({ label, value, onChange }: { label: string, value: string, onCha
         type="text" 
         value={value || ''} 
         onChange={e => onChange(e.target.value)}
+        placeholder={placeholder}
         className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-medium transition-all focus:border-blue-500 focus:bg-white focus:outline-none"
       />
     </div>

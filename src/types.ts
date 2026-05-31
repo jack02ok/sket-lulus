@@ -10,6 +10,12 @@ export interface SubjectGrade {
   us: number;
 }
 
+export interface CustomSubject {
+  key: string;
+  label: string;
+  isMulok: boolean;
+}
+
 export interface Student {
   id?: string;
   name: string;
@@ -19,6 +25,7 @@ export interface Student {
   nisn: string;
   examNumber?: string;
   diplomaNumber?: string;
+  sklNumber?: string;
   graduated: 'LULUS' | 'TIDAK LULUS';
   grades: {
     pabp: SubjectGrade;
@@ -30,6 +37,7 @@ export interface Student {
     seni: SubjectGrade;
     inggris: SubjectGrade;
     mulok: SubjectGrade;
+    [key: string]: SubjectGrade;
   };
   createdAt?: any;
   updatedAt?: any;
@@ -64,6 +72,7 @@ export interface SchoolConfig {
   useEnvelopeHeaderImage?: boolean;
   principalName: string;
   principalNip: string;
+  customSubjects?: CustomSubject[];
 }
 
 export interface GoodConductConfig {
@@ -91,6 +100,7 @@ export interface GoodConductConfig {
 
 export interface GraduationConfig {
   skNumber: string;
+  sklNumber?: string;
   skDate: string;
   sklDate: string;
   academicYear: string;

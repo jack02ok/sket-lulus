@@ -3,7 +3,7 @@ import { collection, query, orderBy, doc, setDoc, limit } from 'firebase/firesto
 import { db, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, GraduationConfig, TranscriptConfig, ActivityLog } from '../types';
 import { Users, GraduationCap, CheckCircle, AlertCircle, FileText, Settings as SettingsIcon, Save, BarChart3, AlertTriangle, CheckCircle2, ArrowRight, Search, History, Clock, User, PlusCircle, Trash, Edit, Printer, Download, Database } from 'lucide-react';
-import { calculateAverage, formatGrade } from '../lib/utils';
+import { calculateAverage, formatGrade, getActiveSubjects } from '../lib/utils';
 import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
@@ -77,6 +77,9 @@ export function Dashboard() {
   const [valFilter, setValFilter] = useState<'all' | 'bio' | 'grade'>('all');
   const [visibleValCount, setVisibleValCount] = useState(5);
 
+  const activeSubjects = getActiveSubjects(school);
+  const activeKeys = activeSubjects.map(sub => sub.key);
+
   // Helper to check for specific issues
   const getStudentIssues = (student: Student, scheme: '7-11' | '7-12' | '9-12') => {
     const list: { type: 'bio' | 'grade'; msg: string }[] = [];
@@ -88,25 +91,13 @@ export function Dashboard() {
     if (!student.birthDate?.trim()) list.push({ type: 'bio', msg: 'Tanggal Lahir Kosong' });
 
     // Grades
-    const subjectKeys = ['pabp', 'pancasila', 'indonesia', 'matematika', 'ipas', 'pjok', 'seni', 'inggris', 'mulok'];
-    const SHORT_SUBJECT_LABELS: Record<string, string> = {
-      pabp: 'Agama',
-      pancasila: 'Pancasila',
-      indonesia: 'Indo',
-      matematika: 'MTK',
-      ipas: 'IPAS',
-      pjok: 'PJOK',
-      seni: 'Seni',
-      inggris: 'Inggris',
-      mulok: 'Mulok'
-    };
-
     if (!student.grades) {
       list.push({ type: 'grade', msg: 'Seluruh Nilai Kosong' });
     } else {
-      for (const key of subjectKeys) {
-        const g = student.grades[key as keyof typeof student.grades];
-        const label = SHORT_SUBJECT_LABELS[key] || key;
+      for (const sub of activeSubjects) {
+        const key = sub.key;
+        const g = student.grades[key];
+        const label = sub.label;
         if (!g) {
           list.push({ type: 'grade', msg: `Nilai ${label} Kosong` });
           continue;
@@ -167,7 +158,7 @@ export function Dashboard() {
   const averages = students
     .map(s => {
       if (!s.grades) return 0;
-      return calculateAverage(s.grades, gradState?.weighting, school?.semesterScheme || '9-12');
+      return calculateAverage(s.grades, gradState?.weighting, school?.semesterScheme || '9-12', activeKeys);
     })
     .filter(val => val > 0 && !isNaN(val));
 
