@@ -601,6 +601,16 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
     lineHeight: '1.25'
   };
 
+  const lampiranPageStyle = {
+    width: dims.width,
+    minHeight: dims.height,
+    padding: '15mm 20mm 15mm 20mm',
+    fontFamily: fontStyle,
+    boxSizing: 'border-box' as const,
+    color: '#000000',
+    lineHeight: '1.25'
+  };
+
   // Render header kop surat
   const renderHeader = () => {
     if (school.useFullHeaderImage && school.fullHeaderUrl) {
@@ -862,8 +872,8 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
 
       {/* -------------------- PAGE 3 (LAMPIRAN I) -------------------- */}
       <div
-        className="bg-white shadow-2xl border print:shadow-none print:border-none print:m-0 overflow-hidden break-inside-avoid relative page-break"
-        style={pageStyle}
+        className="bg-white shadow-2xl border print:shadow-none print:border-none print:m-0 relative page-break"
+        style={lampiranPageStyle}
       >
         <div className="text-right text-[10px] italic leading-relaxed border-b pb-2 mb-6 select-none font-sans">
           LAMPIRAN I KEPUTUSAN KEPALA SEKOLAH <br />

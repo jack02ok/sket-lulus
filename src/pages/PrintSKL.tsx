@@ -333,7 +333,7 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
       {/* JUDUL */}
       <div className="text-center mb-6">
         <h3 className="text-lg font-bold border-b border-black w-fit mx-auto uppercase" style={{ borderBottomColor: '#000000' }}>Surat Keterangan Kelulusan</h3>
-        <p className="text-sm font-medium">Nomor : {displaySklNumber}</p>
+        <p className="text-sm font-medium">Nomor : {grad.skNumber}</p>
       </div>
 
       <p className="mb-4 text-justify leading-relaxed">
