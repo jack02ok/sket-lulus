@@ -222,7 +222,7 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
     const grade = student.grades[subjectKey];
     const final = (typeof grade === 'number') ? grade : calculateSubjectFinal(grade, transcript?.weighting, scheme);
     return (
-      <tr>
+      <tr key={subjectKey}>
         <td className="border border-black p-1.5 text-center" style={{ borderColor: '#000000' }}>{id}</td>
         <td className="border border-black px-4 py-1.5 text-left" style={{ borderColor: '#000000' }}>{label}</td>
         <td className="border border-black text-center font-bold" style={{ borderColor: '#000000' }}>{formatGrade(final)}</td>
@@ -337,6 +337,11 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
             <td className="py-1">Nomor Induk Siswa Nasional</td>
             <td className="py-1">:</td>
             <td className="py-1">{student.nisn}</td>
+          </tr>
+          <tr>
+            <td className="py-1">Nomor Induk Peserta Didik (NIPD)</td>
+            <td className="py-1">:</td>
+            <td className="py-1">{student.nipd || '-'}</td>
           </tr>
           <tr>
             <td className="py-1">Nomor Ijazah</td>

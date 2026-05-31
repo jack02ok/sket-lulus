@@ -69,7 +69,9 @@ export function Students() {
   const filteredStudents = students.filter((s) => {
     const searchLower = searchTerm.toLowerCase();
     const matchesSearch =
-      s.name.toLowerCase().includes(searchLower) || s.nisn.includes(searchTerm);
+      s.name.toLowerCase().includes(searchLower) ||
+      s.nisn.includes(searchTerm) ||
+      (s.nipd && s.nipd.includes(searchTerm));
     const matchesStatus =
       graduationFilter === "ALL" || s.graduated === graduationFilter;
     return matchesSearch && matchesStatus;
@@ -173,6 +175,9 @@ export function Students() {
         const studentRow: any = {
           "Nama Lengkap": student.name || "",
           NISN: student.nisn || "",
+          NIPD: student.nipd || "",
+          "L/P (L/P)": student.gender || "L",
+          "Keterangan Verval": student.verval || "VALID",
           "Tempat Lahir": student.birthPlace || "",
           "Tanggal Lahir": student.birthDate || "",
           "Nama Orang Tua / Wali": student.parentName || "",
@@ -197,6 +202,9 @@ export function Students() {
       const templateData: any = {
         "Nama Lengkap": "AHMAD SUKRI",
         NISN: "0123456789",
+        NIPD: "12345678",
+        "L/P (L/P)": "L",
+        "Keterangan Verval": "VALID",
         "Tempat Lahir": "BOGOR",
         "Tanggal Lahir": "12 MEI 2012",
         "Nama Orang Tua / Wali": "ERIK RUSTAMAN",
@@ -381,7 +389,7 @@ export function Students() {
                   </td>
                 </tr>
               ) : (
-                filteredStudents.map((student) => {
+                filteredStudents.map((student, index) => {
                   const avg = calculateAverage(
                     student.grades,
                     undefined,
@@ -396,7 +404,7 @@ export function Students() {
                   );
                   return (
                     <tr
-                      key={student.id}
+                      key={student.id || student.nisn || index}
                       className={cn(
                         "hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors",
                         isSelected ? "bg-blue-50/50 dark:bg-blue-950/20" : "",
@@ -448,7 +456,8 @@ export function Students() {
                         </div>
                       </td>
                       <td className="px-6 py-4 font-mono text-gray-600 dark:text-gray-400">
-                        {student.nisn}
+                        <div>NISN: {student.nisn}</div>
+                        {student.nipd && <div className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">NIPD: {student.nipd}</div>}
                       </td>
                       <td className="px-6 py-4">
                         <span
@@ -684,6 +693,9 @@ function ExcelImportModal({
   const baseFields = [
     { key: "name", label: "Nama Lengkap" },
     { key: "nisn", label: "NISN" },
+    { key: "nipd", label: "NIPD" },
+    { key: "gender", label: "L/P (L/P)" },
+    { key: "verval", label: "Keterangan Verval" },
     { key: "birthPlace", label: "Tempat Lahir" },
     { key: "birthDate", label: "Tanggal Lahir" },
     { key: "parentName", label: "Nama Orang Tua / Wali" },
@@ -875,6 +887,18 @@ function ExcelImportModal({
           const payload = {
             name: finalName,
             nisn: studentNisn,
+            nipd: getMergedValue(
+              "nipd",
+              existingStudent.nipd || "",
+            ),
+            gender: getMergedValue(
+              "gender",
+              existingStudent.gender || "L",
+            ),
+            verval: getMergedValue(
+              "verval",
+              existingStudent.verval || "VALID",
+            ),
             birthPlace: getMergedValue(
               "birthPlace",
               existingStudent.birthPlace,
@@ -911,6 +935,9 @@ function ExcelImportModal({
             const payload = {
               name: finalName,
               nisn: studentNisn,
+              nipd: String(getVal("nipd") || "").trim(),
+              gender: String(getVal("gender") || "L").trim(),
+              verval: String(getVal("verval") || "VALID").trim(),
               birthPlace: String(getVal("birthPlace") || "").trim(),
               birthDate: String(getVal("birthDate") || "").trim(),
               parentName: String(getVal("parentName") || "").trim(),

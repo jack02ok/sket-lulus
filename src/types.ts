@@ -23,6 +23,9 @@ export interface Student {
   birthDate: string;
   parentName?: string;
   nisn: string;
+  nipd?: string;
+  gender?: string;
+  verval?: string;
   examNumber?: string;
   diplomaNumber?: string;
   sklNumber?: string;
@@ -123,6 +126,7 @@ export interface GraduationConfig {
     fontFamily: string;
     lineHeight: number;
     showQrCode?: boolean;
+    signatureSpace?: number;
   };
 }
 

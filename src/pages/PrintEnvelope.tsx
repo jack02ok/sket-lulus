@@ -281,6 +281,7 @@ export const EnvelopeTemplate = forwardRef<HTMLDivElement, { student: Student; s
               </h2>
               <p style={{ fontSize: `${layout.fontSize}px` }} className="font-mono">No. Peserta: <span className="font-bold">{student.examNumber || '-'}</span></p>
               <p style={{ fontSize: `${layout.fontSize}px` }} className="font-mono">NISN: <span className="font-bold">{student.nisn}</span></p>
+              {student.nipd && <p style={{ fontSize: `${layout.fontSize}px` }} className="font-mono">NIPD: <span className="font-bold">{student.nipd}</span></p>}
            </div>
         </div>
       </div>

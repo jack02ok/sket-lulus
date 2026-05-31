@@ -272,6 +272,11 @@ export const SKKBTemplate = forwardRef<HTMLDivElement, { student: Student; schoo
             <span className="font-bold">{student.nisn}</span>
           </div>
           <div className="flex">
+            <span className="w-40 shrink-0">NIPD</span>
+            <span className="mr-2">:</span>
+            <span className="font-bold">{student.nipd || '-'}</span>
+          </div>
+          <div className="flex">
             <span className="w-40 shrink-0">Tempat, Tanggal Lahir</span>
             <span className="mr-2">:</span>
             <span className="uppercase">{student.birthPlace}, {student.birthDate}</span>

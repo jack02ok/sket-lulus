@@ -244,10 +244,10 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
     // Safety check for legacy data if any
     const final = (typeof grade === 'number') ? grade : calculateSubjectFinal(grade, grad?.weighting, scheme);
     return (
-      <tr>
-        <td className="border border-black p-1.5" style={{ borderColor: '#000000' }}>{id}</td>
-        <td className="border border-black px-4 text-left" style={{ borderColor: '#000000' }}>{label}</td>
-        <td className="border border-black" style={{ borderColor: '#000000' }}>{formatGrade(final)}</td>
+      <tr key={subjectKey}>
+        <td className="border border-black p-1.5 text-center" style={{ borderColor: '#000000' }}>{id}</td>
+        <td className="border border-black px-4 text-left font-normal" style={{ borderColor: '#000000' }}>{label}</td>
+        <td className="border border-black p-1.5 text-center" style={{ borderColor: '#000000' }}>{formatGrade(final)}</td>
       </tr>
     );
   };
@@ -333,11 +333,11 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
       {/* JUDUL */}
       <div className="text-center mb-6">
         <h3 className="text-lg font-bold border-b border-black w-fit mx-auto uppercase" style={{ borderBottomColor: '#000000' }}>Surat Keterangan Kelulusan</h3>
-        <p className="text-sm font-medium">Nomor : {grad.skNumber}</p>
+        <p className="text-sm font-medium">Nomor : {displaySklNumber}</p>
       </div>
 
       <p className="mb-4 text-justify leading-relaxed">
-        Berdasarkan Surat Keputusan Kepala Sekolah Nomor : {grad.skNumber} tanggal {grad.skDate} tentang 
+        Berdasarkan Surat Keputusan Kepala Sekolah Nomor {grad.skNumber} tanggal {grad.skDate} tentang 
         Penetapan Kelulusan Peserta Didik Tahun Pelajaran {grad.academicYear}, menerangkan bahwa :
       </p>
 
@@ -345,46 +345,54 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
       <table className="w-full mb-6">
         <tbody>
           <tr>
-            <td className="w-48 py-1">Nama Lengkap</td>
-            <td className="w-4 py-1">:</td>
-            <td className="py-1 font-bold">{student.name.toUpperCase()}</td>
+            <td className="w-64 py-1 text-left">Nama Lengkap</td>
+            <td className="w-4 py-1 text-left">:</td>
+            <td className="py-1 text-left font-bold">{student.name.toUpperCase()}</td>
           </tr>
           <tr>
-            <td className="py-1">Tempat, Tanggal Lahir</td>
-            <td className="py-1">:</td>
-            <td className="py-1">{student.birthPlace}, {student.birthDate}</td>
+            <td className="py-1 text-left">Tempat, Tanggal Lahir</td>
+            <td className="py-1 text-left">:</td>
+            <td className="py-1 text-left">{student.birthPlace}, {student.birthDate}</td>
           </tr>
           <tr>
-            <td className="py-1">Nomor Induk Siswa Nasional</td>
-            <td className="py-1">:</td>
-            <td className="py-1 tracking-wider">{student.nisn}</td>
+            <td className="py-1 text-left">Nomor Induk Siswa Nasional</td>
+            <td className="py-1 text-left">:</td>
+            <td className="py-1 text-left tracking-wider">{student.nisn}</td>
           </tr>
+          {student.nipd && (
+            <tr>
+              <td className="py-1 text-left">Nomor Induk Peserta Didik (NIPD)</td>
+              <td className="py-1 text-left">:</td>
+              <td className="py-1 text-left tracking-wider">{student.nipd}</td>
+            </tr>
+          )}
           <tr>
-            <td className="py-1">Dinyatakan</td>
-            <td className="py-1">:</td>
-            <td className="py-1 font-bold text-lg">{student.graduated}</td>
+            <td className="py-1 text-left">Dinyatakan</td>
+            <td className="py-1 text-left">:</td>
+            <td className="py-1 text-left font-bold text-lg">{student.graduated}</td>
           </tr>
         </tbody>
       </table>
 
       {layout.showGrades && (
         <>
-          <p className="mb-2">Dengan rincian nilai sebagai berikut</p>
+          <p className="mb-2 text-justify">Dengan rincian nilai sebagai berikut</p>
 
           {/* TABEL NILAI */}
-          <table className="w-full border-2 border-black mb-6 text-center text-[0.9em]" style={{ borderColor: '#000000' }}>
+          <table className="w-full border-collapse border border-black mb-6 text-center text-[0.9em]" style={{ borderColor: '#000000' }}>
             <thead style={{ backgroundColor: '#f3f4f6' }}>
               <tr>
-                <th className="border border-black px-2 py-2 w-12" style={{ borderColor: '#000000' }}>No.</th>
-                <th className="border border-black px-4 py-2 text-left" style={{ borderColor: '#000000' }}>Mata Pelajaran</th>
-                <th className="border border-black px-4 py-2 w-28" style={{ borderColor: '#000000' }}>Nilai</th>
+                <th className="border border-black px-2 py-2 w-12 text-center font-bold" style={{ borderColor: '#000000' }}>No.</th>
+                <th className="border border-black px-4 py-2 text-center font-bold" style={{ borderColor: '#000000' }}>Mata Pelajaran</th>
+                <th className="border border-black px-4 py-2 w-28 text-center font-bold" style={{ borderColor: '#000000' }}>Nilai</th>
               </tr>
             </thead>
             <tbody className="font-medium">
               {activeSubjects.map((sub, idx) => renderGradeRow(idx + 1, sub.label, sub.key))}
-              <tr style={{ backgroundColor: 'rgba(0,0,0,0.02)', fontWeight: 'bold' }}>
-                <td colSpan={2} className="border border-black px-4 py-2 text-right" style={{ borderColor: '#000000' }}>Rata-rata</td>
-                <td className="border border-black" style={{ borderColor: '#000000' }}>{formatGrade(avg)}</td>
+              <tr style={{ fontWeight: 'bold' }}>
+                <td className="border border-black p-1.5" style={{ borderColor: '#000000' }}></td>
+                <td className="border border-black px-4 py-1.5 text-right font-bold" style={{ borderColor: '#000000' }}>Rata - rata</td>
+                <td className="border border-black p-1.5 text-center font-bold" style={{ borderColor: '#000000' }}>{formatGrade(avg)}</td>
               </tr>
             </tbody>
           </table>
@@ -392,8 +400,8 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
       )}
 
       <p className="mb-4 text-justify leading-relaxed">
-        Demikian surat keterangan ini dibuat, untuk dipergunakan sebagaimana mestinya dan berlaku sampai 
-        diterbitkannya ijazah
+        Demikian surat keterangan ini dibuat, untuk dapat dipergunakan sebagaimana mestinya dan berlaku sampai 
+        diterbitkannya ijazah.
       </p>
 
       {/* TTD SECTION & QR CODE */}
@@ -416,10 +424,10 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
 
         {/* Signature */}
         <div className="text-center w-64 relative">
-          <p>{grad.sklDate}</p>
-          <p className="mb-4">Kepala Sekolah,</p>
+          <p>{school.kabupaten}, {grad.sklDate}</p>
+          <p className="mb-4">Kepala,</p>
           
-          <div className="relative h-24 mb-4 flex justify-center">
+          <div className="relative mb-4 flex justify-center" style={{ height: `${layout.signatureSpace ?? 96}px` }}>
             {school.signatureUrl && (
               <img 
                 src={school.signatureUrl} 
@@ -437,10 +445,9 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
           </div>
 
           <div className="w-fit mx-auto mt-6">
-            <div className="h-[1px] bg-black w-40 mx-auto mb-1.5" />
-            <p className="font-bold">{school.principalName}</p>
+            <p className="font-bold underline">{school.principalName}</p>
+            {school.principalNip && <p className="text-xs">NIP. {school.principalNip}</p>}
           </div>
-          <p className="mt-1">NIP. {school.principalNip}</p>
         </div>
       </div>
     </div>

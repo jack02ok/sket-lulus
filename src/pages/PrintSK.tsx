@@ -875,19 +875,32 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
         className="bg-white shadow-2xl border print:shadow-none print:border-none print:m-0 relative page-break"
         style={lampiranPageStyle}
       >
-        <div className="text-right text-[10px] italic leading-relaxed border-b pb-2 mb-6 select-none font-sans">
-          LAMPIRAN I KEPUTUSAN KEPALA SEKOLAH <br />
-          NOMOR : {letterNumber} <br />
-          TENTANG : PENETAPAN KELULUSAN PESERTA DIDIK TAHUN AJARAN {academicYear}
+        <div className="mb-6 select-none leading-relaxed border-b pb-3 flex justify-start">
+          <table className="text-left font-serif w-full" style={{ fontSize: `${fontSize - 1.5}px` }}>
+            <tbody>
+              <tr>
+                <td className="align-top pr-2 w-20">Lampiran</td>
+                <td className="align-top pr-2">:</td>
+                <td className="align-top font-bold">Surat Keputusan Penetapan Kelulusan Peserta Didik Tahun Ajaran {academicYear}</td>
+              </tr>
+              <tr>
+                <td className="align-top pr-2">Nomor</td>
+                <td className="align-top pr-2">:</td>
+                <td className="align-top font-bold">{letterNumber || '………………..,…………….'}</td>
+              </tr>
+              <tr>
+                <td className="align-top pr-2">Tanggal</td>
+                <td className="align-top pr-2">:</td>
+                <td className="align-top font-bold">{decisionDate}</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
         <div className="text-center mb-6">
           <h2 className="text-sm font-bold uppercase tracking-wider">
-            DAFTAR PESERTA DIDIK YANG DINYATAKAN LULUS
+            DAFTAR LULUSAN PESERTA DIDIK
           </h2>
-          <p className="text-xs font-medium uppercase mt-1">
-            {school.schoolName} TAHUN AJARAN {academicYear}
-          </p>
         </div>
 
         {/* Student Table */}
@@ -895,37 +908,51 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
           <table className="w-full border-collapse border border-black" style={{ fontSize: `${fontSize - 1}px` }}>
             <thead>
               <tr className="bg-gray-50/10">
-                <th className="border border-black py-2 px-1 text-center w-8">No</th>
-                <th className="border border-black py-2 px-3 text-left font-bold w-1/3">Nama Lengkap</th>
-                <th className="border border-black py-2 px-3 text-center font-bold">Tempat, Tanggal Lahir</th>
-                <th className="border border-black py-2 px-2 text-center font-bold w-28">NISN</th>
-                <th className="border border-black py-2 px-2 text-center font-bold w-24">Keterangan</th>
+                <th className="border border-black py-2 px-1 text-center w-10 font-bold uppercase">NO</th>
+                <th className="border border-black py-2 px-2 text-center font-bold uppercase w-32">NISN</th>
+                <th className="border border-black py-2 px-2 text-center font-bold uppercase w-32">NIPD</th>
+                <th className="border border-black py-2 px-3 text-left font-bold uppercase">NAMA PESERTA DIDIK</th>
+                <th className="border border-black py-2 px-1 text-center w-12 font-bold uppercase">L/P</th>
+                <th className="border border-black py-2 px-2 text-center font-bold uppercase w-48">KETERANGAN VERVAL *</th>
               </tr>
             </thead>
             <tbody>
               {graduatedStudents.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-24 text-center text-gray-400 font-semibold italic">
+                  <td colSpan={6} className="py-24 text-center text-gray-400 font-semibold italic">
                     Belum ada siswa yang dinyatakan LULUS dalam sistem.
                   </td>
                 </tr>
               ) : (
-                graduatedStudents.map((std, index) => (
-                   <tr key={std.id || index} className="align-middle">
-                     <td className="border border-black text-center py-1.5">{index + 1}</td>
-                     <td className="border border-black px-3 py-1.5 font-bold uppercase">{std.name}</td>
-                     <td className="border border-black px-3 py-1.5 text-center">{std.birthPlace}, {std.birthDate}</td>
-                     <td className="border border-black text-center py-1.5 font-mono font-medium">{std.nisn}</td>
-                     <td className="border border-black text-center py-1.5 font-bold text-green-600 uppercase">LULUS</td>
-                   </tr>
-                ))
+                graduatedStudents.map((std, index) => {
+                  const getVervalValue = (val: string | undefined) => {
+                    if (!val) return 'VALiD';
+                    if (val.toUpperCase() === 'VALID') return 'VALiD';
+                    return val;
+                  };
+                  return (
+                    <tr key={std.id || index} className="align-middle">
+                      <td className="border border-black text-center py-1.5">{index + 1}</td>
+                      <td className="border border-black text-center py-1.5 font-mono">{std.nisn}</td>
+                      <td className="border border-black text-center py-1.5 font-mono">{std.nipd || '-'}</td>
+                      <td className="border border-black px-3 py-1.5 font-bold uppercase">{std.name}</td>
+                      <td className="border border-black text-center py-1.5 font-medium">{std.gender || 'L'}</td>
+                      <td className="border border-black text-center py-1.5 font-bold uppercase tracking-wide">{getVervalValue(std.verval)}</td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
 
+        {/* Footnote matching screenshot */}
+        <div className="text-[11px] italic text-gray-700 dark:text-gray-300 mb-6 font-serif select-none">
+          *) diisi VALID atau RESIDU, sesuai data DNS pada Manajemen Ijazah
+        </div>
+
         {/* Footer Signature */}
-        <div className="flex justify-end p-4 mt-8">
+        <div className="flex justify-end p-4 mt-4">
           <div className="text-center w-72 relative select-none" style={{ fontSize: `${fontSize}px` }}>
             <p className="mb-14">Kepala Sekolah,</p>
 

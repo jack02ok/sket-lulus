@@ -213,13 +213,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       <div className="space-y-3.5 max-h-[340px] overflow-y-auto pr-1">
                         <div className="rounded-xl bg-blue-50/50 dark:bg-blue-950/20 p-3.5 border border-blue-100/50 dark:border-blue-900/40">
                           <div className="flex items-center justify-between mb-1.5">
-                            <span className="text-xs font-black text-blue-700 dark:text-blue-300">v3.4.2-Release (Rilis Terbaru)</span>
+                            <span className="text-xs font-black text-blue-700 dark:text-blue-300">v3.4.3-Release (Rilis Terbaru)</span>
                             <span className="text-[9px] bg-emerald-500/10 px-2 py-0.5 rounded text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-black uppercase tracking-wider">Aktif</span>
                           </div>
                           <ul className="text-[11px] text-gray-600 dark:text-gray-400 list-disc list-inside space-y-1 font-medium leading-relaxed">
-                            <li><b>Lampiran SK Kelulusan:</b> Memperbaiki sistem tata letak/pagination daftar siswa lulus pada lampiran SK Kasek agar otomatis mengalir multi-halaman tanpa batasan tinggi halaman (`overflow-hidden`), memastikan seluruh jumlah siswa tercetak utuh.</li>
-                            <li><b>Nomor Rujukan SKL:</b> Meluruskan rujukan nomor Surat Keterangan Lulus (SKL) agar secara konsisten mengacu pada Surat Keputusan Kepala Sekolah / SK Kelulusan.</li>
+                            <li><b>Manajemen Mata Pelajaran Dinamik:</b> Pengguna kini dapat menambahkan, mengedit, menghapus, atau mengatur ulang urutan mata pelajaran umum maupun muatan lokal (mulok) langsung melalui Tab Identitas Sekolah di Menu Pengaturan.</li>
+                            <li><b>Sinkronisasi Otomatis:</b> Semua mata pelajaran baru yang dibuat akan langsung tersinkronisasi ke form input nilai siswa, SKL, Transkrip, dan SKNR secara real-time.</li>
                           </ul>
+                        </div>
+
+                        <div className="border-l-2 border-blue-500 pl-3 py-0.5 ml-1">
+                          <div className="flex items-center justify-between">
+                            <p className="text-xs font-black text-gray-800 dark:text-gray-200">v3.4.2-Release</p>
+                            <span className="text-[10px] text-gray-400 dark:text-gray-550 font-mono">31 Mei 2026</span>
+                          </div>
+                          <p className="text-[11px] text-gray-550 dark:text-gray-400 mt-1 leading-relaxed font-semibold">
+                            Sistem penataan daftar siswa lulus (lampiran SK) mengalir multi-halaman & rujukan nomor rujukan SKL diselaraskan merujuk SK Kelulusan Kasek.
+                          </p>
                         </div>
 
                         <div className="border-l-2 border-blue-500 pl-3 py-0.5 ml-1">

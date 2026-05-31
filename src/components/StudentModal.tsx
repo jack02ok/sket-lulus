@@ -16,8 +16,12 @@ const initialSubjectGrade = (): SubjectGrade => ({
 export function StudentModal({ student, onClose }: { student: Student | null, onClose: () => void }) {
   const [schoolDoc] = useDocument(getUserDoc('settings', 'school'));
   const schoolConfig = schoolDoc?.exists() ? schoolDoc.data() : null;
+  const [gradDoc] = useDocument(getUserDoc('settings', 'graduation'));
+  const gradConfig = gradDoc?.exists() ? gradDoc.data() : null;
   const semesterScheme = (schoolConfig?.semesterScheme || '9-12') as '7-11' | '7-12' | '9-12';
   const activeSubjects = getActiveSubjects(schoolConfig);
+  const raporWeight = gradConfig?.weighting?.rapor ?? 70;
+  const usWeight = gradConfig?.weighting?.us ?? 30;
 
   const normalizeGrades = (grades: any) => {
     const normalized: Record<string, SubjectGrade> = {};
@@ -58,6 +62,7 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
     return {
       name: '',
       nisn: '',
+      nipd: '',
       examNumber: '',
       diplomaNumber: '',
       sklNumber: '',
@@ -199,6 +204,38 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
                 />
               </div>
               <div className="space-y-1">
+                <label className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">NIPD</label>
+                <input 
+                  type="text" 
+                  className="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-2 text-sm font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                  value={formData.nipd || ''}
+                  onChange={e => setFormData({...formData, nipd: e.target.value})}
+                  placeholder="Nomor Induk Peserta Didik"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">L/P (Jenis Kelamin)</label>
+                <select 
+                  className="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-2 text-sm font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all cursor-pointer"
+                  value={formData.gender || ''}
+                  onChange={e => setFormData({...formData, gender: e.target.value})}
+                >
+                  <option value="">Pilih</option>
+                  <option value="L">L (Laki-laki)</option>
+                  <option value="P">P (Perempuan)</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Keterangan Verval</label>
+                <input 
+                  type="text" 
+                  className="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-2 text-sm font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                  value={formData.verval || ''}
+                  onChange={e => setFormData({...formData, verval: e.target.value})}
+                  placeholder="VALID / RESIDU"
+                />
+              </div>
+              <div className="space-y-1">
                 <label className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Status Kelulusan</label>
                 <select 
                   className="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-2 text-sm font-bold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all cursor-pointer"
@@ -273,7 +310,7 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
             <div className="bg-gray-55 dark:bg-gray-950 p-4 border-b border-gray-100 dark:border-gray-800">
               <h3 className="text-sm font-bold text-gray-900 dark:text-white border-l-4 border-blue-600 pl-3">Input Nilai Rapor & US</h3>
               <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-1 pl-4 uppercase tracking-widest font-bold">
-                Bobot: Rata-rata Rapor (70%) + US (30%) ({semesterScheme === '7-12' ? 'Semester 7-12' : semesterScheme === '7-11' ? 'Semester 7-11' : 'Semester 9-12'})
+                Mengacu Pembobotan Nilai SKL: Rata-rata Rapor ({raporWeight}%) + US ({usWeight}%) ({semesterScheme === '7-12' ? 'Semester 7-12' : semesterScheme === '7-11' ? 'Semester 7-11' : 'Semester 9-12'})
               </p>
             </div>
             <div className="overflow-x-auto">

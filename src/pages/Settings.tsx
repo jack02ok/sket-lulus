@@ -3,9 +3,9 @@ import { useSearchParams } from 'react-router-dom';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db, auth, getUserDoc } from '../lib/firebase';
-import { SchoolConfig, GraduationConfig, Student, TranscriptConfig, EnvelopeConfig, GoodConductConfig, SKDecisionConfig, SKNRConfig } from '../types';
-import { Save, School, Award, CheckCircle2, Layout as LayoutIcon, Image as ImageIcon, Loader2, Maximize2, Move, Type, Paperclip, X, FileText, Mail, Settings as SettingsIcon, ShieldCheck, Plus, Trash2, Sun, Moon } from 'lucide-react';
-import { OperationType, handleFirestoreError, cn } from '../lib/utils';
+import { SchoolConfig, GraduationConfig, Student, TranscriptConfig, EnvelopeConfig, GoodConductConfig, SKDecisionConfig, SKNRConfig, CustomSubject } from '../types';
+import { Save, School, Award, CheckCircle2, Layout as LayoutIcon, Image as ImageIcon, Loader2, Maximize2, Move, Type, Paperclip, X, FileText, Mail, Settings as SettingsIcon, ShieldCheck, Plus, Trash2, Sun, Moon, ArrowUp, ArrowDown, Pencil, RotateCcw, BookOpen } from 'lucide-react';
+import { OperationType, handleFirestoreError, cn, DEFAULT_SUBJECTS } from '../lib/utils';
 import { LogoUpload } from '../components/LogoUpload';
 import { useTheme } from '../components/ThemeContext';
 import { SKLTemplate } from './PrintSKL';
@@ -93,7 +93,8 @@ export function Settings() {
       margins: { top: 20, right: 20, bottom: 20, left: 20 },
       fontFamily: 'serif',
       lineHeight: 1.25,
-      showQrCode: true
+      showQrCode: true,
+      signatureSpace: 96
     }
   });
 
@@ -223,6 +224,105 @@ export function Settings() {
       seni: dummySubject(87.25),
       inggris: dummySubject(85.0),
       mulok: dummySubject(89.0)
+    }
+  };
+
+  const [newSubName, setNewSubName] = useState('');
+  const [newSubKey, setNewSubKey] = useState('');
+  const [newSubIsMulok, setNewSubIsMulok] = useState(false);
+  const [editingSubKey, setEditingSubKey] = useState<string | null>(null);
+
+  const handleNameChange = (val: string) => {
+    setNewSubName(val);
+    if (!editingSubKey) {
+      const keyVal = val.toLowerCase()
+        .replace(/[^a-z0-9]/g, '_')
+        .replace(/_+/g, '_')
+        .replace(/^_+|_+$/g, '');
+      setNewSubKey(keyVal);
+    }
+  };
+
+  const getSubjectsList = () => {
+    return schoolState.customSubjects || DEFAULT_SUBJECTS;
+  };
+
+  const handleAddOrEditSubject = () => {
+    if (!newSubName.trim() || !newSubKey.trim()) {
+      alert('Nama dan Kode database mata pelajaran tidak boleh kosong!');
+      return;
+    }
+
+    const currentList = [...getSubjectsList()];
+
+    if (editingSubKey) {
+      const idx = currentList.findIndex(s => s.key === editingSubKey);
+      if (idx !== -1) {
+        currentList[idx] = {
+          key: newSubKey,
+          label: newSubName,
+          isMulok: newSubIsMulok
+        };
+      }
+      setEditingSubKey(null);
+    } else {
+      if (currentList.some(s => s.key === newSubKey)) {
+        alert('Kode database mata pelajaran sudah digunakan! Gunakan kode unik lain.');
+        return;
+      }
+      currentList.push({
+        key: newSubKey,
+        label: newSubName,
+        isMulok: newSubIsMulok
+      });
+    }
+
+    setSchoolState(prev => ({ ...prev, customSubjects: currentList }));
+    setNewSubName('');
+    setNewSubKey('');
+    setNewSubIsMulok(false);
+  };
+
+  const handleStartEditSubject = (sub: CustomSubject) => {
+    setEditingSubKey(sub.key);
+    setNewSubName(sub.label);
+    setNewSubKey(sub.key);
+    setNewSubIsMulok(sub.isMulok);
+  };
+
+  const handleCancelEdit = () => {
+    setEditingSubKey(null);
+    setNewSubName('');
+    setNewSubKey('');
+    setNewSubIsMulok(false);
+  };
+
+  const handleDeleteSubject = (key: string) => {
+    if (confirm('Apakah Anda yakin ingin menghapus mata pelajaran ini?')) {
+      const currentList = getSubjectsList().filter(s => s.key !== key);
+      setSchoolState(prev => ({ ...prev, customSubjects: currentList }));
+      if (editingSubKey === key) {
+        handleCancelEdit();
+      }
+    }
+  };
+
+  const handleMoveSubject = (index: number, direction: 'up' | 'down') => {
+    const list = [...getSubjectsList()];
+    const targetIdx = direction === 'up' ? index - 1 : index + 1;
+    if (targetIdx < 0 || targetIdx >= list.length) return;
+
+    const temp = list[index];
+    list[index] = list[targetIdx];
+    list[targetIdx] = temp;
+
+    setSchoolState(prev => ({ ...prev, customSubjects: list }));
+  };
+
+  const handleResetSubjectsToDefault = () => {
+    if (confirm('Apakah Anda yakin ingin mengembalikan daftar mata pelajaran ke pengaturan default kurikulum? Semua mata pelajaran kustom tambahan Anda akan terhapus.')) {
+      setSchoolState(prev => ({ ...prev, customSubjects: DEFAULT_SUBJECTS }));
+      handleCancelEdit();
     }
   };
 
@@ -622,6 +722,177 @@ export function Settings() {
                 </div>
               </div>
             </div>
+
+            {/* Kolom Kanan: Manajemen Mata Pelajaran */}
+            <div className="space-y-8 animate-in fade-in duration-500">
+              <div className="rounded-2xl border bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800 p-8 shadow-sm">
+                <div className="mb-6 flex items-center justify-between border-b pb-4 border-gray-200 dark:border-gray-800">
+                  <div className="flex items-center gap-3">
+                    <BookOpen className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                    <h2 className="text-xl font-bold text-gray-900 dark:text-white">Mata Pelajaran Kelulusan</h2>
+                  </div>
+                  <button
+                    onClick={handleResetSubjectsToDefault}
+                    title="Reset ke Default Kurikulum"
+                    className="flex items-center gap-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-2.5 py-1.5 text-[11px] font-bold text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    Reset Default
+                  </button>
+                </div>
+
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-6 leading-relaxed">
+                  Kelola daftar mata pelajaran yang akan dicetak pada lembar Kelulusan (SKL, Transkrip, SKNR) dan form input nilai. Susun urutan dengan tombol panah.
+                </p>
+
+                {/* List mata pelajaran */}
+                <div className="space-y-2 mb-8 max-h-[380px] overflow-y-auto pr-1">
+                  {getSubjectsList().map((sub, index) => (
+                    <div 
+                      key={sub.key} 
+                      className={cn(
+                        "flex items-center justify-between p-3 rounded-xl border text-sm transition-all",
+                        editingSubKey === sub.key
+                          ? "border-blue-500 bg-blue-50/30 dark:bg-blue-950/10"
+                          : "border-gray-150 dark:border-gray-850 bg-gray-50/50 dark:bg-gray-900/40"
+                      )}
+                    >
+                      <div className="flex items-center gap-3">
+                        {/* Drag / Move buttons */}
+                        <div className="flex flex-col gap-0.5">
+                          <button
+                            disabled={index === 0}
+                            onClick={() => handleMoveSubject(index, 'up')}
+                            className="text-gray-400 hover:text-gray-700 disabled:opacity-20 disabled:hover:text-gray-400 dark:hover:text-gray-200 transition-all pointer-events-auto cursor-pointer"
+                            title="Pindahkan ke Atas"
+                          >
+                            <ArrowUp className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            disabled={index === getSubjectsList().length - 1}
+                            onClick={() => handleMoveSubject(index, 'down')}
+                            className="text-gray-400 hover:text-gray-700 disabled:opacity-20 disabled:hover:text-gray-400 dark:hover:text-gray-200 transition-all pointer-events-auto cursor-pointer"
+                            title="Pindahkan ke Bawah"
+                          >
+                            <ArrowDown className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+
+                        <div>
+                          <p className="font-bold text-gray-850 dark:text-gray-200">{sub.label}</p>
+                          <p className="text-[10px] font-mono text-gray-450 dark:text-gray-500 mt-0.5">Key: {sub.key}</p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <span className={cn(
+                          "px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider border",
+                          sub.isMulok
+                            ? "bg-amber-100/40 dark:bg-amber-950/10 text-amber-700 dark:text-amber-400 border-amber-200/40 dark:border-amber-900/30"
+                            : "bg-blue-50 dark:bg-blue-950/20 text-blue-700 dark:text-blue-300 border-blue-100 dark:border-blue-900/30"
+                        )}>
+                          {sub.isMulok ? 'Mulok' : 'Umum'}
+                        </span>
+
+                        <div className="flex items-center gap-1 border-l pl-2 dark:border-gray-800">
+                          <button
+                            onClick={() => handleStartEditSubject(sub)}
+                            className="p-1 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-all cursor-pointer"
+                            title="Edit Mata Pelajaran"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteSubject(sub.key)}
+                            className="p-1 text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition-all cursor-pointer"
+                            title="Hapus Mata Pelajaran"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Form Tambah/Edit */}
+                <div className="border-t pt-6 border-gray-150 dark:border-gray-800">
+                  <h3 className="text-xs font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-4">
+                    {editingSubKey ? 'Ubah Mata Pelajaran' : 'Tambah Mata Pelajaran Baru'}
+                  </h3>
+
+                  <div className="space-y-4">
+                    <div>
+                      <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 block mb-1.5">Nama Mata Pelajaran</label>
+                      <input
+                        type="text"
+                        value={newSubName}
+                        onChange={e => handleNameChange(e.target.value)}
+                        placeholder="Contoh: Bahasa Sunda, IPA, IPS"
+                        className="w-full rounded-lg border border-gray-200 bg-gray-50 dark:bg-gray-950 px-3 py-2 text-sm font-semibold text-gray-800 dark:text-white transition-all focus:border-blue-500 focus:bg-white focus:outline-none border-gray-200 dark:border-gray-800"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-[10px] font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 block mb-1.5">
+                        Kode Unik (Key Database / huruf kecil & tanpa spasi)
+                      </label>
+                      <input
+                        type="text"
+                        value={newSubKey}
+                        onChange={e => setNewSubKey(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
+                        disabled={!!editingSubKey}
+                        placeholder="Contoh: bhs_sunda, ipas"
+                        className="w-full rounded-lg border border-gray-200 bg-gray-50 dark:bg-gray-950 disabled:bg-gray-100 dark:disabled:bg-gray-900 disabled:text-gray-400 px-3 py-2 text-sm font-semibold text-gray-800 dark:text-white transition-all focus:border-blue-500 focus:bg-white focus:outline-none border-gray-200 dark:border-gray-800"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-2 py-2">
+                      <input
+                        type="checkbox"
+                        id="newSubIsMulok"
+                        checked={newSubIsMulok}
+                        onChange={e => setNewSubIsMulok(e.target.checked)}
+                        className="rounded border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 text-blue-600 focus:ring-blue-500 h-4 w-4"
+                      />
+                      <label htmlFor="newSubIsMulok" className="text-xs font-bold text-gray-600 dark:text-gray-400 cursor-pointer select-none">
+                        Mata Pelajaran ini adalah Muatan Lokal (Mulok)
+                      </label>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-2">
+                      <button
+                        onClick={handleAddOrEditSubject}
+                        className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 text-xs shadow-md transition-all active:scale-95 cursor-pointer"
+                      >
+                        {editingSubKey ? (
+                          <>
+                            <Save className="h-3.5 w-3.5" />
+                            Simpan Perubahan
+                          </>
+                        ) : (
+                          <>
+                            <Plus className="h-3.5 w-3.5" />
+                            Tambah Pelajaran
+                          </>
+                        )}
+                      </button>
+
+                      {editingSubKey && (
+                        <button
+                          onClick={handleCancelEdit}
+                          className="rounded-lg border border-gray-300 dark:border-gray-700 font-bold hover:bg-gray-50 dark:hover:bg-gray-800 px-4 py-2 text-xs text-gray-600 dark:text-gray-400 transition-all cursor-pointer"
+                        >
+                          Batal
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
           </div>
         )}
 
@@ -769,6 +1040,21 @@ export function Settings() {
                         onChange={e => setGradState({
                           ...gradState,
                           layout: { ...gradState.layout!, lineHeight: parseFloat(e.target.value) || 1.25 }
+                        })}
+                        className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="flex justify-between items-center">
+                        <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Jarak Tanda Tangan (Titimangsa)</label>
+                        <span className="text-xs font-black text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">{gradState.layout?.signatureSpace ?? 96} px</span>
+                      </div>
+                      <input 
+                        type="range" min="20" max="200" step="4"
+                        value={gradState.layout?.signatureSpace ?? 96}
+                        onChange={e => setGradState({
+                          ...gradState,
+                          layout: { ...gradState.layout!, signatureSpace: parseInt(e.target.value) || 96 }
                         })}
                         className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
                       />
