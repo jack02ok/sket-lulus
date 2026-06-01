@@ -568,6 +568,10 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
   fontSize = 11,
   paperSize = 'A4'
 }, ref) => {
+  const sortedGraduatedStudents = [...graduatedStudents].sort((a, b) => 
+    (a.name || '').localeCompare(b.name || '', 'id')
+  );
+
   const header = school.headerSettings || {
     fontSizeKab: 14,
     fontSizeDinas: 16,
@@ -916,14 +920,14 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
               </tr>
             </thead>
             <tbody>
-              {graduatedStudents.length === 0 ? (
+              {sortedGraduatedStudents.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-24 text-center text-gray-400 font-semibold italic">
                     Belum ada siswa yang dinyatakan LULUS dalam sistem.
                   </td>
                 </tr>
               ) : (
-                graduatedStudents.map((std, index) => {
+                sortedGraduatedStudents.map((std, index) => {
                   const getVervalValue = (val: string | undefined) => {
                     if (!val) return 'VALiD';
                     if (val.toUpperCase() === 'VALID') return 'VALiD';
