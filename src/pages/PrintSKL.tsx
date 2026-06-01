@@ -4,13 +4,14 @@ import { doc } from 'firebase/firestore';
 import { db, getUserDoc, auth } from '../lib/firebase';
 import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, GraduationConfig, SKDecisionConfig } from '../types';
-import { ChevronLeft, Printer, Download, Edit, ExternalLink, FileJson, Loader2, Mail } from 'lucide-react';
+import { ChevronLeft, Printer, Download, Edit, ExternalLink, FileJson, Loader2, Mail, Eye } from 'lucide-react';
 import { calculateAverage, formatGrade, calculateSubjectFinal, cn, safeGeneratePDF, getActiveSubjects } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
 import { useRef, useEffect, useState } from 'react';
 
 import { StudentModal } from '../components/StudentModal';
 import { GoogleDriveUploadButton } from '../components/GoogleDriveUploadButton';
+import { PDFPreviewModal } from '../components/PDFPreviewModal';
 
 export function PrintSKL() {
   const { id } = useParams<{ id: string }>();
@@ -24,6 +25,7 @@ export function PrintSKL() {
   
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const templateRef = useRef<HTMLDivElement>(null);
 
   const student = studentDoc?.data() as Student;
@@ -138,6 +140,13 @@ export function PrintSKL() {
             Cetak Amplop
           </button>
           <button 
+            onClick={() => setIsPreviewOpen(true)}
+            className="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100 shadow-sm transition-colors"
+          >
+            <Eye className="h-4 w-4" />
+            Pratinjau PDF
+          </button>
+          <button 
             onClick={handleDownloadPDF}
             disabled={isExporting}
             className={cn(
@@ -182,6 +191,14 @@ export function PrintSKL() {
       {isEditModalOpen && (
         <StudentModal student={student} onClose={() => setIsEditModalOpen(false)} />
       )}
+
+      <PDFPreviewModal
+        isOpen={isPreviewOpen}
+        onClose={() => setIsPreviewOpen(false)}
+        elementRef={templateRef}
+        pdfOptions={pdfOptions}
+        title={`Pratinjau PDF SKL - ${student?.name || ''}`}
+      />
     </div>
   );
 }
@@ -335,7 +352,7 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
 
       {/* JUDUL */}
       <div className="text-center mb-6">
-        <h3 className="text-lg font-bold border-b border-black w-fit mx-auto uppercase" style={{ borderBottomColor: '#000000' }}>Surat Keterangan Kelulusan</h3>
+        <h3 className="text-lg font-bold border-b border-black pb-1.5 w-fit mx-auto uppercase" style={{ borderBottomColor: '#000000' }}>Surat Keterangan Kelulusan</h3>
         <p className="text-sm font-medium">Nomor : {displaySklNumber}</p>
       </div>
 

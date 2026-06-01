@@ -4,11 +4,12 @@ import { doc } from 'firebase/firestore';
 import { db, getUserDoc, auth } from '../lib/firebase';
 import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, GoodConductConfig } from '../types';
-import { ChevronLeft, Printer, Download, Loader2 } from 'lucide-react';
+import { ChevronLeft, Printer, Download, Loader2, Eye } from 'lucide-react';
 import { cn, safeGeneratePDF, formatIndonesianDate } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
 import { useRef, useState, forwardRef, useEffect } from 'react';
 import { GoogleDriveUploadButton } from '../components/GoogleDriveUploadButton';
+import { PDFPreviewModal } from '../components/PDFPreviewModal';
 
 export function PrintGoodConduct() {
   const { id } = useParams<{ id: string }>();
@@ -21,6 +22,7 @@ export function PrintGoodConduct() {
   const [skkbDoc, skkbLoading] = useDocument(getUserDoc('settings', 'good_conduct'));
   
   const [isExporting, setIsExporting] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const templateRef = useRef<HTMLDivElement>(null);
 
   const student = studentDoc?.data() as Student;
@@ -114,6 +116,13 @@ export function PrintGoodConduct() {
         </div>
         <div className="flex items-center gap-3">
           <button 
+            onClick={() => setIsPreviewOpen(true)}
+            className="flex items-center gap-2 rounded-xl bg-white border-2 border-blue-100 px-6 py-3 font-bold text-blue-700 shadow-sm transition-all hover:bg-blue-50 cursor-pointer"
+          >
+            <Eye className="h-5 w-5" />
+            Pratinjau PDF
+          </button>
+          <button 
             onClick={handleDownloadPDF}
             disabled={isExporting}
             className="flex items-center gap-2 rounded-xl bg-white border-2 border-gray-100 px-6 py-3 font-bold text-gray-700 shadow-sm transition-all hover:bg-gray-50 disabled:opacity-50"
@@ -144,6 +153,14 @@ export function PrintGoodConduct() {
             <SKKBTemplate ref={templateRef} student={student} school={school} config={config} />
          </div>
       </div>
+
+      <PDFPreviewModal
+        isOpen={isPreviewOpen}
+        onClose={() => setIsPreviewOpen(false)}
+        elementRef={templateRef}
+        pdfOptions={pdfOptions}
+        title={`Pratinjau PDF SKKB - ${student?.name || ''}`}
+      />
     </div>
   );
 }

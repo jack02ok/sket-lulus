@@ -292,16 +292,18 @@ export function BulkPrintEnvelope() {
       </div>
 
       {/* Hidden container specifically for clean combined PDF export */}
-      <div 
-        ref={pdfExportRef} 
-        className="absolute left-[-9999px] top-[-9999px] bg-white block"
-        style={{ position: 'absolute' }}
-      >
-        {selectedStudents.map((student, idx) => (
-          <div key={student.id} className={cn("relative bg-white break-before-page break-inside-avoid")}>
-            <EnvelopeTemplate student={student} school={school} config={envelope} />
-          </div>
-        ))}
+      <div className="fixed left-0 top-0 w-0 h-0 overflow-hidden pointer-events-none" data-html2canvas-ignore="true">
+        <div 
+          ref={pdfExportRef} 
+          className="bg-white block"
+          style={{ width: envelope?.layout?.paperSize === '230x110' ? '869px' : (envelope?.layout?.paperSize === 'A4' ? '794px' : '816px') }}
+        >
+          {selectedStudents.map((student, idx) => (
+            <div key={student.id} className={cn("relative bg-white break-before-page break-inside-avoid")}>
+              <EnvelopeTemplate student={student} school={school} config={envelope} />
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

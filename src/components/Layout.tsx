@@ -213,13 +213,24 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       <div className="space-y-3.5 max-h-[340px] overflow-y-auto pr-1">
                         <div className="rounded-xl bg-blue-50/50 dark:bg-blue-950/20 p-3.5 border border-blue-100/50 dark:border-blue-900/40">
                           <div className="flex items-center justify-between mb-1.5">
-                            <span className="text-xs font-black text-blue-700 dark:text-blue-300">v3.5.0-Release (Rilis Terbaru)</span>
+                            <span className="text-xs font-black text-blue-700 dark:text-blue-300">v3.6.0-Release (Rilis Terbaru)</span>
                             <span className="text-[9px] bg-emerald-500/10 px-2 py-0.5 rounded text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-black uppercase tracking-wider">Aktif</span>
                           </div>
                           <ul className="text-[11px] text-gray-600 dark:text-gray-400 list-disc list-inside space-y-1 font-medium leading-relaxed">
-                            <li><b>Cadangan & Pemulihan Database (Backup JSON):</b> Ditambahkan tab "Cadangan Data" pada Pengaturan yang memungkinkan Anda mengunduh salinan cadangan dari seluruh basis data (siswa, nilai, dan semua konfigurasi) ke dalam satu file berkas JSON lokal untuk memulihkannya kembali secara utuh.</li>
-                            <li><b>Penyelarasan Cerdas Nomor SKL:</b> Pengisian nomor SKL pada edit siswa / import Excel menjadi opsional. Jika dikosongkan, sistem akan mengalirkan dan mencetak SKL menggunakan Nomor SKL Utama yang ditentukan secara global di menu Pengaturan.</li>
+                            <li><b>Optimasi Unduh PDF Massal:</b> Memperbaiki bug unduh dokumen massal (SKL, Transkrip, Amplop, SKKB) yang sebelumnya terkadang kosong atau blank akibat timing rendering canvas off-screen.</li>
+                            <li><b>Peningkatan Render & Memori:</b> Memindahkan kontainer cetak tersembunyi ke viewport luar yang aman serta menyertakan micro-delay 200ms saat siklus cetak massal agar proses flushing memori dan paint browser berjalan lancar sebelum file ZIP diproduksi.</li>
+                            <li><b>Pratinjau PDF Terintegrasi:</b> Panel pratinjau dokumen interaktif dinamis yang sangat andal kini tersedia di seluruh layar cetak sebelum file diunduh ke komputer Anda.</li>
                           </ul>
+                        </div>
+
+                        <div className="border-l-2 border-blue-500 pl-3 py-0.5 ml-1">
+                          <div className="flex items-center justify-between">
+                            <p className="text-xs font-black text-gray-800 dark:text-gray-200">v3.5.0-Release</p>
+                            <span className="text-[10px] text-gray-400 dark:text-gray-550 font-mono">1 Juni 2026</span>
+                          </div>
+                          <p className="text-[11px] text-gray-550 dark:text-gray-400 mt-1 leading-relaxed font-semibold">
+                            Sistem Cadangan & Pemulihan database (Backup & Restore JSON) mandiri serta penyelarasan cerdas Nomor SKL secara dinamis menggunakan Nomor Rujukan Utama di Pengaturan.
+                          </p>
                         </div>
 
                         <div className="border-l-2 border-blue-500 pl-3 py-0.5 ml-1">

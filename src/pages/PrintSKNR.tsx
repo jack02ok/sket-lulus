@@ -3,11 +3,12 @@ import { useDocument } from 'react-firebase-hooks/firestore';
 import { db, getUserDoc, auth } from '../lib/firebase';
 import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, SKNRConfig } from '../types';
-import { ChevronLeft, Printer, Download, Loader2, ExternalLink, RefreshCw } from 'lucide-react';
+import { ChevronLeft, Printer, Download, Loader2, ExternalLink, RefreshCw, Eye } from 'lucide-react';
 import { cn, safeGeneratePDF, getActiveSubjects } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
 import { useRef, useState, forwardRef, useEffect } from 'react';
 import { GoogleDriveUploadButton } from '../components/GoogleDriveUploadButton';
+import { PDFPreviewModal } from '../components/PDFPreviewModal';
 
 export function PrintSKNR() {
   const { id } = useParams<{ id: string }>();
@@ -20,6 +21,7 @@ export function PrintSKNR() {
   const [sknrDoc, sknrLoading] = useDocument(auth.currentUser ? getUserDoc('settings', 'sknr') : null);
 
   const [isExporting, setIsExporting] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const templateRef = useRef<HTMLDivElement>(null);
 
   // States for user-controlled letter parameters
@@ -217,6 +219,13 @@ export function PrintSKNR() {
         </div>
         <div className="flex items-center gap-3">
           <button
+            onClick={() => setIsPreviewOpen(true)}
+            className="flex items-center gap-2 rounded-xl bg-white border-2 border-blue-100 px-6 py-3 font-bold text-blue-700 shadow-sm transition-all hover:bg-blue-50 cursor-pointer"
+          >
+            <Eye className="h-5 w-5" />
+            Pratinjau PDF
+          </button>
+          <button
             onClick={handleDownloadPDF}
             disabled={isExporting}
             className="flex items-center gap-2 rounded-xl bg-white border-2 border-gray-100 px-6 py-3 font-bold text-gray-700 shadow-sm transition-all hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
@@ -329,6 +338,14 @@ export function PrintSKNR() {
           </div>
         </div>
       </div>
+
+      <PDFPreviewModal
+        isOpen={isPreviewOpen}
+        onClose={() => setIsPreviewOpen(false)}
+        elementRef={templateRef}
+        pdfOptions={pdfOptions}
+        title={`Pratinjau PDF SKNR - ${student?.name || ''}`}
+      />
     </div>
   );
 }
@@ -551,7 +568,7 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
             <tr className="align-top">
               <td className="py-0.5">Nomor Induk Siswa (NIS)</td>
               <td className="py-0.5">:</td>
-              <td className="py-0.5">{student.examNumber || '-'}</td>
+              <td className="py-0.5">{student.nipd || '-'}</td>
             </tr>
             <tr className="align-top">
               <td className="py-0.5">Nomor Induk Siswa Nasional (NISN)</td>

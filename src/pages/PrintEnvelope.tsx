@@ -3,11 +3,12 @@ import { useDocument } from 'react-firebase-hooks/firestore';
 import { doc } from 'firebase/firestore';
 import { db, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, EnvelopeConfig } from '../types';
-import { ChevronLeft, Printer, Download, Loader2 } from 'lucide-react';
+import { ChevronLeft, Printer, Download, Loader2, Eye } from 'lucide-react';
 import { useRef, useState, forwardRef } from 'react';
 import { addActivityLog } from '../lib/activity';
 import { cn, safeGeneratePDF } from '../lib/utils';
 import { GoogleDriveUploadButton } from '../components/GoogleDriveUploadButton';
+import { PDFPreviewModal } from '../components/PDFPreviewModal';
 
 export const DEFAULT_ENVELOPE_CONFIG: EnvelopeConfig = {
   layout: {
@@ -40,6 +41,7 @@ export function PrintEnvelope() {
   const [envDoc, envLoading] = useDocument(getUserDoc('settings', 'envelope'));
   
   const [isExporting, setIsExporting] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const templateRef = useRef<HTMLDivElement>(null);
 
   const student = studentDoc?.data() as Student;
@@ -118,6 +120,13 @@ export function PrintEnvelope() {
         </div>
         <div className="flex items-center gap-3 w-max select-none">
           <button 
+            onClick={() => setIsPreviewOpen(true)}
+            className="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100 shadow-sm transition-colors cursor-pointer"
+          >
+            <Eye className="h-4 w-4" />
+            Pratinjau PDF
+          </button>
+          <button 
             onClick={handleDownloadPDF}
             disabled={isExporting}
             className={cn(
@@ -151,6 +160,14 @@ export function PrintEnvelope() {
             <EnvelopeTemplate ref={templateRef} student={student} school={school} config={envelope} />
          </div>
       </div>
+
+      <PDFPreviewModal
+        isOpen={isPreviewOpen}
+        onClose={() => setIsPreviewOpen(false)}
+        elementRef={templateRef}
+        pdfOptions={pdfOptions}
+        title={`Pratinjau PDF Amplop - ${student?.name || ''}`}
+      />
     </div>
   );
 }

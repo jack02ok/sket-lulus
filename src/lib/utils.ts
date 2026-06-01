@@ -329,10 +329,25 @@ export async function safeGeneratePDF(
     }
   };
 
+  const hadAbsolute = element.classList.contains('absolute') || element.style.position === 'absolute' || element.style.left.includes('-') || element.style.top.includes('-');
+  const origStyleLeft = element.style.left;
+  const origStyleTop = element.style.top;
+  const origStylePosition = element.style.position;
+
   try {
+    if (hadAbsolute) {
+      element.style.position = 'relative';
+      element.style.left = '0px';
+      element.style.top = '0px';
+    }
     stripPageStyles(element);
     await html2pdf().from(element).set(options).save();
   } finally {
+    if (hadAbsolute) {
+      element.style.position = origStylePosition;
+      element.style.left = origStyleLeft;
+      element.style.top = origStyleTop;
+    }
     // Restore getComputedStyle
     window.getComputedStyle = originalGetComputedStyle;
 
@@ -443,11 +458,26 @@ export async function safeGeneratePDFBlob(
     }
   };
 
+  const hadAbsolute = element.classList.contains('absolute') || element.style.position === 'absolute' || element.style.left.includes('-') || element.style.top.includes('-');
+  const origStyleLeft = element.style.left;
+  const origStyleTop = element.style.top;
+  const origStylePosition = element.style.position;
+
   try {
+    if (hadAbsolute) {
+      element.style.position = 'relative';
+      element.style.left = '0px';
+      element.style.top = '0px';
+    }
     stripPageStyles(element);
     const blob = await html2pdf().from(element).set(options).output('blob');
     return blob;
   } finally {
+    if (hadAbsolute) {
+      element.style.position = origStylePosition;
+      element.style.left = origStyleLeft;
+      element.style.top = origStyleTop;
+    }
     // Restore getComputedStyle
     window.getComputedStyle = originalGetComputedStyle;
 
@@ -493,6 +523,9 @@ export async function generateBulkPDFsToZip(
       ...options,
       filename
     };
+    
+    // Non-blocking micro-delay giving browser window breathing space to flush paint & run GC
+    await new Promise(resolve => setTimeout(resolve, 200));
     
     const blob = await safeGeneratePDFBlob(child, childOptions);
     zip.file(filename, blob);

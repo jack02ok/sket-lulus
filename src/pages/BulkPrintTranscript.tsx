@@ -323,18 +323,20 @@ export function BulkPrintTranscript() {
       </div>
 
       {/* Hidden container specifically for clean combined PDF export */}
-      <div 
-        ref={pdfExportRef} 
-        className="absolute left-[-9999px] top-[-9999px] bg-white block w-full"
-        style={{ width: '100%', position: 'absolute' }}
-      >
-        {selectedStudents.map((student, idx) => (
-          <div key={student.id} className={cn("relative break-before-page break-inside-avoid bg-white")}>
-            {school && transcript ? (
-              <TranscriptTemplate student={student} school={school} transcript={transcript} />
-            ) : null}
-          </div>
-        ))}
+      <div className="fixed left-0 top-0 w-0 h-0 overflow-hidden pointer-events-none" data-html2canvas-ignore="true">
+        <div 
+          ref={pdfExportRef} 
+          className="bg-white block"
+          style={{ width: layout?.paperSize === 'F4' ? '816px' : '794px' }}
+        >
+          {selectedStudents.map((student, idx) => (
+            <div key={student.id} className={cn("relative break-before-page break-inside-avoid bg-white")}>
+              {school && transcript ? (
+                <TranscriptTemplate student={student} school={school} transcript={transcript} />
+              ) : null}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

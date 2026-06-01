@@ -3,11 +3,12 @@ import { useDocument, useCollection } from 'react-firebase-hooks/firestore';
 import { db, getUserDoc, getUserCollection, auth } from '../lib/firebase';
 import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, GraduationConfig, SKDecisionConfig } from '../types';
-import { ChevronLeft, Printer, Download, Loader2, ExternalLink, RefreshCw, Plus, Trash2 } from 'lucide-react';
+import { ChevronLeft, Printer, Download, Loader2, ExternalLink, RefreshCw, Plus, Trash2, Eye } from 'lucide-react';
 import { cn, safeGeneratePDF } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
 import { useRef, useState, forwardRef, useEffect } from 'react';
 import { GoogleDriveUploadButton } from '../components/GoogleDriveUploadButton';
+import { PDFPreviewModal } from '../components/PDFPreviewModal';
 
 export function PrintSK() {
   const navigate = useNavigate();
@@ -20,6 +21,7 @@ export function PrintSK() {
   const [studentsValue, studentsLoading] = useCollection(auth.currentUser ? getUserCollection('students') : null);
 
   const [isExporting, setIsExporting] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const templateRef = useRef<HTMLDivElement>(null);
 
   const school = schoolDoc?.data() as SchoolConfig;
@@ -312,6 +314,13 @@ export function PrintSK() {
         </div>
         <div className="flex items-center gap-3">
           <button
+            onClick={() => setIsPreviewOpen(true)}
+            className="flex items-center gap-2 rounded-xl bg-white border-2 border-blue-100 px-6 py-3 font-bold text-blue-700 shadow-sm transition-all hover:bg-blue-50 cursor-pointer"
+          >
+            <Eye className="h-5 w-5" />
+            Pratinjau PDF
+          </button>
+          <button
             onClick={handleDownloadPDF}
             disabled={isExporting}
             className="flex items-center gap-2 rounded-xl bg-white border-2 border-gray-100 px-6 py-3 font-bold text-gray-700 shadow-sm transition-all hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
@@ -533,6 +542,14 @@ export function PrintSK() {
           </div>
         </div>
       </div>
+
+      <PDFPreviewModal
+        isOpen={isPreviewOpen}
+        onClose={() => setIsPreviewOpen(false)}
+        elementRef={templateRef}
+        pdfOptions={pdfOptions}
+        title={`Pratinjau PDF SK Kelulusan`}
+      />
     </div>
   );
 }
@@ -679,6 +696,12 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
           }
           .page-break {
             page-break-before: always;
+          }
+          thead {
+            display: table-header-group !important;
+          }
+          tr {
+            break-inside: avoid !important;
           }
         }
         @page {
@@ -907,9 +930,9 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
         </div>
 
         {/* Student Table */}
-        <div className="overflow-hidden min-h-[140mm] border border-black rounded-sm mb-4">
+        <div className="overflow-hidden min-h-[140mm] border border-black rounded-sm mb-4 print:overflow-visible print:border-none print:min-h-0 print:mb-0">
           <table className="w-full border-collapse border border-black" style={{ fontSize: `${fontSize - 1}px` }}>
-            <thead>
+            <thead className="bg-gray-50/10" style={{ display: 'table-header-group' }}>
               <tr className="bg-gray-50/10">
                 <th className="border border-black py-2 px-1 text-center w-10 font-bold uppercase">NO</th>
                 <th className="border border-black py-2 px-2 text-center font-bold uppercase w-32">NISN</th>
