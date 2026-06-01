@@ -189,19 +189,20 @@ export function PrintSKL() {
 import { forwardRef } from 'react';
 
 export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school: SchoolConfig, grad: GraduationConfig, userId?: string }>(({ student, school, grad, userId }, ref) => {
-  const [skDecisionDoc] = useDocument(getUserDoc('settings', 'sk_decision'));
+  const ownerUid = userId || auth.currentUser?.uid || 'verify';
+  const skDecisionDocRef = ownerUid !== 'verify' ? doc(db, 'users', ownerUid, 'settings', 'sk_decision') : null;
+  const [skDecisionDoc] = useDocument(skDecisionDocRef);
   const skDecision = skDecisionDoc?.data() as SKDecisionConfig | undefined;
 
   const activeSubjects = getActiveSubjects(school);
   const activeKeys = activeSubjects.map(sub => sub.key);
   const scheme = school?.semesterScheme || '9-12';
   const avg = calculateAverage(student.grades, grad?.weighting, scheme, activeKeys);
-  const ownerUid = userId || auth.currentUser?.uid || 'verify';
   const studentId = student.id || 'placeholder';
   const verificationUrl = `${window.location.origin}/verify/${ownerUid}/${studentId}`;
   const qrValue = `NISN: ${student.nisn || ''}\nVerifikasi: ${verificationUrl}`;
   
-  const displaySklNumber = grad?.sklNumber || "...................";
+  const displaySklNumber = student.sklNumber?.trim() || grad?.sklNumber || "...................";
 
   const finalSkNumber = skDecision?.letterNumber || grad?.skNumber || "...................";
   const finalSkDate = skDecision?.decisionDate || grad?.skDate || "..............";

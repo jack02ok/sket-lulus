@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import toast from 'react-hot-toast';
 import { useSearchParams } from 'react-router-dom';
 import { useDocument } from 'react-firebase-hooks/firestore';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { db, auth, getUserDoc } from '../lib/firebase';
+import { doc, setDoc, serverTimestamp, getDoc, getDocs } from 'firebase/firestore';
+import { db, auth, getUserDoc, getUserCollection } from '../lib/firebase';
 import { SchoolConfig, GraduationConfig, Student, TranscriptConfig, EnvelopeConfig, GoodConductConfig, SKDecisionConfig, SKNRConfig, CustomSubject } from '../types';
-import { Save, School, Award, CheckCircle2, Layout as LayoutIcon, Image as ImageIcon, Loader2, Maximize2, Move, Type, Paperclip, X, FileText, Mail, Settings as SettingsIcon, ShieldCheck, Plus, Trash2, Sun, Moon, ArrowUp, ArrowDown, Pencil, RotateCcw, BookOpen } from 'lucide-react';
+import { Save, School, Award, CheckCircle2, Layout as LayoutIcon, Image as ImageIcon, Loader2, Maximize2, Move, Type, Paperclip, X, FileText, Mail, Settings as SettingsIcon, ShieldCheck, Plus, Trash2, Sun, Moon, ArrowUp, ArrowDown, Pencil, RotateCcw, BookOpen, User, Database, Download, Upload, AlertTriangle, FileJson, Check } from 'lucide-react';
 import { OperationType, handleFirestoreError, cn, DEFAULT_SUBJECTS } from '../lib/utils';
 import { LogoUpload } from '../components/LogoUpload';
 import { useTheme } from '../components/ThemeContext';
@@ -35,11 +36,11 @@ export function Settings() {
   const [sknrDoc, sknrLoading] = useDocument(getUserDoc('settings', 'sknr'));
 
   const [searchParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useState<'school' | 'skl' | 'transcript' | 'envelope' | 'skkb' | 'sk_decision' | 'sknr'>('school');
+  const [activeTab, setActiveTab] = useState<'school' | 'skl' | 'transcript' | 'envelope' | 'skkb' | 'sk_decision' | 'sknr' | 'backup'>('school');
   
   useEffect(() => {
     const tabParam = searchParams.get('tab');
-    if (tabParam && ['school', 'skl', 'transcript', 'envelope', 'skkb', 'sk_decision', 'sknr'].includes(tabParam)) {
+    if (tabParam && ['school', 'skl', 'transcript', 'envelope', 'skkb', 'sk_decision', 'sknr', 'backup'].includes(tabParam)) {
       setActiveTab(tabParam as any);
     }
   }, [searchParams]);
@@ -334,6 +335,189 @@ export function Settings() {
 
   const [showToast, setShowToast] = useState(false);
 
+  const [isBackingUp, setIsBackingUp] = useState(false);
+  const [isRestoring, setIsRestoring] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [parsedBackup, setParsedBackup] = useState<any | null>(null);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
+  const [restoreSuccess, setRestoreSuccess] = useState(false);
+
+  const handleBackup = async () => {
+    setIsBackingUp(true);
+    try {
+      // 1. Fetch settings documents
+      const settingsKeys = ['school', 'graduation', 'transcript', 'envelope', 'good_conduct', 'sk_decision', 'sknr'];
+      const settingsData: Record<string, any> = {};
+      
+      for (const key of settingsKeys) {
+        const docRef = getUserDoc('settings', key);
+        const sSnap = await getDoc(docRef);
+        if (sSnap.exists()) {
+          settingsData[key] = sSnap.data();
+        }
+      }
+
+      // 2. Fetch students
+      const studentsColRef = getUserCollection('students');
+      const studentsSnap = await getDocs(studentsColRef);
+      const studentsData: any[] = [];
+      studentsSnap.forEach(docSnap => {
+        studentsData.push({
+          id: docSnap.id,
+          ...docSnap.data()
+        });
+      });
+
+      const backupPayload = {
+        version: "1.0",
+        appName: "Sistem Kelulusan Siswa",
+        backupDate: new Date().toISOString(),
+        settings: settingsData,
+        students: studentsData
+      };
+
+      const jsonString = JSON.stringify(backupPayload, null, 2);
+      const blob = new Blob([jsonString], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.href = url;
+      downloadAnchor.download = `Backup_Sim_Lulus_${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      document.body.removeChild(downloadAnchor);
+      URL.revokeObjectURL(url);
+
+      toast.success("Cadangan data berhasil diunduh!");
+    } catch (err) {
+      console.error("Backup failed:", err);
+      toast.error("Gagal mencadangkan data.");
+    } finally {
+      setIsBackingUp(false);
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) {
+      setSelectedFile(null);
+      setParsedBackup(null);
+      setRestoreError(null);
+      return;
+    }
+
+    setSelectedFile(file);
+    setRestoreError(null);
+    setRestoreSuccess(false);
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const text = event.target?.result as string;
+        const json = JSON.parse(text);
+
+        if (!json || typeof json !== 'object') {
+          throw new Error("Format file JSON tidak standar.");
+        }
+
+        if (!json.settings && !json.students) {
+          throw new Error("File tidak mengandung data pengaturan atau data siswa yang valid.");
+        }
+
+        setParsedBackup({
+          version: json.version || "1.0",
+          backupDate: json.backupDate || new Date().toISOString(),
+          settings: json.settings || {},
+          students: Array.isArray(json.students) ? json.students : []
+        });
+      } catch (err: any) {
+        console.error(err);
+        setRestoreError(err.message || "Gagal membaca atau menguraikan file JSON.");
+        setParsedBackup(null);
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const handleRestore = async () => {
+    if (!parsedBackup) return;
+    setIsRestoring(true);
+    setRestoreError(null);
+
+    try {
+      const ts = serverTimestamp();
+
+      // 1. Restore School settings if available
+      if (parsedBackup.settings.school) {
+        await setDoc(getUserDoc('settings', 'school'), { ...parsedBackup.settings.school, updatedAt: ts });
+        setSchoolState(parsedBackup.settings.school);
+      }
+
+      // 2. Restore Graduation settings if available
+      if (parsedBackup.settings.graduation) {
+        await setDoc(getUserDoc('settings', 'graduation'), { ...parsedBackup.settings.graduation, updatedAt: ts });
+        setGradState(parsedBackup.settings.graduation);
+      }
+
+      // 3. Restore Transcript settings if available
+      if (parsedBackup.settings.transcript) {
+        await setDoc(getUserDoc('settings', 'transcript'), { ...parsedBackup.settings.transcript, updatedAt: ts });
+        setTransState(parsedBackup.settings.transcript);
+      }
+
+      // 4. Restore Envelope settings if available
+      if (parsedBackup.settings.envelope) {
+        await setDoc(getUserDoc('settings', 'envelope'), { ...parsedBackup.settings.envelope, updatedAt: ts });
+        setEnvState(parsedBackup.settings.envelope);
+      }
+
+      // 5. Restore Good Conduct settings if available
+      if (parsedBackup.settings.good_conduct) {
+        await setDoc(getUserDoc('settings', 'good_conduct'), { ...parsedBackup.settings.good_conduct, updatedAt: ts });
+        setSkkbState(parsedBackup.settings.good_conduct);
+      }
+
+      // 6. Restore SK Decision settings if available
+      if (parsedBackup.settings.sk_decision) {
+        await setDoc(getUserDoc('settings', 'sk_decision'), { ...parsedBackup.settings.sk_decision, updatedAt: ts });
+        setSkDecisionState(parsedBackup.settings.sk_decision);
+      }
+
+      // 7. Restore SKNR settings if available
+      if (parsedBackup.settings.sknr) {
+        await setDoc(getUserDoc('settings', 'sknr'), { ...parsedBackup.settings.sknr, updatedAt: ts });
+        setSknrState(parsedBackup.settings.sknr);
+      }
+
+      // 8. Restore Student records if available
+      if (parsedBackup.students && parsedBackup.students.length > 0) {
+        const promises = parsedBackup.students.map(async (student: any) => {
+          const studentId = student.id;
+          if (!studentId) {
+            const newDocRef = doc(getUserCollection('students'));
+            const cleanStudent = { ...student, updatedAt: ts };
+            delete cleanStudent.id;
+            await setDoc(newDocRef, cleanStudent);
+          } else {
+            const studentDocRef = doc(db, 'users', auth.currentUser!.uid, 'students', studentId);
+            await setDoc(studentDocRef, { ...student, updatedAt: ts });
+          }
+        });
+        await Promise.all(promises);
+      }
+
+      setRestoreSuccess(true);
+      setSelectedFile(null);
+      setParsedBackup(null);
+      toast.success("Pemulihan data berhasil diselesaikan!");
+    } catch (err: any) {
+      console.error("Restore failed:", err);
+      setRestoreError(err.message || "Gagal memulihkan sebagian atau seluruh data.");
+      toast.error("Gagal memulihkan data.");
+    } finally {
+      setIsRestoring(false);
+    }
+  };
+
   useEffect(() => {
     if (schoolDoc?.exists()) {
       const data = schoolDoc.data() as SchoolConfig;
@@ -454,13 +638,22 @@ export function Settings() {
   const handleSave = async () => {
     try {
       const ts = serverTimestamp();
+      const updatedGradState = {
+        ...gradState,
+        skNumber: skDecisionState.letterNumber || '',
+        skDate: skDecisionState.decisionDate || '',
+        academicYear: skDecisionState.academicYear || ''
+      };
+
       await setDoc(getUserDoc('settings', 'school'), { ...schoolState, updatedAt: ts });
-      await setDoc(getUserDoc('settings', 'graduation'), { ...gradState, updatedAt: ts });
+      await setDoc(getUserDoc('settings', 'graduation'), { ...updatedGradState, updatedAt: ts });
       await setDoc(getUserDoc('settings', 'transcript'), { ...transState, updatedAt: ts });
       await setDoc(getUserDoc('settings', 'envelope'), { ...envState, updatedAt: ts });
       await setDoc(getUserDoc('settings', 'good_conduct'), { ...skkbState, updatedAt: ts });
       await setDoc(getUserDoc('settings', 'sk_decision'), { ...skDecisionState, updatedAt: ts });
       await setDoc(getUserDoc('settings', 'sknr'), { ...sknrState, updatedAt: ts });
+      
+      setGradState(updatedGradState);
       setShowToast(true);
       setTimeout(() => setShowToast(false), 3000);
     } catch (e) {
@@ -499,6 +692,7 @@ export function Settings() {
         <TabButton active={activeTab === 'sknr'} onClick={() => setActiveTab('sknr')} icon={CheckCircle2} label="Format SKNR" />
         <TabButton active={activeTab === 'envelope'} onClick={() => setActiveTab('envelope')} icon={Mail} label="Format Amplop" />
         <TabButton active={activeTab === 'skkb'} onClick={() => setActiveTab('skkb')} icon={ShieldCheck} label="Format SKKB" />
+        <TabButton active={activeTab === 'backup'} onClick={() => setActiveTab('backup')} icon={Database} label="Cadangan Data" />
       </div>
 
       <div className="space-y-8 animate-in fade-in duration-500">
@@ -929,12 +1123,29 @@ export function Settings() {
                 </div>
                 <div className="space-y-6">
                   <Input label="Nomor SKL" value={gradState.sklNumber || ''} onChange={v => setGradState({...gradState, sklNumber: v})} placeholder="Contoh: 400.3.11/ 001-SD/ 2026" />
-                  <Input label="Nomor SK Kelulusan" value={gradState.skNumber} onChange={v => setGradState({...gradState, skNumber: v})} />
-                  <Input label="Tanggal SK Kelulusan" value={gradState.skDate} onChange={v => setGradState({...gradState, skDate: v})} />
-                  <Input label="Tanggal Terbit SKL" value={gradState.sklDate} onChange={v => setGradState({...gradState, sklDate: v})} />
-                  <Input label="Tahun Pelajaran" value={gradState.academicYear} onChange={v => setGradState({...gradState, academicYear: v})} />
+                  <Input label="Nomor SK Kelulusan" value={skDecisionState.letterNumber || ''} disabled={true} />
+                  <Input label="Tanggal SK Kelulusan" value={skDecisionState.decisionDate || ''} disabled={true} />
+                  <Input label="Tanggal Terbit SKL" value={gradState.sklDate || ''} onChange={v => setGradState({...gradState, sklDate: v})} />
+                  <Input label="Tahun Pelajaran" value={skDecisionState.academicYear || ''} disabled={true} />
+
+                  <div className="mt-4 rounded-xl bg-blue-50 border border-blue-100 p-4 text-xs text-blue-750 p-4 dark:bg-blue-950/20 dark:border-blue-900/30 dark:text-blue-300">
+                    <p className="font-bold flex items-center gap-1.5 mb-1 text-[12px]">
+                      <span className="inline-block h-2 w-2 rounded-full bg-blue-500 animate-pulse"></span>
+                      Sinkronisasi Otomatis Aktif
+                    </p>
+                    <p className="leading-relaxed">
+                      Nomor SK Kelulusan, Tanggal SK Kelulusan, dan Tahun Pelajaran sekarang terhubung secara otomatis dari tab <strong>Format SK Kasek</strong>. Anda cukup mengubahnya di sana, dan data akan sinkron otomatis ke dokumen SKL.
+                    </p>
+                  </div>
                 </div>
               </div>
+
+              <PrincipalSyncCard 
+                principalName={schoolState.principalName} 
+                principalNip={schoolState.principalNip} 
+                onChangeName={v => setSchoolState({...schoolState, principalName: v})} 
+                onChangeNip={v => setSchoolState({...schoolState, principalNip: v})} 
+              />
 
               <div className="rounded-2xl border bg-white p-8 shadow-sm">
                 <div className="mb-6 flex items-center gap-3 border-b pb-4">
@@ -1102,6 +1313,13 @@ export function Settings() {
                   <Input label="Tanggal Transkrip" value={transState.transcriptDate} onChange={v => setTransState({...transState, transcriptDate: v})} />
                 </div>
               </div>
+
+              <PrincipalSyncCard 
+                principalName={schoolState.principalName} 
+                principalNip={schoolState.principalNip} 
+                onChangeName={v => setSchoolState({...schoolState, principalName: v})} 
+                onChangeNip={v => setSchoolState({...schoolState, principalNip: v})} 
+              />
 
               <div className="rounded-2xl border bg-white p-8 shadow-sm">
                 <div className="mb-6 flex items-center gap-3 border-b pb-4">
@@ -1562,6 +1780,13 @@ export function Settings() {
                 </div>
               </div>
 
+              <PrincipalSyncCard 
+                principalName={schoolState.principalName} 
+                principalNip={schoolState.principalNip} 
+                onChangeName={v => setSchoolState({...schoolState, principalName: v})} 
+                onChangeNip={v => setSchoolState({...schoolState, principalNip: v})} 
+              />
+
               <div className="rounded-2xl border bg-white p-8 shadow-sm">
                 <div className="mb-6 flex items-center gap-3 border-b pb-4">
                   <LayoutIcon className="h-6 w-6 text-blue-600" />
@@ -1680,6 +1905,13 @@ export function Settings() {
                   </div>
                 </div>
               </div>
+
+              <PrincipalSyncCard 
+                principalName={schoolState.principalName} 
+                principalNip={schoolState.principalNip} 
+                onChangeName={v => setSchoolState({...schoolState, principalName: v})} 
+                onChangeNip={v => setSchoolState({...schoolState, principalNip: v})} 
+              />
 
               {/* Dynamic Lists Editor */}
               <div className="rounded-2xl border bg-white p-8 shadow-sm">
@@ -1928,6 +2160,13 @@ export function Settings() {
                 </div>
               </div>
 
+              <PrincipalSyncCard 
+                principalName={schoolState.principalName} 
+                principalNip={schoolState.principalNip} 
+                onChangeName={v => setSchoolState({...schoolState, principalName: v})} 
+                onChangeNip={v => setSchoolState({...schoolState, principalNip: v})} 
+              />
+
               <div className="rounded-2xl border bg-white p-8 shadow-sm">
                 <div className="mb-6 flex items-center gap-3 border-b pb-4">
                   <LayoutIcon className="h-6 w-6 text-blue-600" />
@@ -2044,6 +2283,176 @@ export function Settings() {
                     fontSize={sknrState.layout.fontSize}
                     paperSize={sknrState.layout.paperSize}
                   />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'backup' && (
+          <div className="space-y-8 animate-in fade-in duration-300">
+            {/* Header Card */}
+            <div className="rounded-2xl border border-gray-200/80 dark:border-gray-800 bg-white dark:bg-gray-900 p-8 shadow-sm">
+              <div className="flex items-start gap-4">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400">
+                  <Database className="h-6 w-6" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold text-gray-900 dark:text-white">Cadangan & Pemulihan Data</h2>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
+                    Kelola integritas data Anda. Anda dapat mengunduh salinan cadangan dari seluruh basis data (siswa dan pengaturan) untuk disimpan di komputer lokal Anda, atau memulihkan data tersebut kapan saja menggunakan file hasil cadangan.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+              {/* Export/Backup Column */}
+              <div className="rounded-2xl border border-gray-200/80 dark:border-gray-800 bg-white dark:bg-gray-900 p-8 shadow-sm flex flex-col justify-between">
+                <div className="space-y-4">
+                  <div className="mb-6 flex items-center gap-3 border-b dark:border-gray-800 pb-4">
+                    <Download className="h-6 w-6 text-blue-600" />
+                    <h3 className="text-lg font-bold text-gray-900 dark:text-white">1. Unduh Cadangan (Backup)</h3>
+                  </div>
+                  
+                  <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
+                    Ekspor seluruh data sekolah, konfigurasi template surat, dan data lengkap seluruh registrasi siswa ke dalam satu dokumen file <strong className="text-blue-600 dark:text-blue-400">JSON</strong> yang aman.
+                  </p>
+
+                  <div className="rounded-xl bg-gray-50 dark:bg-gray-950/60 p-4 space-y-2 text-xs text-gray-600 dark:text-gray-400 border dark:border-gray-800/40">
+                    <p className="font-bold text-gray-700 dark:text-gray-300">Data Yang Termasuk:</p>
+                    <ul className="list-disc pl-4 space-y-1">
+                      <li>Konfigurasi identitas sekolah & stempel</li>
+                      <li>Setting layout untuk seluruh dokumen cetak</li>
+                      <li>Seluruh database profil siswa lengkap</li>
+                      <li>Seluruh input raihan nilai rapor & ujian siswa</li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="mt-8">
+                  <button
+                    onClick={handleBackup}
+                    disabled={isBackingUp}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3.5 font-bold text-white shadow-xl shadow-blue-100 dark:shadow-none transition-all hover:bg-blue-700 hover:shadow-blue-200 active:scale-95 disabled:bg-blue-400 disabled:shadow-none dark:disabled:bg-blue-800"
+                  >
+                    {isBackingUp ? (
+                      <>
+                        <Loader2 className="h-5 w-5 animate-spin" />
+                        Mengekspor Data...
+                      </>
+                    ) : (
+                      <>
+                        <Download className="h-5 w-5" />
+                        Buat & Unduh File Cadangan
+                      </>
+                    )}
+                  </button>
+                  <p className="text-[11px] text-gray-400 dark:text-gray-500 text-center mt-2 italic">
+                    Ekspor aman dalam format standar JSON.
+                  </p>
+                </div>
+              </div>
+
+              {/* Import/Restore Column */}
+              <div className="rounded-2xl border border-gray-200/80 dark:border-gray-800 bg-white dark:bg-gray-900 p-8 shadow-sm flex flex-col justify-between">
+                <div className="space-y-4">
+                  <div className="mb-6 flex items-center gap-3 border-b dark:border-gray-800 pb-4">
+                    <Upload className="h-6 w-6 text-emerald-650" />
+                    <h3 className="text-lg font-bold text-gray-900 dark:text-white">2. Pulihkan Data (Restore)</h3>
+                  </div>
+
+                  <p className="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
+                    Unggah file cadangan berformat <strong className="text-emerald-600 dark:text-emerald-400">JSON</strong> untuk mengembalikan seluruh konfigurasi pengaturan dan memulihkan daftar basis siswa.
+                  </p>
+
+                  {/* Input File */}
+                  <div className="relative flex items-center justify-center rounded-xl border-2 border-dashed border-gray-200 dark:border-gray-800 p-6 hover:border-blue-500 transition-all bg-gray-50/50 dark:bg-gray-950/20">
+                    <input
+                      type="file"
+                      accept=".json"
+                      onChange={handleFileChange}
+                      className="absolute inset-0 opacity-0 cursor-pointer"
+                    />
+                    <div className="text-center space-y-1.5 pointer-events-none">
+                      <FileJson className="mx-auto h-8 w-8 text-gray-400 dark:text-gray-500 animate-pulse" />
+                      <div className="text-xs font-bold text-gray-700 dark:text-gray-300">
+                        {selectedFile ? selectedFile.name : "Klik untuk pilih file .json cadangan"}
+                      </div>
+                      <p className="text-[10px] text-gray-400 dark:text-gray-500">
+                        {selectedFile ? `${(selectedFile.size / 1024).toFixed(1)} KB` : "Maksimal ukuran file 10MB"}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* File Validated Summary */}
+                  {parsedBackup && (
+                    <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/30 p-4 text-xs text-emerald-850 dark:text-emerald-300 space-y-2 animate-in fade-in duration-200">
+                      <p className="font-bold text-emerald-800 dark:text-emerald-400 flex items-center gap-1.5">
+                        <Check className="h-4 w-4 text-emerald-600 bg-emerald-100 dark:bg-emerald-900/40 rounded-full p-0.5" />
+                        File Terverifikasi & Siap Dipulihkan
+                      </p>
+                      <div className="grid grid-cols-2 gap-2 text-[11px] bg-white/70 dark:bg-gray-900/75 p-2.5 rounded-lg border border-emerald-200/40 dark:border-emerald-900/20">
+                        <div>
+                          <span className="text-gray-500 dark:text-gray-400 block">Tanggal Backup:</span>
+                          <span className="font-mono font-bold text-gray-800 dark:text-gray-200">{new Date(parsedBackup.backupDate).toLocaleString('id-ID')}</span>
+                        </div>
+                        <div>
+                          <span className="text-gray-500 dark:text-gray-400 block">Total Siswa:</span>
+                          <span className="font-bold text-gray-800 dark:text-gray-200">{parsedBackup.students ? parsedBackup.students.length : 0} Siswa</span>
+                        </div>
+                      </div>
+                      <div className="text-amber-700 dark:text-amber-400 flex items-start gap-1.5 text-[11px] leading-relaxed pt-1">
+                        <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400 animate-pulse" />
+                        <span>Peringatan: Proses ini akan menimpa pengaturan sekolah Anda saat ini dan menulis ulang atau menambahkan data siswa. Pastikan file valid!</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Error Display */}
+                  {restoreError && (
+                    <div className="rounded-xl bg-red-50 dark:bg-red-950/20 border border-red-100 dark:border-red-900/30 p-4 text-xs text-red-700 dark:text-red-400 leading-relaxed flex items-start gap-2 animate-in fade-in duration-200">
+                      <AlertTriangle className="h-4 w-4 shrink-0 text-red-500 mt-0.5" />
+                      <div>
+                        <p className="font-bold">Gagal memvalidasi file:</p>
+                        <p className="mt-0.5 text-[11px] font-medium">{restoreError}</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Restore Success Screen */}
+                  {restoreSuccess && (
+                    <div className="rounded-xl bg-green-50 dark:bg-green-950/20 border border-green-100 dark:border-green-900/30 p-4 text-xs text-green-800 dark:text-green-400 leading-relaxed flex items-start gap-2 animate-in fade-in duration-200">
+                      <Check className="h-4 w-4 shrink-0 text-white bg-green-600 rounded-full p-0.5" />
+                      <div>
+                        <p className="font-bold">Pemulihan Sukses!</p>
+                        <p className="mt-0.5 text-[11px] font-medium">Pengaturan dan data siswa berhasil dipulihkan dari salinan cadangan.</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-8">
+                  <button
+                    onClick={handleRestore}
+                    disabled={!parsedBackup || isRestoring}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 font-bold text-white shadow-xl shadow-emerald-100 dark:shadow-none transition-all hover:bg-emerald-700 hover:shadow-emerald-200 active:scale-95 disabled:bg-gray-100 disabled:text-gray-400 dark:disabled:bg-gray-850 dark:disabled:text-gray-600 disabled:shadow-none disabled:cursor-not-allowed"
+                  >
+                    {isRestoring ? (
+                      <>
+                        <Loader2 className="h-5 w-5 animate-spin" />
+                        Memulihkan Database ...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="h-5 w-5" />
+                        Mulai Proses Pemulihan (Restore)
+                      </>
+                    )}
+                  </button>
+                  <p className="text-[11px] text-gray-400 dark:text-gray-500 text-center mt-2 italic">
+                    Gunakan file cadangan resmi aplikasi ini (*.json).
+                  </p>
                 </div>
               </div>
             </div>
@@ -2205,17 +2614,62 @@ function FileUpload({ label, currentUrl, onFileChange, onRemove }: { label: stri
   );
 }
 
-function Input({ label, value, onChange, placeholder }: { label: string, value: string, onChange: (v: string) => void, placeholder?: string }) {
+function Input({ label, value, onChange, placeholder, disabled }: { label: string, value: string, onChange?: (v: string) => void, placeholder?: string, disabled?: boolean }) {
   return (
     <div className="space-y-1">
       <label className="text-xs font-bold uppercase tracking-wider text-gray-500">{label}</label>
       <input 
         type="text" 
         value={value || ''} 
-        onChange={e => onChange(e.target.value)}
+        onChange={e => onChange?.(e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-medium transition-all focus:border-blue-500 focus:bg-white focus:outline-none"
+        disabled={disabled}
+        className={cn(
+          "w-full rounded-lg border px-3 py-2 text-sm font-medium transition-all focus:border-blue-500 focus:bg-white focus:outline-none",
+          disabled 
+            ? "border-gray-200 bg-gray-100 dark:bg-gray-850 text-gray-400 dark:text-gray-500 font-bold select-none cursor-not-allowed" 
+            : "border-gray-200 bg-gray-50 text-gray-900 dark:text-white dark:bg-gray-900"
+        )}
       />
     </div>
   );
 }
+
+function PrincipalSyncCard({ principalName, principalNip, onChangeName, onChangeNip }: { principalName: string, principalNip: string, onChangeName: (v: string) => void, onChangeNip: (v: string) => void }) {
+  return (
+    <div className="rounded-2xl border border-blue-100 bg-blue-50/10 dark:border-blue-900/40 dark:bg-blue-950/5 p-6 space-y-4">
+      <div className="flex items-start gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
+          <User className="h-5 w-5" />
+        </div>
+        <div>
+          <h3 className="text-sm font-bold text-gray-900 dark:text-white flex flex-wrap items-center gap-2">
+            Identitas Penandatangan Kepala Sekolah
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-2 py-0.5 text-[9px] font-bold text-green-700 dark:bg-green-950/30 dark:text-green-400 border border-green-200/50 dark:border-green-900/30">
+              <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse"></span>
+              Sinkronisasi Seluruh Dokumen
+            </span>
+          </h3>
+          <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 leading-relaxed">
+            Perubahan nama atau NIP di bidang ini akan langsung memperbarui identitas penandatangan di seluruh template cetak secara otomatis (SKL, Transkrip, SK Kasek, SKNR, dan SKKB).
+          </p>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 pt-1">
+        <Input 
+          label="Nama Kepala Sekolah" 
+          value={principalName} 
+          onChange={onChangeName} 
+          placeholder="Contoh: Nama Lengkap, S.Pd."
+        />
+        <Input 
+          label="NIP Kepala Sekolah" 
+          value={principalNip} 
+          onChange={onChangeNip} 
+          placeholder="Contoh: 196701011993011002"
+        />
+      </div>
+    </div>
+  );
+}
+
