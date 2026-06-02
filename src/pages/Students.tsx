@@ -185,6 +185,8 @@ export function Students() {
           "Nomor Peserta Ujian": student.examNumber || "",
           "Nomor Ijazah": student.diplomaNumber || "",
           "Nomor SKL": student.sklNumber || "",
+          "TKA Literasi": student.tkaLiterasi ?? 0,
+          "TKA Numerasi": student.tkaNumerasi ?? 0,
         };
 
         subjects.forEach((sub) => {
@@ -212,6 +214,8 @@ export function Students() {
         "Nomor Peserta Ujian": "1-26-02-01-0001-001",
         "Nomor Ijazah": "DN-01/D-SD/K13/240001",
         "Nomor SKL": "400.3.11/001/02.01-SD/2026",
+        "TKA Literasi": 75,
+        "TKA Numerasi": 82,
       };
 
       subjects.forEach((sub) => {
@@ -555,7 +559,7 @@ export function Students() {
                             </span>
                           </div>
                           
-                          <div className="group relative">
+                           <div className="group relative">
                             <button
                               onClick={() =>
                                 window.open(
@@ -584,6 +588,39 @@ export function Students() {
                             </Link>
                             <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-800 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-20">
                               Preview SKNR
+                            </span>
+                          </div>
+
+                          {/* SKNPD (Surat Keterangan Nilai Peserta Didik) */}
+                          <div className="group relative">
+                            <button
+                              onClick={() =>
+                                window.open(
+                                  `/print/sknpd/${student.id}`,
+                                  "_blank",
+                                )
+                              }
+                              className="flex items-center justify-center w-8 h-8 rounded-lg text-gray-400 dark:text-gray-500 hover:text-pink-600 hover:bg-pink-50/50 dark:hover:bg-pink-950/30 transition-all cursor-pointer"
+                              title="Cetak SKNPD (Tab Baru)"
+                            >
+                              <FileText className="h-4.5 w-4.5" />
+                            </button>
+                            <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-800 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-20">
+                              SKNPD
+                            </span>
+                          </div>
+
+                          <div className="group relative">
+                            <Link
+                              to={`/print-sknpd/${student.id}`}
+                              className="relative flex items-center justify-center w-8 h-8 rounded-lg text-gray-400 dark:text-gray-500 hover:text-pink-600 hover:bg-pink-50/50 dark:hover:bg-pink-950/30 transition-all cursor-pointer pb-1.5"
+                              title="Detail Cetak SKNPD"
+                            >
+                              <FileText className="h-4.5 w-4.5" />
+                              <span className="absolute bottom-1 left-1.5 right-1.5 h-0.5 rounded bg-pink-600 dark:bg-pink-500" />
+                            </Link>
+                            <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-800 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-20">
+                              Preview SKNPD
                             </span>
                           </div>
 
@@ -703,6 +740,8 @@ function ExcelImportModal({
     { key: "examNumber", label: "Nomor Peserta Ujian" },
     { key: "diplomaNumber", label: "Nomor Ijazah" },
     { key: "sklNumber", label: "Nomor SKL" },
+    { key: "tkaLiterasi", label: "TKA Literasi" },
+    { key: "tkaNumerasi", label: "TKA Numerasi" },
   ];
 
   const subjectFields: { key: string; label: string }[] = [];
@@ -921,6 +960,14 @@ function ExcelImportModal({
               "sklNumber",
               existingStudent.sklNumber || "",
             ),
+            tkaLiterasi: getMergedGradeValue(
+              "tkaLiterasi",
+              existingStudent.tkaLiterasi !== undefined ? existingStudent.tkaLiterasi : 0
+            ),
+            tkaNumerasi: getMergedGradeValue(
+              "tkaNumerasi",
+              existingStudent.tkaNumerasi !== undefined ? existingStudent.tkaNumerasi : 0
+            ),
             grades: gradesPayload,
             updatedAt: serverTimestamp(),
           };
@@ -945,6 +992,8 @@ function ExcelImportModal({
               examNumber: String(getVal("examNumber") || "").trim(),
               diplomaNumber: String(getVal("diplomaNumber") || "").trim(),
               sklNumber: String(getVal("sklNumber") || "").trim(),
+              tkaLiterasi: getMergedGradeValue("tkaLiterasi", 0),
+              tkaNumerasi: getMergedGradeValue("tkaNumerasi", 0),
               grades: gradesPayload,
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp(),

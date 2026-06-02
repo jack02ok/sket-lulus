@@ -30,6 +30,8 @@ export interface Student {
   diplomaNumber?: string;
   sklNumber?: string;
   graduated: 'LULUS' | 'TIDAK LULUS';
+  tkaLiterasi?: number;
+  tkaNumerasi?: number;
   grades: {
     pabp: SubjectGrade;
     pancasila: SubjectGrade;
@@ -210,6 +212,27 @@ export interface SKDecisionConfig {
 }
 
 export interface SKNRConfig {
+  letterNumber: string;
+  letterDate: string;
+  placeName: string;
+  layout: {
+    fontSize: number;
+    fontFamily: string;
+    paperSize: 'A4' | 'F4' | 'Letter';
+    orientation: 'portrait' | 'landscape';
+    logoPosition?: 'left' | 'right' | 'center';
+    margins: {
+      top: number;
+      right: number;
+      bottom: number;
+      left: number;
+    };
+    useColor?: boolean;
+    showQrCode?: boolean;
+  };
+}
+
+export interface SKNPDConfig {
   letterNumber: string;
   letterDate: string;
   placeName: string;

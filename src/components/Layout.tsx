@@ -44,6 +44,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { name: 'Masal SKL', path: '/bulk-print', icon: Printer },
     { name: 'Masal Transkrip', path: '/bulk-print-transcript', icon: FileText },
     { name: 'Masal SKNR', path: '/bulk-print-sknr', icon: FileText },
+    { name: 'Masal SKNPD', path: '/bulk-print-sknpd', icon: FileText },
     { name: 'Masal Amplop', path: '/bulk-print-envelope', icon: Mail },
     { name: 'Masal SKKB', path: '/bulk-print-skkb', icon: ShieldCheck },
     { name: 'SK Kelulusan', path: '/print-sk', icon: FileText },
@@ -213,13 +214,24 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       <div className="space-y-3.5 max-h-[340px] overflow-y-auto pr-1">
                         <div className="rounded-xl bg-blue-50/50 dark:bg-blue-950/20 p-3.5 border border-blue-100/50 dark:border-blue-900/40">
                           <div className="flex items-center justify-between mb-1.5">
-                            <span className="text-xs font-black text-blue-700 dark:text-blue-300">v3.7.0-Release (Rilis Terbaru)</span>
+                            <span className="text-xs font-black text-blue-700 dark:text-blue-300">v3.8.0-Release (Rilis Terbaru)</span>
                             <span className="text-[9px] bg-emerald-500/10 px-2 py-0.5 rounded text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-black uppercase tracking-wider">Aktif</span>
                           </div>
                           <ul className="text-[11px] text-gray-600 dark:text-gray-400 list-disc list-inside space-y-1 font-medium leading-relaxed">
-                            <li><b>Kustomisasi Posisi Logo Kop:</b> Penambahan pilihan penempatan logo pada Kop Surat (Kiri, Tengah, Kanan) untuk Kelulusan, Transkrip, Amplop, SKKB, SK Penetapan, dan SKNR via menu Pengaturan secara real-time.</li>
-                            <li><b>Pembaruan Cetak Lampiran SK Penetapan:</b> Penataan aliran daftar siswa lulus secara dinamis multi-halaman di layout pratinjau kertas yang presisi sehingga tidak saling menumpuk atau terpotong saat dicetak.</li>
-                            <li><b>Lembar Kepala Tabel Berulang:</b> Memisahkan lembar lampiran secara rapi dengan menyisipkan baris kolom kepala tabel di setiap awal halaman lanjutan secara otomatis.</li>
+                            <li><b>Dokumen Baru SKNPD:</b> Penambahan menu terpisah untuk mencetak Surat Keterangan Nilai Peserta Didik (SKNPD) dengan penyajian Nilai Rapor Semester 7-11 dan Nilai TKA (Tes Kemampuan Akademik).</li>
+                            <li><b>Bidang Input Nilai TKA:</b> Penambahan formulir input Nilai TKA Literasi dan Numerasi pada halaman edit data siswa secara interaktif.</li>
+                            <li><b>Ekspor/Impor Excel TKA:</b> Dukungan otomatis dalam Format Impor & Edit Siswa untuk memetakan, mengunggah, dan mengunduh Nilai TKA Literasi serta Numerasi secara massal dengan mulus.</li>
+                          </ul>
+                        </div>
+
+                        <div className="border-l-2 border-blue-500 pl-3 py-0.5 ml-1">
+                          <div className="flex items-center justify-between">
+                            <p className="text-xs font-black text-gray-800 dark:text-gray-200">v3.7.0-Release</p>
+                            <span className="text-[10px] text-gray-400 dark:text-gray-550 font-mono">2 Juni 2026</span>
+                          </div>
+                          <ul className="text-[11px] text-gray-550 dark:text-gray-400 list-disc list-inside mt-1 leading-relaxed font-semibold">
+                            <li><b>Kustomisasi Posisi Logo Kop:</b> Penempatan posisi logo secara dinamis (Kiri, Tengah, Kanan) via menu Pengaturan.</li>
+                            <li><b>Koreksi Cetak Lampiran SK:</b> Penataan baris tabel terpisah multi-halaman berulang secara otomatis dan presisi tanpa tumpang tindih.</li>
                           </ul>
                         </div>
 

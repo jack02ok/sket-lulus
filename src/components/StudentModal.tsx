@@ -70,6 +70,8 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
       birthDate: '',
       parentName: '',
       graduated: 'LULUS',
+      tkaLiterasi: 0,
+      tkaNumerasi: 0,
       grades: {}
     };
   });
@@ -304,6 +306,36 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
                   className="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-2 text-sm font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all placeholder:text-[11px] placeholder:font-normal"
                   value={formData.sklNumber || ''}
                   onChange={e => setFormData({...formData, sklNumber: e.target.value})}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-gray-55 dark:bg-gray-955 p-4 rounded-xl border border-gray-150 dark:border-gray-850/60 mt-4">
+            <h3 className="text-[10px] font-extrabold uppercase tracking-widest text-[#cf2b70] dark:text-pink-400 mb-3 flex items-center gap-1">
+              <span>●</span> Nilai Tes Kemampuan Akademik (TKA)
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">TKA Literasi</label>
+                <input 
+                  type="number" 
+                  step="0.01"
+                  placeholder="0,00"
+                  className="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-2 text-sm font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                  value={formData.tkaLiterasi !== undefined ? formData.tkaLiterasi : ''}
+                  onChange={e => setFormData({...formData, tkaLiterasi: parseFloat(e.target.value) || 0})}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">TKA Numerasi</label>
+                <input 
+                  type="number" 
+                  step="0.01"
+                  placeholder="0,00"
+                  className="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-2 text-sm font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
+                  value={formData.tkaNumerasi !== undefined ? formData.tkaNumerasi : ''}
+                  onChange={e => setFormData({...formData, tkaNumerasi: parseFloat(e.target.value) || 0})}
                 />
               </div>
             </div>
