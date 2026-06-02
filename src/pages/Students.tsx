@@ -63,9 +63,9 @@ export function Students() {
   const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
 
   const students =
-    studentsValue?.docs.map(
+    (studentsValue?.docs.map(
       (doc) => ({ id: doc.id, ...doc.data() }) as Student,
-    ) || [];
+    ) || []).sort((a, b) => (a.name || "").localeCompare(b.name || "", "id", { sensitivity: "base" }));
   const filteredStudents = students.filter((s) => {
     const searchLower = searchTerm.toLowerCase();
     const matchesSearch =
