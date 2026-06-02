@@ -6,7 +6,7 @@ import { Users, GraduationCap, CheckCircle, AlertCircle, FileText, Settings as S
 import { calculateAverage, formatGrade, getActiveSubjects } from '../lib/utils';
 import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { useTheme } from '../components/ThemeContext';
 
 function formatLogTime(isoString: string) {
@@ -198,6 +198,142 @@ export function Dashboard() {
           <p className="text-gray-400 dark:text-gray-500 font-medium">
             Proporsi: {((data.count / (students.length || 1)) * 100).toFixed(1)}%
           </p>
+        </div>
+      );
+    }
+    return null;
+  };
+
+  // Grouping Options and Logic for TKA (Literasi & Numerasi)
+  const [tkaGroupKey, setTkaGroupKey] = useState<'class' | 'angkatan' | 'status' | 'place'>('class');
+
+  const getStudentGroup = (student: Student) => {
+    if (tkaGroupKey === 'class') {
+      const nipdText = student.nipd || '';
+      const examText = student.examNumber || '';
+      
+      const p1 = /\b(IX|VIII|VII|XII|XI|X|VI|V|IV|III|II|I)[-\s.]?(A|B|C|D|E|F|G|H|I|J|\d)\b/i;
+      const m1 = nipdText.match(p1) || examText.match(p1);
+      if (m1) return m1[0].toUpperCase();
+
+      const p2 = /\b(Kelas|Rombel|Kls)\s*([a-zA-Z0-9-]+)/i;
+      const m2 = nipdText.match(p2) || examText.match(p2);
+      if (m2) return m2[0].toUpperCase();
+
+      const p3 = /\b([789]|10|11|12)\s*([a-zA-Z])\b/i;
+      const m3 = nipdText.match(p3) || examText.match(p3);
+      if (m3) return m3[0].toUpperCase().replace(/\s+/, '-');
+
+      if (nipdText.includes('/')) {
+        const parts = nipdText.split('/');
+        const roman = parts.find(p => /^(IX|VIII|VII|XII|XI|X|VI|V|IV)$/i.test(p.trim()));
+        if (roman) return roman.trim().toUpperCase();
+        
+        const letter = parts.find(p => p.trim().length === 1 && /[A-Z]/i.test(p.trim()));
+        if (letter) return `Kelas ${letter.trim().toUpperCase()}`;
+      }
+
+      return 'Format Lain (Umum)';
+    }
+
+    if (tkaGroupKey === 'angkatan') {
+      if (student.nisn && student.nisn.length >= 10) {
+        const prefix = student.nisn.substring(0, 2);
+        const yr = parseInt(prefix);
+        if (!isNaN(yr)) {
+          const birthYear = yr > 50 ? 1900 + yr : 2000 + yr;
+          return `Lahir ${birthYear}`;
+        }
+      }
+      
+      if (student.birthDate) {
+        const match = student.birthDate.match(/\b(20\d\d|19\d\d)\b/);
+        if (match) return `Lahir ${match[0]}`;
+      }
+      
+      return 'Angkatan Lain';
+    }
+
+    if (tkaGroupKey === 'status') {
+      return student.graduated || 'BELUM DITENTUKAN';
+    }
+
+    if (tkaGroupKey === 'place') {
+      if (student.birthPlace && student.birthPlace.trim()) {
+        const clean = student.birthPlace.trim().toLowerCase();
+        return clean.charAt(0).toUpperCase() + clean.slice(1);
+      }
+      return 'Luar Daerah';
+    }
+
+    return 'Umum';
+  };
+
+  const tkaGroupedData: Record<string, { count: number; sumLit: number; sumNum: number }> = {};
+
+  students.forEach(s => {
+    const group = getStudentGroup(s);
+    const lit = s.tkaLiterasi || 0;
+    const num = s.tkaNumerasi || 0;
+
+    if (!tkaGroupedData[group]) {
+      tkaGroupedData[group] = { count: 0, sumLit: 0, sumNum: 0 };
+    }
+    
+    tkaGroupedData[group].count++;
+    tkaGroupedData[group].sumLit += lit;
+    tkaGroupedData[group].sumNum += num;
+  });
+
+  const tkaChartData = Object.entries(tkaGroupedData)
+    .map(([group, val]) => {
+      const avgLit = val.count > 0 ? parseFloat((val.sumLit / val.count).toFixed(2)) : 0;
+      const avgNum = val.count > 0 ? parseFloat((val.sumNum / val.count).toFixed(2)) : 0;
+      return {
+        group,
+        "Literasi": avgLit,
+        "Numerasi": avgNum,
+        "Siswa": val.count,
+      };
+    })
+    .sort((a, b) => a.group.localeCompare(b.group));
+
+  const studentsWithTka = students.filter(s => (s.tkaLiterasi && s.tkaLiterasi > 0) || (s.tkaNumerasi && s.tkaNumerasi > 0));
+  const countWithTka = studentsWithTka.length;
+  
+  const overallTkaLit = countWithTka > 0 
+    ? parseFloat((studentsWithTka.reduce((sum, s) => sum + (s.tkaLiterasi || 0), 0) / countWithTka).toFixed(2))
+    : 0;
+    
+  const overallTkaNum = countWithTka > 0 
+    ? parseFloat((studentsWithTka.reduce((sum, s) => sum + (s.tkaNumerasi || 0), 0) / countWithTka).toFixed(2))
+    : 0;
+
+  const highestTkaLit = students.length > 0 ? Math.max(...students.map(s => s.tkaLiterasi || 0)) : 0;
+  const highestTkaNum = students.length > 0 ? Math.max(...students.map(s => s.tkaNumerasi || 0)) : 0;
+  const highestIndividualTka = Math.max(highestTkaLit, highestTkaNum);
+
+  const CustomTkaTooltip = ({ active, payload }: any) => {
+    if (active && payload && payload.length) {
+      const data = payload[0].payload;
+      return (
+        <div className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-800 p-3 shadow-lg text-xs leading-relaxed text-gray-800 dark:text-gray-200 font-sans">
+          <p className="font-bold text-gray-400 dark:text-gray-500 mb-2 pb-1 border-b border-gray-100 dark:border-gray-800 uppercase tracking-wide text-[10px]">
+            Grup: {data.group}
+          </p>
+          <div className="space-y-1">
+            <p className="flex items-center gap-1.5 text-blue-600 dark:text-blue-400 font-semibold">
+              <span className="h-2 w-2 rounded-full bg-blue-600 dark:bg-blue-400"></span>
+              Rata-Rata Literasi: <span className="font-extrabold">{data.Literasi}</span>
+            </p>
+            <p className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-semibold">
+              <span className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400"></span>
+              Rata-Rata Numerasi: <span className="font-extrabold">{data.Numerasi}</span>
+            </p>
+            <p className="text-gray-400 dark:text-gray-500 font-medium text-[10px] pt-1">
+              Jumlah: {data.Siswa} Siswa
+            </p>
+          </div>
         </div>
       );
     }
@@ -474,6 +610,110 @@ export function Dashboard() {
                 />
               </BarChart>
             </ResponsiveContainer>
+          </div>
+        )}
+      </div>
+
+      {/* Visualisasi Rata-Rata TKA (Literasi & Numerasi) per Kelas/Angkatan */}
+      <div className="rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 p-6 shadow-sm">
+        <div className="mb-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-gray-100 dark:border-gray-800 pb-4">
+          <div>
+            <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
+              <BarChart3 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+              Sains & Hasil Tes Kompetensi Akademik (TKA)
+            </h3>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-medium">
+              Rata-rata pencapaian TKA Literasi dan Numerasi siswa yang dikelompokkan secara cerdas.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Group selector */}
+            <div className="flex items-center gap-2 mr-2">
+              <span className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wide">Pengelompokan:</span>
+              <select
+                value={tkaGroupKey}
+                onChange={(e) => setTkaGroupKey(e.target.value as any)}
+                className="rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800 py-1 px-2.5 text-xs font-bold text-gray-700 dark:text-gray-200 outline-none focus:border-blue-500 cursor-pointer"
+              >
+                <option value="class">Kelas / Rombel (Deteksi Otomatis)</option>
+                <option value="angkatan">Angkatan Lahir (Tahun)</option>
+                <option value="status">Status Kelulusan</option>
+                <option value="place">Daerah Lahir (Sektor Wilayah)</option>
+              </select>
+            </div>
+
+            {/* School level averages */}
+            <div className="rounded-xl bg-blue-50/75 dark:bg-blue-950/45 px-3 py-1.5 border border-blue-100/50 dark:border-blue-900/40 text-[11px] font-bold">
+              <span className="block text-[8px] uppercase text-blue-600 dark:text-blue-400 tracking-wider">Rata Literasi</span>
+              <span className="text-sm font-black text-blue-700 dark:text-blue-300">{overallTkaLit}</span>
+            </div>
+            <div className="rounded-xl bg-emerald-50/75 dark:bg-emerald-950/45 px-3 py-1.5 border border-emerald-100/50 dark:border-emerald-900/40 text-[11px] font-bold">
+              <span className="block text-[8px] uppercase text-emerald-600 dark:text-emerald-400 tracking-wider">Rata Numerasi</span>
+              <span className="text-sm font-black text-emerald-700 dark:text-emerald-300">{overallTkaNum}</span>
+            </div>
+            <div className="rounded-xl bg-purple-50/75 dark:bg-purple-950/45 px-3 py-1.5 border border-purple-100/50 dark:border-purple-900/40 text-[11px] font-bold">
+              <span className="block text-[8px] uppercase text-purple-600 dark:text-purple-400 tracking-wider">Skor TKA Teratas</span>
+              <span className="text-sm font-black text-purple-700 dark:text-purple-300">{highestIndividualTka}</span>
+            </div>
+          </div>
+        </div>
+
+        {students.length === 0 ? (
+          <div className="flex h-64 flex-col items-center justify-center text-center p-6 bg-gray-50/40 dark:bg-gray-800/20 rounded-xl border border-dashed border-gray-200 dark:border-gray-700">
+            <Users className="h-10 w-10 text-gray-300 dark:text-gray-700 mb-2" />
+            <p className="text-sm font-bold text-gray-600 dark:text-gray-400">Belum Ada Data Siswa</p>
+            <p className="text-xs text-gray-400 dark:text-gray-500 max-w-sm mt-1 leading-relaxed">
+              Silakan tambahkan data siswa beserta nilai TKA mereka agar visualisasi grafik bar dapat digambarkan disini.
+            </p>
+          </div>
+        ) : countWithTka === 0 ? (
+          <div className="flex flex-col items-center justify-center text-center p-8 bg-amber-50/40 dark:bg-amber-950/10 rounded-xl border border-dashed border-amber-200 dark:border-amber-900/40 my-4">
+            <AlertTriangle className="h-10 w-10 text-amber-500 mb-2 animate-bounce" />
+            <p className="text-sm font-bold text-amber-700 dark:text-amber-400">Nilai TKA Semua Siswa Masih Kosong</p>
+            <p className="text-xs text-amber-600 dark:text-amber-500 max-w-md mt-1 leading-relaxed font-semibold">
+              Saran: Nilai TKA Literasi dan TKA Numerasi saat ini masih bernilai 0 atau kosong untuk semua siswa Anda. Anda dapat mengisinya di halaman <b>Siswa</b> (tombol edit) atau mengimpor file CSV/Excel dengan memetakan kolom TKA Literasi dan TKA Numerasi.
+            </p>
+          </div>
+        ) : (
+          <div>
+            <div className="h-80 w-full mt-2">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={tkaChartData} margin={{ top: 15, right: 10, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? '#374151' : '#f3f4f6'} />
+                  <XAxis 
+                    dataKey="group" 
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fill: isDark ? '#9ca3af' : '#6b7280', fontSize: 11, fontWeight: 600 }}
+                  />
+                  <YAxis 
+                    tickLine={false} 
+                    axisLine={false}
+                    tick={{ fill: isDark ? '#9ca3af' : '#6b7280', fontSize: 11, fontWeight: 600 }}
+                    domain={[0, 100]}
+                  />
+                  <Tooltip content={<CustomTkaTooltip />} cursor={{ fill: isDark ? 'rgba(59, 130, 246, 0.08)' : 'rgba(59, 130, 246, 0.04)' }} />
+                  <Legend verticalAlign="top" height={36} iconType="circle" />
+                  <Bar 
+                    dataKey="Literasi" 
+                    name="TKA Literasi" 
+                    fill="#3b82f6" 
+                    radius={[4, 4, 0, 0]} 
+                    maxBarSize={30}
+                  />
+                  <Bar 
+                    dataKey="Numerasi" 
+                    name="TKA Numerasi" 
+                    fill="#10b981" 
+                    radius={[4, 4, 0, 0]} 
+                    maxBarSize={30}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-4 leading-relaxed font-semibold italic">
+              * Catatan: Rata-rata dihitung berdasarkan nilai TKA riil (&gt; 0) guna menjaga ketepatan statistik kelompok.
+            </p>
           </div>
         )}
       </div>
