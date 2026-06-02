@@ -171,7 +171,10 @@ export function Students() {
     const rows: any[] = [];
 
     if (prefilled && students && students.length > 0) {
-      students.forEach((student) => {
+      const sortedStudents = [...students].sort((a, b) => {
+        return (a.name || "").localeCompare(b.name || "", "id", { sensitivity: "base" });
+      });
+      sortedStudents.forEach((student) => {
         const studentRow: any = {
           "Nama Lengkap": student.name || "",
           NISN: student.nisn || "",
@@ -815,7 +818,13 @@ function ExcelImportModal({
     let successCount = 0;
     let errorCount = 0;
 
-    for (const row of fileData) {
+    const sortedFileData = [...fileData].sort((a, b) => {
+      const nameA = String(a[mapping["name"]] || "").trim();
+      const nameB = String(b[mapping["name"]] || "").trim();
+      return nameA.localeCompare(nameB, "id", { sensitivity: "base" });
+    });
+
+    for (const row of sortedFileData) {
       try {
         const getVal = (key: string) => row[mapping[key]];
 
