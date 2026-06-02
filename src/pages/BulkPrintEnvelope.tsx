@@ -386,8 +386,18 @@ const EnvelopeTemplate = ({ student, school, config }: { student: Student; schoo
           />
         </div>
       ) : (
-        <div className={cn("flex items-center gap-4 border-b-4 border-double border-black pb-2 mb-4", header.alignment === 'center' ? "text-center flex-col" : "text-left")} style={{ borderColor: '#000000' }}>
-          <div className="flex items-center gap-4 w-full">
+        <div className={cn(
+          "flex border-b-4 border-double border-black pb-2 mb-4 gap-4",
+          (config.layout.logoPosition || 'left') === 'center' ? "flex-col items-center" :
+          (config.layout.logoPosition || 'left') === 'right' ? "flex-row-reverse items-center" : "flex-row items-center",
+          header.alignment === 'center' ? "items-center" : "items-start"
+        )} style={{ borderColor: '#000000' }}>
+          <div className={cn(
+            "flex w-full gap-4",
+            (config.layout.logoPosition || 'left') === 'center' ? "flex-col items-center" :
+            (config.layout.logoPosition || 'left') === 'right' ? "flex-row-reverse items-center" : "flex-row items-center",
+            header.alignment === 'center' ? "items-center" : "items-start"
+          )}>
             {config.layout.showLogo && school.logoUrl && (
               <img 
                 referrerPolicy="no-referrer"
@@ -397,7 +407,10 @@ const EnvelopeTemplate = ({ student, school, config }: { student: Student; schoo
                 className="print:block"
               />
             )}
-            <div className="flex-1">
+            <div className={cn(
+              "flex-1 w-full",
+              ((config.layout.logoPosition || 'left') === 'center' || header.alignment === 'center') ? "text-center" : "text-left"
+            )}>
               <div style={{ fontSize: `${header.fontSizeKab}px` }} className="font-bold uppercase leading-tight">
                 PEMERINTAH {school.kabupaten}
               </div>
@@ -417,20 +430,22 @@ const EnvelopeTemplate = ({ student, school, config }: { student: Student; schoo
 
       {/* Recipient Details */}
       <div 
-        className="flex"
+        className="absolute"
         style={{ 
-          paddingTop: `${config.recipient.paddingTop}mm`,
-          paddingLeft: `${config.recipient.paddingLeft}mm`
+          top: `${config.recipient.paddingTop}mm`,
+          left: `${config.recipient.paddingLeft}mm`,
+          boxSizing: 'border-box'
         }}
       >
         <div className="w-full">
-           <div className="pl-4 py-2">
-              <p style={{ fontSize: `${config.layout.fontSize}px` }} className="uppercase font-bold text-gray-700 mb-1">Kepada Yth.</p>
-              <h2 style={{ fontSize: `${config.recipient.fontSize}px` }} className="font-bold uppercase border-b border-black pb-1 mb-2 inline-block">
+           <div className="pl-4 py-2 text-left">
+              <p style={{ fontSize: `${config.layout.fontSize}px` }} className="uppercase font-bold text-gray-700 mb-1 leading-tight">Kepada Yth.</p>
+              <h2 style={{ fontSize: `${config.recipient.fontSize}px` }} className="font-bold uppercase border-b border-black pb-1 mb-2 inline-block whitespace-nowrap">
                 {student.name}
               </h2>
-              <p style={{ fontSize: `${config.layout.fontSize}px` }} className="font-mono">No. Peserta: <span className="font-bold">{student.examNumber || '-'}</span></p>
-              <p style={{ fontSize: `${config.layout.fontSize}px` }} className="font-mono">NISN: <span className="font-bold">{student.nisn}</span></p>
+              <p style={{ fontSize: `${config.layout.fontSize}px` }} className="font-mono leading-tight">No. Peserta: <span className="font-bold">{student.examNumber || '-'}</span></p>
+              <p style={{ fontSize: `${config.layout.fontSize}px` }} className="font-mono leading-tight">NISN: <span className="font-bold">{student.nisn}</span></p>
+              {student.nipd && <p style={{ fontSize: `${config.layout.fontSize}px` }} className="font-mono leading-tight">NIPD: <span className="font-bold">{student.nipd}</span></p>}
            </div>
         </div>
       </div>

@@ -15,6 +15,7 @@ import { EnvelopeTemplate } from './PrintEnvelope';
 import { SKKBTemplate } from './PrintGoodConduct';
 import { SKTemplate } from './PrintSK';
 import { SKNRTemplate } from './PrintSKNR';
+import { VisualMarginOverlay } from '../components/VisualMarginOverlay';
 
 const sanitizeMarginsMm = (margins: { top: number, right: number, bottom: number, left: number } | undefined) => {
   if (!margins) return { top: 20, right: 20, bottom: 20, left: 20 };
@@ -46,6 +47,8 @@ export function Settings() {
   }, [searchParams]);
 
   const { theme, setTheme } = useTheme();
+
+  const [showMarginOverlay, setShowMarginOverlay] = useState(true);
 
   const [schoolState, setSchoolState] = useState<SchoolConfig>({
     kabupaten: 'BOGOR',
@@ -1245,20 +1248,38 @@ export function Settings() {
                     <ToggleSwitch label="Tampilkan Kode QR Verifikasi" active={gradState.layout?.showQrCode !== false} onClick={() => setGradState({...gradState, layout: {...gradState.layout!, showQrCode: gradState.layout?.showQrCode === false ? true : false}})} />
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Font Konten</label>
-                    <select 
-                      className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
-                      value={gradState.layout?.fontFamily || 'serif'}
-                      onChange={e => setGradState({
-                        ...gradState,
-                        layout: { ...gradState.layout!, fontFamily: e.target.value }
-                      })}
-                    >
-                      <option value="serif">Times New Roman (Serif)</option>
-                      <option value="sans-serif">Arial / Helvetica (Sans-Serif)</option>
-                      <option value="mono">Courier / Consolas (Monospace)</option>
-                    </select>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Font Konten</label>
+                      <select 
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                        value={gradState.layout?.fontFamily || 'serif'}
+                        onChange={e => setGradState({
+                          ...gradState,
+                          layout: { ...gradState.layout!, fontFamily: e.target.value }
+                        })}
+                      >
+                        <option value="serif">Times New Roman (Serif)</option>
+                        <option value="sans-serif">Arial / Helvetica (Sans-Serif)</option>
+                        <option value="mono">Courier / Consolas (Monospace)</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Posisi Logo</label>
+                      <select 
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                        value={gradState.layout?.logoPosition || 'left'}
+                        onChange={e => setGradState({
+                          ...gradState,
+                          layout: { ...gradState.layout!, logoPosition: e.target.value as any }
+                        })}
+                      >
+                        <option value="left">Kiri</option>
+                        <option value="center">Tengah</option>
+                        <option value="right">Kanan</option>
+                      </select>
+                    </div>
                   </div>
 
                   <div className="space-y-4">
@@ -1284,15 +1305,33 @@ export function Settings() {
             </div>
 
             <div className="rounded-2xl border bg-white p-8 shadow-sm">
-              <div className="mb-6 flex items-center justify-between border-b pb-4">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b pb-4">
                 <div className="flex items-center gap-3">
                   <Maximize2 className="h-6 w-6 text-blue-600" />
                   <h2 className="text-xl font-bold text-gray-900">Pratinjau SKL</h2>
                 </div>
+                <label className="flex items-center gap-2 cursor-pointer select-none bg-blue-50 hover:bg-blue-100/80 px-3 py-1.5 rounded-lg border border-blue-100 transition-colors">
+                  <input 
+                    type="checkbox" 
+                    checked={showMarginOverlay} 
+                    onChange={e => setShowMarginOverlay(e.target.checked)} 
+                    className="rounded border-blue-300 text-blue-600 focus:ring-blue-400 h-4 w-4"
+                  />
+                  <span className="text-xs font-bold text-blue-800">
+                    Tampilkan Panduan Margin
+                  </span>
+                </label>
               </div>
               <div className="flex justify-center bg-gray-100/30 p-6 rounded-xl overflow-hidden min-h-[400px]">
-                <div className="scale-[0.4] origin-top shadow-2xl">
+                <div className="scale-[0.4] origin-top shadow-2xl relative">
                   <SKLTemplate student={dummyStudent} school={schoolState} grad={gradState} />
+                  {showMarginOverlay && (
+                    <VisualMarginOverlay 
+                      margins={gradState.layout?.margins} 
+                      paperSize={gradState.layout?.paperSize || 'A4'} 
+                      orientation={gradState.layout?.orientation || 'portrait'} 
+                    />
+                  )}
                 </div>
               </div>
             </div>
@@ -1418,20 +1457,38 @@ export function Settings() {
                     <ToggleSwitch label="Tampilkan Kode QR Verifikasi" active={transState.layout?.showQrCode !== false} onClick={() => setTransState({...transState, layout: {...transState.layout!, showQrCode: transState.layout?.showQrCode === false ? true : false}})} />
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Font Konten</label>
-                    <select 
-                      className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
-                      value={transState.layout?.fontFamily || 'serif'}
-                      onChange={e => setTransState({
-                        ...transState,
-                        layout: { ...transState.layout!, fontFamily: e.target.value }
-                      })}
-                    >
-                      <option value="serif">Times New Roman (Serif)</option>
-                      <option value="sans-serif">Arial / Helvetica (Sans-Serif)</option>
-                      <option value="mono">Courier / Consolas (Monospace)</option>
-                    </select>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Font Konten</label>
+                      <select 
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                        value={transState.layout?.fontFamily || 'serif'}
+                        onChange={e => setTransState({
+                          ...transState,
+                          layout: { ...transState.layout!, fontFamily: e.target.value }
+                        })}
+                      >
+                        <option value="serif">Times New Roman (Serif)</option>
+                        <option value="sans-serif">Arial / Helvetica (Sans-Serif)</option>
+                        <option value="mono">Courier / Consolas (Monospace)</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Posisi Logo</label>
+                      <select 
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                        value={transState.layout?.logoPosition || 'left'}
+                        onChange={e => setTransState({
+                          ...transState,
+                          layout: { ...transState.layout!, logoPosition: e.target.value as any }
+                        })}
+                      >
+                        <option value="left">Kiri</option>
+                        <option value="center">Tengah</option>
+                        <option value="right">Kanan</option>
+                      </select>
+                    </div>
                   </div>
 
                   <FontSlider label="Ukuran Huruf" value={transState.layout?.fontSize || 14} min={10} max={24} onChange={v => setTransState({...transState, layout: {...transState.layout!, fontSize: v}})} />
@@ -1440,15 +1497,33 @@ export function Settings() {
             </div>
 
             <div className="rounded-2xl border bg-white p-8 shadow-sm">
-              <div className="mb-6 flex items-center justify-between border-b pb-4">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b pb-4">
                 <div className="flex items-center gap-3">
                   <Maximize2 className="h-6 w-6 text-blue-600" />
                   <h2 className="text-xl font-bold text-gray-900">Pratinjau Transkrip</h2>
                 </div>
+                <label className="flex items-center gap-2 cursor-pointer select-none bg-blue-50 hover:bg-blue-100/80 px-3 py-1.5 rounded-lg border border-blue-100 transition-colors">
+                  <input 
+                    type="checkbox" 
+                    checked={showMarginOverlay} 
+                    onChange={e => setShowMarginOverlay(e.target.checked)} 
+                    className="rounded border-blue-300 text-blue-600 focus:ring-blue-400 h-4 w-4"
+                  />
+                  <span className="text-xs font-bold text-blue-800">
+                    Tampilkan Panduan Margin
+                  </span>
+                </label>
               </div>
               <div className="flex justify-center bg-gray-100/30 p-6 rounded-xl overflow-hidden min-h-[400px]">
-                <div className="scale-[0.4] origin-top shadow-2xl">
+                <div className="scale-[0.4] origin-top shadow-2xl relative">
                   <TranscriptTemplate student={dummyStudent} school={schoolState} transcript={transState} />
+                  {showMarginOverlay && (
+                    <VisualMarginOverlay 
+                      margins={transState.layout?.margins} 
+                      paperSize={transState.layout?.paperSize || 'A4'} 
+                      orientation={transState.layout?.orientation || 'portrait'} 
+                    />
+                  )}
                 </div>
               </div>
             </div>
@@ -1501,20 +1576,38 @@ export function Settings() {
                     <ToggleSwitch label="Gunakan Warna" active={envState.layout.useColor} onClick={() => setEnvState({...envState, layout: {...envState.layout, useColor: !envState.layout.useColor}})} />
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Font Konten</label>
-                    <select 
-                      className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
-                      value={envState.layout.fontFamily}
-                      onChange={e => setEnvState({
-                        ...envState,
-                        layout: { ...envState.layout, fontFamily: e.target.value }
-                      })}
-                    >
-                      <option value="serif">Times New Roman (Serif)</option>
-                      <option value="sans-serif">Arial / Helvetica (Sans-Serif)</option>
-                      <option value="mono">Courier / Consolas (Monospace)</option>
-                    </select>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Font Konten</label>
+                      <select 
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                        value={envState.layout.fontFamily}
+                        onChange={e => setEnvState({
+                          ...envState,
+                          layout: { ...envState.layout, fontFamily: e.target.value }
+                        })}
+                      >
+                        <option value="serif">Times New Roman (Serif)</option>
+                        <option value="sans-serif">Arial / Helvetica (Sans-Serif)</option>
+                        <option value="mono">Courier / Consolas (Monospace)</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Posisi Logo</label>
+                      <select 
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                        value={envState.layout.logoPosition || 'left'}
+                        onChange={e => setEnvState({
+                          ...envState,
+                          layout: { ...envState.layout, logoPosition: e.target.value as any }
+                        })}
+                      >
+                        <option value="left">Kiri</option>
+                        <option value="center">Tengah</option>
+                        <option value="right">Kanan</option>
+                      </select>
+                    </div>
                   </div>
 
                   <FontSlider label="Ukuran Font Keterangan" value={envState.layout.fontSize} min={8} max={20} onChange={v => setEnvState({...envState, layout: {...envState.layout, fontSize: v}})} />
@@ -1712,14 +1805,34 @@ export function Settings() {
 
             {/* Preview Section - to be implemented with common component or partial */}
             <div className="rounded-2xl border bg-white p-8 shadow-sm">
-               <div className="mb-6 flex items-center gap-3 border-b pb-4">
-                  <Maximize2 className="h-6 w-6 text-blue-600" />
-                  <h2 className="text-xl font-bold text-gray-900">Pratinjau Amplop</h2>
+               <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b pb-4">
+                  <div className="flex items-center gap-3">
+                    <Maximize2 className="h-6 w-6 text-blue-600" />
+                    <h2 className="text-xl font-bold text-gray-900">Pratinjau Amplop</h2>
+                  </div>
+                  <label className="flex items-center gap-2 cursor-pointer select-none bg-blue-50 hover:bg-blue-100/80 px-3 py-1.5 rounded-lg border border-blue-100 transition-colors">
+                    <input 
+                      type="checkbox" 
+                      checked={showMarginOverlay} 
+                      onChange={e => setShowMarginOverlay(e.target.checked)} 
+                      className="rounded border-blue-300 text-blue-600 focus:ring-blue-400 h-4 w-4"
+                    />
+                    <span className="text-xs font-bold text-blue-800">
+                      Tampilkan Panduan Margin
+                    </span>
+                  </label>
                 </div>
                 <p className="text-xs text-gray-400 mb-4 italic">Catatan: Tampilan pratinjau dikecilkan sesuai skala.</p>
                 <div className="flex justify-center bg-gray-100/30 p-6 rounded-xl overflow-hidden min-h-[300px]">
-                   <div className="scale-[0.4] origin-top shadow-2xl">
+                   <div className="scale-[0.4] origin-top shadow-2xl relative">
                       <EnvelopeTemplate student={dummyStudent} school={schoolState} config={envState} />
+                      {showMarginOverlay && (
+                        <VisualMarginOverlay 
+                          margins={envState.layout?.margins} 
+                          paperSize={envState.layout?.paperSize || '230x110'} 
+                          orientation={envState.layout?.orientation || 'landscape'} 
+                        />
+                      )}
                    </div>
                 </div>
             </div>
@@ -1798,20 +1911,38 @@ export function Settings() {
                     <ToggleSwitch label="Tampilkan Kode QR Verifikasi" active={skkbState.layout.showQrCode !== false} onClick={() => setSkkbState({...skkbState, layout: {...skkbState.layout, showQrCode: skkbState.layout.showQrCode === false ? true : false}})} />
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Font Konten</label>
-                    <select 
-                      className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
-                      value={skkbState.layout.fontFamily}
-                      onChange={e => setSkkbState({
-                        ...skkbState,
-                        layout: { ...skkbState.layout, fontFamily: e.target.value }
-                      })}
-                    >
-                      <option value="serif">Times New Roman (Serif)</option>
-                      <option value="sans-serif">Arial / Helvetica (Sans-Serif)</option>
-                      <option value="mono">Courier / Consolas (Monospace)</option>
-                    </select>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Font Konten</label>
+                      <select 
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                        value={skkbState.layout.fontFamily}
+                        onChange={e => setSkkbState({
+                          ...skkbState,
+                          layout: { ...skkbState.layout, fontFamily: e.target.value }
+                        })}
+                      >
+                        <option value="serif">Times New Roman (Serif)</option>
+                        <option value="sans-serif">Arial / Helvetica (Sans-Serif)</option>
+                        <option value="mono">Courier / Consolas (Monospace)</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Posisi Logo</label>
+                      <select 
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                        value={skkbState.layout.logoPosition || 'left'}
+                        onChange={e => setSkkbState({
+                          ...skkbState,
+                          layout: { ...skkbState.layout, logoPosition: e.target.value as any }
+                        })}
+                      >
+                        <option value="left">Kiri</option>
+                        <option value="center">Tengah</option>
+                        <option value="right">Kanan</option>
+                      </select>
+                    </div>
                   </div>
 
                   <div className="space-y-3">
@@ -1846,14 +1977,34 @@ export function Settings() {
             </div>
 
             <div className="rounded-2xl border bg-white p-8 shadow-sm">
-               <div className="mb-6 flex items-center gap-3 border-b pb-4">
-                  <Maximize2 className="h-6 w-6 text-blue-600" />
-                  <h2 className="text-xl font-bold text-gray-900">Pratinjau SKKB</h2>
+               <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b pb-4">
+                  <div className="flex items-center gap-3">
+                    <Maximize2 className="h-6 w-6 text-blue-600" />
+                    <h2 className="text-xl font-bold text-gray-900">Pratinjau SKKB</h2>
+                  </div>
+                  <label className="flex items-center gap-2 cursor-pointer select-none bg-blue-50 hover:bg-blue-100/80 px-3 py-1.5 rounded-lg border border-blue-100 transition-colors">
+                    <input 
+                      type="checkbox" 
+                      checked={showMarginOverlay} 
+                      onChange={e => setShowMarginOverlay(e.target.checked)} 
+                      className="rounded border-blue-300 text-blue-600 focus:ring-blue-400 h-4 w-4"
+                    />
+                    <span className="text-xs font-bold text-blue-800">
+                      Tampilkan Panduan Margin
+                    </span>
+                  </label>
                 </div>
                 <p className="text-xs text-gray-400 mb-4 italic">Catatan: Tampilan pratinjau dikompresi.</p>
                 <div className="flex justify-center bg-gray-100/30 p-6 rounded-xl overflow-hidden min-h-[300px]">
-                   <div className="bg-white shadow-2xl origin-top scale-[0.4]" style={{ width: '210mm', height: '297mm' }}>
+                   <div className="bg-white shadow-2xl origin-top scale-[0.4] relative" style={{ width: '210mm', height: '297mm' }}>
                       <SKKBTemplate student={dummyStudent} school={schoolState} config={skkbState} />
+                      {showMarginOverlay && (
+                        <VisualMarginOverlay 
+                          margins={skkbState.layout?.margins} 
+                          paperSize={skkbState.layout?.paperSize || 'A4'} 
+                          orientation={skkbState.layout?.orientation || 'portrait'} 
+                        />
+                      )}
                    </div>
                 </div>
             </div>
@@ -2034,6 +2185,22 @@ export function Settings() {
                         <option value="font-mono">Courier / Consolas (Monospace)</option>
                       </select>
                     </div>
+
+                    <div className="space-y-1 col-span-2 md:col-span-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Posisi Logo</label>
+                      <select 
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                        value={skDecisionState.layout.logoPosition || 'left'}
+                        onChange={e => setSkDecisionState({
+                          ...skDecisionState,
+                          layout: { ...skDecisionState.layout, logoPosition: e.target.value as any }
+                        })}
+                      >
+                        <option value="left">Kiri</option>
+                        <option value="center">Tengah</option>
+                        <option value="right">Kanan</option>
+                      </select>
+                    </div>
                   </div>
 
                   <div className="space-y-4">
@@ -2095,9 +2262,22 @@ export function Settings() {
             </div>
 
             <div className="rounded-2xl border bg-white p-8 shadow-sm h-fit sticky top-6">
-              <div className="mb-6 flex items-center gap-3 border-b pb-4">
-                <Maximize2 className="h-6 w-6 text-blue-600" />
-                <h2 className="text-xl font-bold text-gray-900">Pratinjau SK</h2>
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b pb-4">
+                <div className="flex items-center gap-3">
+                  <Maximize2 className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Pratinjau SK</h2>
+                </div>
+                <label className="flex items-center gap-2 cursor-pointer select-none bg-blue-50 hover:bg-blue-100/80 px-3 py-1.5 rounded-lg border border-blue-100 transition-colors">
+                  <input 
+                    type="checkbox" 
+                    checked={showMarginOverlay} 
+                    onChange={e => setShowMarginOverlay(e.target.checked)} 
+                    className="rounded border-blue-300 text-blue-600 focus:ring-blue-400 h-4 w-4"
+                  />
+                  <span className="text-xs font-bold text-blue-800">
+                    Tampilkan Panduan Margin
+                  </span>
+                </label>
               </div>
               <p className="text-xs text-gray-400 mb-4 italic">Catatan: Tampilan pratinjau dikompresi sesuai skala.</p>
               <div className="flex justify-center bg-gray-100/30 p-6 rounded-xl overflow-hidden min-h-[400px]">
@@ -2108,7 +2288,7 @@ export function Settings() {
                     height: `calc(${skDecisionState.layout.paperSize === 'F4' ? '330mm' : skDecisionState.layout.paperSize === 'Letter' ? '279.4mm' : '297mm'} * 0.24)`
                   }}
                 >
-                  <div className="absolute top-0 left-0 origin-top-left scale-[0.24]">
+                  <div className="absolute top-0 left-0 origin-top-left scale-[0.24] h-full w-full">
                     <SKTemplate 
                       school={schoolState}
                       letterNumber={skDecisionState.letterNumber}
@@ -2124,6 +2304,13 @@ export function Settings() {
                       fontSize={skDecisionState.layout.fontSize}
                       paperSize={skDecisionState.layout.paperSize}
                     />
+                    {showMarginOverlay && (
+                      <VisualMarginOverlay 
+                        margins={skDecisionState.layout?.margins} 
+                        paperSize={skDecisionState.layout?.paperSize || 'A4'} 
+                        orientation={skDecisionState.layout?.orientation || 'portrait'} 
+                      />
+                    )}
                   </div>
                 </div>
               </div>
@@ -2204,6 +2391,22 @@ export function Settings() {
                         <option value="font-mono">Courier / Consolas (Monospace)</option>
                       </select>
                     </div>
+
+                    <div className="space-y-1 col-span-2 md:col-span-1">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Posisi Logo</label>
+                      <select 
+                        className="w-full rounded-lg border bg-gray-50 px-3 py-2 text-sm font-bold focus:bg-white outline-none"
+                        value={sknrState.layout.logoPosition || 'left'}
+                        onChange={e => setSknrState({
+                          ...sknrState,
+                          layout: { ...sknrState.layout, logoPosition: e.target.value as any }
+                        })}
+                      >
+                        <option value="left">Kiri</option>
+                        <option value="center">Tengah</option>
+                        <option value="right">Kanan</option>
+                      </select>
+                    </div>
                   </div>
 
                   <div className="space-y-4">
@@ -2265,13 +2468,26 @@ export function Settings() {
             </div>
 
             <div className="rounded-2xl border bg-white p-8 shadow-sm h-fit sticky top-6">
-              <div className="mb-6 flex items-center gap-3 border-b pb-4">
-                <Maximize2 className="h-6 w-6 text-blue-600" />
-                <h2 className="text-xl font-bold text-gray-900">Pratinjau SKNR</h2>
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b pb-4">
+                <div className="flex items-center gap-3">
+                  <Maximize2 className="h-6 w-6 text-blue-600" />
+                  <h2 className="text-xl font-bold text-gray-900">Pratinjau SKNR</h2>
+                </div>
+                <label className="flex items-center gap-2 cursor-pointer select-none bg-blue-50 hover:bg-blue-100/80 px-3 py-1.5 rounded-lg border border-blue-100 transition-colors">
+                  <input 
+                    type="checkbox" 
+                    checked={showMarginOverlay} 
+                    onChange={e => setShowMarginOverlay(e.target.checked)} 
+                    className="rounded border-blue-300 text-blue-600 focus:ring-blue-400 h-4 w-4"
+                  />
+                  <span className="text-xs font-bold text-blue-800">
+                    Tampilkan Panduan Margin
+                  </span>
+                </label>
               </div>
               <p className="text-xs text-gray-400 mb-4 italic">Catatan: Tampilan pratinjau dikompresi sesuai skala.</p>
               <div className="flex justify-center bg-gray-100/30 p-6 rounded-xl overflow-hidden min-h-[400px]">
-                <div className="scale-[0.3] origin-top shadow-2xl">
+                <div className="scale-[0.3] origin-top shadow-2xl relative">
                   <SKNRTemplate 
                     student={dummyStudent}
                     school={schoolState}
@@ -2283,6 +2499,13 @@ export function Settings() {
                     fontSize={sknrState.layout.fontSize}
                     paperSize={sknrState.layout.paperSize}
                   />
+                  {showMarginOverlay && (
+                    <VisualMarginOverlay 
+                      margins={sknrState.layout?.margins} 
+                      paperSize={sknrState.layout?.paperSize || 'A4'} 
+                      orientation={sknrState.layout?.orientation || 'portrait'} 
+                    />
+                  )}
                 </div>
               </div>
             </div>

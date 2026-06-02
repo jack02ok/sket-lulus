@@ -238,10 +238,17 @@ export const SKKBTemplate = forwardRef<HTMLDivElement, { student: Student; schoo
         </div>
       ) : (
         <div className={cn(
-          "flex border-b-4 border-double border-black pb-2 mb-6",
-          header.alignment === 'center' ? "items-center flex-col text-center" : "items-start"
+          "flex border-b-4 border-double border-black pb-2 mb-6 gap-4",
+          (layout?.logoPosition || 'left') === 'center' ? "flex-col items-center" :
+          (layout?.logoPosition || 'left') === 'right' ? "flex-row-reverse items-center" : "flex-row items-center",
+          header.alignment === 'center' ? "items-center" : "items-start"
         )} style={{ borderColor: '#000000' }}>
-          <div className="flex items-center gap-4 w-full">
+          <div className={cn(
+            "flex w-full gap-4",
+            (layout?.logoPosition || 'left') === 'center' ? "flex-col items-center" :
+            (layout?.logoPosition || 'left') === 'right' ? "flex-row-reverse items-center" : "flex-row items-center",
+            header.alignment === 'center' ? "items-center" : "items-start"
+          )}>
             {school.logoUrl && (
               <img 
                 referrerPolicy="no-referrer"
@@ -251,7 +258,10 @@ export const SKKBTemplate = forwardRef<HTMLDivElement, { student: Student; schoo
                 className="print:block"
               />
             )}
-            <div className="flex-1">
+            <div className={cn(
+              "flex-1 w-full",
+              ((layout?.logoPosition || 'left') === 'center' || header.alignment === 'center') ? "text-center" : "text-left"
+            )}>
               <div style={{ fontSize: `${header.fontSizeKab}px` }} className="font-bold uppercase leading-tight">
                 PEMERINTAH {school.kabupaten}
               </div>

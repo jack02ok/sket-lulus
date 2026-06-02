@@ -86,6 +86,7 @@ export interface GoodConductConfig {
     showGrades: boolean;
     useColor: boolean;
     showQrCode?: boolean;
+    logoPosition?: 'left' | 'right' | 'center';
     margins?: {
       top: number;
       right: number;
@@ -118,6 +119,7 @@ export interface GraduationConfig {
     useColor: boolean;
     paperSize: 'A4' | 'F4';
     orientation: 'portrait' | 'landscape';
+    logoPosition?: 'left' | 'right' | 'center';
     margins: {
       top: number;
       right: number;
@@ -144,6 +146,7 @@ export interface TranscriptConfig {
     useColor: boolean;
     paperSize: 'A4' | 'F4';
     orientation: 'portrait' | 'landscape';
+    logoPosition?: 'left' | 'right' | 'center';
     margins: {
       top: number;
       right: number;
@@ -164,6 +167,7 @@ export interface EnvelopeConfig {
     fontFamily: string;
     useColor: boolean;
     showLogo: boolean;
+    logoPosition?: 'left' | 'right' | 'center';
     fullHeaderHeight: number;
     logoSize: number;
     headerMarginTop?: number;
@@ -190,6 +194,7 @@ export interface SKDecisionConfig {
     fontFamily: string;
     paperSize: 'A4' | 'F4' | 'Letter';
     orientation: 'portrait' | 'landscape';
+    logoPosition?: 'left' | 'right' | 'center';
     margins: {
       top: number;
       right: number;
@@ -213,6 +218,7 @@ export interface SKNRConfig {
     fontFamily: string;
     paperSize: 'A4' | 'F4' | 'Letter';
     orientation: 'portrait' | 'landscape';
+    logoPosition?: 'left' | 'right' | 'center';
     margins: {
       top: number;
       right: number;

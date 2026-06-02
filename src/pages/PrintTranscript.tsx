@@ -300,20 +300,22 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
         </div>
       ) : (
         <div className={cn(
-          "flex border-b-4 border-double border-black pb-2 mb-6",
+          "flex border-b-4 border-double border-black pb-2 mb-6 gap-4",
+          (layout?.logoPosition || 'left') === 'center' ? "flex-col items-center" :
+          (layout?.logoPosition || 'left') === 'right' ? "flex-row-reverse items-center" : "flex-row items-center",
           header.alignment === 'center' ? "items-center" : "items-start"
         )} style={{ borderColor: '#000000' }}>
           {school.logoUrl && (
             <img 
               src={school.logoUrl} 
               alt="Logo" 
-              className="object-contain mr-4" 
+              className="object-contain" 
               style={{ height: `${header.logoSize}px`, width: `${header.logoSize}px` }} 
             />
           )}
           <div className={cn(
-            "flex-1",
-            header.alignment === 'center' ? "text-center" : "text-left",
+            "flex-1 w-full",
+            ((layout?.logoPosition || 'left') === 'center' || header.alignment === 'center') ? "text-center" : "text-left",
           )} style={{ fontFamily: header.fontFamily }}>
             <h2 className="font-bold uppercase" style={{ fontSize: `${header.fontSizeKab}px` }}>{school.kabupaten}</h2>
             <h2 className="font-bold uppercase" style={{ fontSize: `${header.fontSizeDinas}px` }}>{school.dinas}</h2>

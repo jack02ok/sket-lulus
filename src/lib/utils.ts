@@ -241,261 +241,209 @@ interface SavedRule {
   cssText: string;
 }
 
-export async function safeGeneratePDF(
-  element: HTMLElement,
-  options: any
-): Promise<void> {
-  // @ts-ignore
-  const html2pdf = (await import('html2pdf.js')).default;
-  const oklabRules: SavedRule[] = [];
-  const originalGetComputedStyle = window.getComputedStyle;
-
-  try {
-    for (let i = 0; i < document.styleSheets.length; i++) {
-      const sheet = document.styleSheets[i];
-      try {
-        if (!sheet.cssRules) continue;
-        
-        // Go backwards to prevent index shifting when deleting
-        for (let j = sheet.cssRules.length - 1; j >= 0; j--) {
-          const rule = sheet.cssRules[j];
-          if (
-            rule.cssText.includes('oklab') || 
-            rule.cssText.includes('oklch')
-          ) {
-            oklabRules.push({
-              sheet,
-              index: j,
-              cssText: rule.cssText
-            });
-            sheet.deleteRule(j);
-          }
-        }
-      } catch (e) {
-        // Ignored for cross-origin or restricted stylesheet access
+/**
+ * Standardized PDFGenerator Service
+ * Handles consistent pre-processing, asset loading detection, font ready checks, 
+ * monkey-patches, and styling fixes to eliminate blank documents.
+ */
+export class PDFGenerator {
+  /**
+   * Waits for fonts and images internal elements, applies styling overrides and getComputedStyle patches
+   */
+  static async prepareAndReady(element: HTMLElement): Promise<() => void> {
+    // 1. Wait for document fonts to be fully loaded as standard practice
+    try {
+      if (typeof document !== 'undefined' && 'fonts' in document) {
+        await document.fonts.ready;
       }
+    } catch (e) {
+      console.warn('PDFGenerator: Error waiting for document fonts:', e);
     }
-  } catch (e) {
-    console.error('Error pre-processing stylesheets for pdf generation:', e);
-  }
 
-  // Monkey-patch window.getComputedStyle to replace any oklch/oklab colors with rgb on the fly
-  try {
-    // @ts-ignore
-    window.getComputedStyle = function (elt: Element, pseudoElt?: string | null) {
-      const style = originalGetComputedStyle.call(window, elt, pseudoElt);
-      return new Proxy(style, {
-        get(target, prop, receiver) {
-          if (prop === 'getPropertyValue') {
-            const origMethod = target[prop as keyof typeof target];
-            return function(propertyName: string) {
-              const val = (origMethod as Function).call(target, propertyName);
+    // 2. Wait for all target image elements inside to be fully loaded and decoded
+    try {
+      const images = Array.from(element.querySelectorAll('img'));
+      await Promise.all(images.map(img => {
+        if (img.complete) {
+          if (typeof img.decode === 'function') {
+            return img.decode().catch(() => {});
+          }
+          return Promise.resolve();
+        }
+        return new Promise<void>((resolve) => {
+          img.addEventListener('load', () => resolve(), { once: true });
+          img.addEventListener('error', () => resolve(), { once: true });
+          // Fallback after 2.5s if image never responds
+          setTimeout(resolve, 2500);
+        });
+      }));
+    } catch (e) {
+      console.warn('PDFGenerator: Error waiting for page images:', e);
+    }
+
+    // 3. A standard 350ms delay to allow DOM calculations, reflows, and lazy assets to settle perfectly
+    await new Promise(resolve => setTimeout(resolve, 350));
+
+    const oklabRules: SavedRule[] = [];
+    const originalGetComputedStyle = window.getComputedStyle;
+
+    // 4. Pre-process stylesheets (strip rule patterns with lab/lch gradients that html2pdf cannot render)
+    try {
+      for (let i = 0; i < document.styleSheets.length; i++) {
+        const sheet = document.styleSheets[i];
+        try {
+          if (!sheet.cssRules) continue;
+          for (let j = sheet.cssRules.length - 1; j >= 0; j--) {
+            const rule = sheet.cssRules[j];
+            if (rule.cssText.includes('oklab') || rule.cssText.includes('oklch')) {
+              oklabRules.push({
+                sheet,
+                index: j,
+                cssText: rule.cssText
+              });
+              sheet.deleteRule(j);
+            }
+          }
+        } catch (e) {
+          // Ignored for restricted cross-origin sheets
+        }
+      }
+    } catch (e) {
+      console.error('PDFGenerator: Error pre-processing stylesheets:', e);
+    }
+
+    // 5. Monkey-patch getComputedStyle to substitute lab/lch colors dynamically
+    try {
+      // @ts-ignore
+      window.getComputedStyle = function (elt: Element, pseudoElt?: string | null) {
+        const style = originalGetComputedStyle.call(window, elt, pseudoElt);
+        return new Proxy(style, {
+          get(target, prop, receiver) {
+            if (prop === 'getPropertyValue') {
+              const origMethod = target[prop as keyof typeof target];
+              return function(propertyName: string) {
+                const val = (origMethod as Function).call(target, propertyName);
+                return colorSpaceReplacer(val);
+              };
+            }
+            const val = Reflect.get(target, prop);
+            if (typeof val === 'string') {
               return colorSpaceReplacer(val);
-            };
+            }
+            if (typeof val === 'function') {
+              return val.bind(target);
+            }
+            return val;
           }
-          const val = Reflect.get(target, prop);
-          if (typeof val === 'string') {
-            return colorSpaceReplacer(val);
-          }
-          if (typeof val === 'function') {
-            return val.bind(target);
-          }
-          return val;
-        }
-      }) as CSSStyleDeclaration;
-    };
-  } catch (e) {
-    console.error('Error patching getComputedStyle:', e);
-  }
-
-  const affectedStyles: { el: HTMLElement; shadow: string; border: string; outline: string }[] = [];
-  const stripPageStyles = (el: HTMLElement) => {
-    if (el && (el.classList.contains('shadow-2xl') || el === element)) {
-      affectedStyles.push({
-        el,
-        shadow: el.style.boxShadow,
-        border: el.style.border,
-        outline: el.style.outline
-      });
-      el.style.boxShadow = 'none';
-      el.style.border = 'none';
-      el.style.outline = 'none';
+        }) as CSSStyleDeclaration;
+      };
+    } catch (e) {
+      console.error('PDFGenerator: Error patching getComputedStyle:', e);
     }
-    for (let i = 0; i < el.children.length; i++) {
-      const child = el.children[i] as HTMLElement;
-      if (child && child.nodeType === 1) {
-        stripPageStyles(child);
+
+    // 6. Strip heavy box-shadow boundaries that can cause canvas glitching
+    const affectedStyles: { el: HTMLElement; shadow: string; border: string; outline: string }[] = [];
+    const stripPageStyles = (el: HTMLElement) => {
+      if (el && (el.classList.contains('shadow-2xl') || el === element)) {
+        affectedStyles.push({
+          el,
+          shadow: el.style.boxShadow,
+          border: el.style.border,
+          outline: el.style.outline
+        });
+        el.style.boxShadow = 'none';
+        el.style.border = 'none';
+        el.style.outline = 'none';
       }
-    }
-  };
+      for (let i = 0; i < el.children.length; i++) {
+        const child = el.children[i] as HTMLElement;
+        if (child && child.nodeType === 1) {
+          stripPageStyles(child);
+        }
+      }
+    };
+    stripPageStyles(element);
 
-  const hadAbsolute = element.classList.contains('absolute') || element.style.position === 'absolute' || element.style.left.includes('-') || element.style.top.includes('-');
-  const origStyleLeft = element.style.left;
-  const origStyleTop = element.style.top;
-  const origStylePosition = element.style.position;
+    // 7. Align absolute positioning safely so html2pdf captures document coordinates from 0,0 relative origin
+    const hadAbsolute = element.classList.contains('absolute') || element.style.position === 'absolute' || element.style.left.includes('-') || element.style.top.includes('-');
+    const origStyleLeft = element.style.left;
+    const origStyleTop = element.style.top;
+    const origStylePosition = element.style.position;
 
-  try {
     if (hadAbsolute) {
       element.style.position = 'relative';
       element.style.left = '0px';
       element.style.top = '0px';
     }
-    stripPageStyles(element);
-    await html2pdf().from(element).set(options).save();
-  } finally {
-    if (hadAbsolute) {
-      element.style.position = origStylePosition;
-      element.style.left = origStyleLeft;
-      element.style.top = origStyleTop;
-    }
-    // Restore getComputedStyle
-    window.getComputedStyle = originalGetComputedStyle;
 
-    // Restore styles
-    for (const item of affectedStyles) {
-      item.el.style.boxShadow = item.shadow;
-      item.el.style.border = item.border;
-      item.el.style.outline = item.outline;
-    }
-
-    // Restore rules in the forward/ascending order of their original indices
-    // Reverse array because it was pushed in descending order (backwards iteration)
-    for (const saved of oklabRules.reverse()) {
-      try {
-        saved.sheet.insertRule(saved.cssText, saved.index);
-      } catch (e) {
-        // Ignored if insertion fails
+    // Return restorer logic
+    return () => {
+      if (hadAbsolute) {
+        element.style.position = origStylePosition;
+        element.style.left = origStyleLeft;
+        element.style.top = origStyleTop;
       }
+
+      window.getComputedStyle = originalGetComputedStyle;
+
+      for (const item of affectedStyles) {
+        item.el.style.boxShadow = item.shadow;
+        item.el.style.border = item.border;
+        item.el.style.outline = item.outline;
+      }
+
+      for (const saved of oklabRules.reverse()) {
+        try {
+          saved.sheet.insertRule(saved.cssText, saved.index);
+        } catch (e) {
+          // Ignored
+        }
+      }
+    };
+  }
+
+  /**
+   * Generates a PDF and triggers standard browser client download
+   */
+  static async generate(element: HTMLElement, options: any): Promise<void> {
+    // @ts-ignore
+    const html2pdf = (await import('html2pdf.js')).default;
+    const restore = await this.prepareAndReady(element);
+    try {
+      await html2pdf().from(element).set(options).save();
+    } finally {
+      restore();
     }
   }
+
+  /**
+   * Generates a PDF as a Blob
+   */
+  static async generateBlob(element: HTMLElement, options: any): Promise<Blob> {
+    // @ts-ignore
+    const html2pdf = (await import('html2pdf.js')).default;
+    const restore = await this.prepareAndReady(element);
+    try {
+      const blob = await html2pdf().from(element).set(options).output('blob');
+      return blob;
+    } finally {
+      restore();
+    }
+  }
+}
+
+export async function safeGeneratePDF(
+  element: HTMLElement,
+  options: any
+): Promise<void> {
+  await PDFGenerator.generate(element, options);
 }
 
 export async function safeGeneratePDFBlob(
   element: HTMLElement,
   options: any
 ): Promise<Blob> {
-  // @ts-ignore
-  const html2pdf = (await import('html2pdf.js')).default;
-  const oklabRules: SavedRule[] = [];
-  const originalGetComputedStyle = window.getComputedStyle;
-
-  try {
-    for (let i = 0; i < document.styleSheets.length; i++) {
-      const sheet = document.styleSheets[i];
-      try {
-        if (!sheet.cssRules) continue;
-        
-        // Go backwards to prevent index shifting when deleting
-        for (let j = sheet.cssRules.length - 1; j >= 0; j--) {
-          const rule = sheet.cssRules[j];
-          if (
-            rule.cssText.includes('oklab') || 
-            rule.cssText.includes('oklch')
-          ) {
-            oklabRules.push({
-              sheet,
-              index: j,
-              cssText: rule.cssText
-            });
-            sheet.deleteRule(j);
-          }
-        }
-      } catch (e) {
-        // Ignored for cross-origin or restricted stylesheet access
-      }
-    }
-  } catch (e) {
-    console.error('Error pre-processing stylesheets for pdf generation:', e);
-  }
-
-  // Monkey-patch window.getComputedStyle to replace any oklch/oklab colors with rgb on the fly
-  try {
-    // @ts-ignore
-    window.getComputedStyle = function (elt: Element, pseudoElt?: string | null) {
-      const style = originalGetComputedStyle.call(window, elt, pseudoElt);
-      return new Proxy(style, {
-        get(target, prop, receiver) {
-          if (prop === 'getPropertyValue') {
-            const origMethod = target[prop as keyof typeof target];
-            return function(propertyName: string) {
-              const val = (origMethod as Function).call(target, propertyName);
-              return colorSpaceReplacer(val);
-            };
-          }
-          const val = Reflect.get(target, prop);
-          if (typeof val === 'string') {
-            return colorSpaceReplacer(val);
-          }
-          if (typeof val === 'function') {
-            return val.bind(target);
-          }
-          return val;
-        }
-      }) as CSSStyleDeclaration;
-    };
-  } catch (e) {
-    console.error('Error patching getComputedStyle:', e);
-  }
-
-  const affectedStyles: { el: HTMLElement; shadow: string; border: string; outline: string }[] = [];
-  const stripPageStyles = (el: HTMLElement) => {
-    if (el && (el.classList.contains('shadow-2xl') || el === element)) {
-      affectedStyles.push({
-        el,
-        shadow: el.style.boxShadow,
-        border: el.style.border,
-        outline: el.style.outline
-      });
-      el.style.boxShadow = 'none';
-      el.style.border = 'none';
-      el.style.outline = 'none';
-    }
-    for (let i = 0; i < el.children.length; i++) {
-      const child = el.children[i] as HTMLElement;
-      if (child && child.nodeType === 1) {
-        stripPageStyles(child);
-      }
-    }
-  };
-
-  const hadAbsolute = element.classList.contains('absolute') || element.style.position === 'absolute' || element.style.left.includes('-') || element.style.top.includes('-');
-  const origStyleLeft = element.style.left;
-  const origStyleTop = element.style.top;
-  const origStylePosition = element.style.position;
-
-  try {
-    if (hadAbsolute) {
-      element.style.position = 'relative';
-      element.style.left = '0px';
-      element.style.top = '0px';
-    }
-    stripPageStyles(element);
-    const blob = await html2pdf().from(element).set(options).output('blob');
-    return blob;
-  } finally {
-    if (hadAbsolute) {
-      element.style.position = origStylePosition;
-      element.style.left = origStyleLeft;
-      element.style.top = origStyleTop;
-    }
-    // Restore getComputedStyle
-    window.getComputedStyle = originalGetComputedStyle;
-
-    // Restore styles
-    for (const item of affectedStyles) {
-      item.el.style.boxShadow = item.shadow;
-      item.el.style.border = item.border;
-      item.el.style.outline = item.outline;
-    }
-
-    for (const saved of oklabRules.reverse()) {
-      try {
-        saved.sheet.insertRule(saved.cssText, saved.index);
-      } catch (e) {
-        // Ignored if insertion fails
-      }
-    }
-  }
+  return await PDFGenerator.generateBlob(element, options);
 }
 
 export async function generateBulkPDFsToZip(
@@ -524,7 +472,7 @@ export async function generateBulkPDFsToZip(
       filename
     };
     
-    // Non-blocking micro-delay giving browser window breathing space to flush paint & run GC
+    // Consistent micro-delay giving viewport and garbage collector breathers
     await new Promise(resolve => setTimeout(resolve, 200));
     
     const blob = await safeGeneratePDFBlob(child, childOptions);

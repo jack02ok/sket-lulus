@@ -291,6 +291,7 @@ export function PrintSK() {
           fontFamily={fontFamily}
           fontSize={fontSize}
           paperSize={paperSize}
+          logoPosition={skDecisionConfig?.layout?.logoPosition}
         />
       </div>
     );
@@ -353,9 +354,9 @@ export function PrintSK() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 print:hidden" data-html2canvas-ignore>
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 print:block print:w-full print:p-0">
         {/* Editor sidebar */}
-        <div className="lg:col-span-1 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-5 h-fit max-h-[85vh] overflow-y-auto">
+        <div className="lg:col-span-1 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-5 h-fit max-h-[85vh] overflow-y-auto print:hidden" data-html2canvas-ignore>
           <h2 className="text-sm font-bold text-gray-950 uppercase tracking-wider border-b pb-2">Pengaturan SK Kepala Sekolah</h2>
           
           {/* Layout & Paper Config (Managed dynamically via global Settings) */}
@@ -521,8 +522,8 @@ export function PrintSK() {
         </div>
 
         {/* Preview window */}
-        <div className="lg:col-span-3 flex justify-center p-4 rounded-2xl border border-dashed border-gray-200 bg-gray-50/50 overflow-x-auto">
-          <div className="py-2">
+        <div className="lg:col-span-3 flex justify-center p-4 rounded-2xl border border-dashed border-gray-200 bg-gray-50/50 overflow-x-auto print:p-0 print:border-none print:shadow-none print:bg-white print:block print:w-full print:overflow-visible">
+          <div className="py-2 print:p-0 print:w-full">
             <SKTemplate
               ref={templateRef}
               school={school}
@@ -538,6 +539,7 @@ export function PrintSK() {
               fontFamily={fontFamily}
               fontSize={fontSize}
               paperSize={paperSize}
+              logoPosition={skDecisionConfig?.layout?.logoPosition}
             />
           </div>
         </div>
@@ -568,6 +570,7 @@ interface SKTemplateProps {
   fontFamily?: string;
   fontSize?: number;
   paperSize?: string;
+  logoPosition?: 'left' | 'right' | 'center';
 }
 
 export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
@@ -583,7 +586,8 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
   graduatedStudents,
   fontFamily = 'font-serif',
   fontSize = 11,
-  paperSize = 'A4'
+  paperSize = 'A4',
+  logoPosition = 'left'
 }, ref) => {
   const sortedGraduatedStudents = [...graduatedStudents].sort((a, b) => 
     (a.name || '').localeCompare(b.name || '', 'id')
@@ -648,7 +652,12 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
       );
     }
     return (
-      <div className="flex border-b-4 border-double border-black pb-2 mb-4 items-center gap-4 text-center" style={{ borderColor: '#000000' }}>
+      <div className={cn(
+        "flex border-b-4 border-double border-black pb-2 mb-4 gap-4",
+        logoPosition === 'center' ? "flex-col items-center" :
+        logoPosition === 'right' ? "flex-row-reverse items-center" : "flex-row items-center",
+        header.alignment === 'center' ? "items-center" : "items-start"
+      )} style={{ borderColor: '#000000' }}>
         {school.logoUrl && (
           <img
             referrerPolicy="no-referrer"
@@ -658,24 +667,30 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
             className="print:block shrink-0 animate-fade-in"
           />
         )}
-        <div className="flex-1 mt-1 text-black" style={{ fontFamily: fontStyle }}>
-          <div style={{ fontSize: `${header.fontSizeKab}px` }} className="font-bold uppercase leading-tight text-center">
+        <div className={cn(
+          "flex-1 mt-1 text-black",
+          (logoPosition === 'center' || header.alignment === 'center') ? "text-center" : "text-left"
+        )} style={{ fontFamily: fontStyle }}>
+          <div style={{ fontSize: `${header.fontSizeKab}px` }} className="font-bold uppercase leading-tight">
             PEMERINTAH {(school.kabupaten || '').toUpperCase()}
           </div>
-          <div style={{ fontSize: `${header.fontSizeDinas}px` }} className="font-bold uppercase leading-tight text-center">
+          <div style={{ fontSize: `${header.fontSizeDinas}px` }} className="font-bold uppercase leading-tight">
             {(school.dinas || '').toUpperCase()}
           </div>
-          <div style={{ fontSize: `${header.fontSizeSchool}px` }} className="font-black uppercase leading-tight text-center">
+          <div style={{ fontSize: `${header.fontSizeSchool}px` }} className="font-black uppercase leading-tight">
             {(school.schoolName || '').toUpperCase()}
           </div>
-          <div style={{ fontSize: `${header.fontSizeSchool - 6}px` }} className="font-bold uppercase leading-tight text-center">
+          <div style={{ fontSize: `${header.fontSizeSchool - 6}px` }} className="font-bold uppercase leading-tight">
             KECAMATAN {(school.kecamatan || '').toUpperCase()}
           </div>
-          <div style={{ fontSize: `${header.fontSizeAddress}px` }} className="italic text-xs leading-snug text-center">
+          <div style={{ fontSize: `${header.fontSizeAddress}px` }} className="italic text-xs leading-snug">
             {school.address} - Kodepos {school.zipCode}
           </div>
           {school.npsn || school.email ? (
-            <div className="flex justify-center text-[10px] mt-0.5 font-sans gap-4 border-t border-black/10 pt-0.5 text-center">
+            <div className={cn(
+              "flex text-[10px] mt-0.5 font-sans gap-4 border-t border-black/10 pt-0.5",
+              (logoPosition === 'center' || header.alignment === 'center') ? "justify-center" : "justify-start"
+            )}>
               {school?.nss && <span>NSS : {school.nss}</span>}
               <span>NPSN : {school.npsn}</span>
               <span>Pos-el : {school.email}</span>
@@ -896,108 +911,169 @@ export const SKTemplate = forwardRef<HTMLDivElement, SKTemplateProps>(({
         </div>
       </div>
 
-      {/* -------------------- PAGE 3 (LAMPIRAN I) -------------------- */}
-      <div
-        className="bg-white shadow-2xl border print:shadow-none print:border-none print:m-0 relative page-break"
-        style={lampiranPageStyle}
-      >
-        <div className="mb-6 select-none leading-relaxed border-b pb-3 flex justify-start">
-          <table className="text-left font-serif w-full" style={{ fontSize: `${fontSize - 1.5}px` }}>
-            <tbody>
-              <tr>
-                <td className="align-top pr-2 w-20">Lampiran</td>
-                <td className="align-top pr-2">:</td>
-                <td className="align-top font-bold">Surat Keputusan Penetapan Kelulusan Peserta Didik Tahun Ajaran {academicYear}</td>
-              </tr>
-              <tr>
-                <td className="align-top pr-2">Nomor</td>
-                <td className="align-top pr-2">:</td>
-                <td className="align-top font-bold">{letterNumber || '………………..,…………….'}</td>
-              </tr>
-              <tr>
-                <td className="align-top pr-2">Tanggal</td>
-                <td className="align-top pr-2">:</td>
-                <td className="align-top font-bold">{decisionDate}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+      {/* -------------------- PAGE 3 (LAMPIRAN I) & SUBSEQUENT PAGES -------------------- */}
+      {(() => {
+        const getAppendixPages = (students: Student[]) => {
+          const pages: Student[][] = [];
+          const remaining = [...students];
+          
+          if (remaining.length === 0) {
+            pages.push([]);
+            return pages;
+          }
+          
+          // If everything fits on a single page with signature
+          if (remaining.length <= 16) {
+            pages.push(remaining.splice(0, remaining.length));
+            return pages;
+          }
+          
+          // Page 1 of appendix: fits up to 22 students (no signature is on Page 1)
+          pages.push(remaining.splice(0, 22));
+          
+          while (remaining.length > 0) {
+            // If what's left fits on the last page WITH signature
+            if (remaining.length <= 22) {
+              pages.push(remaining.splice(0, remaining.length));
+              break;
+            } else {
+              // Otherwise, fill a page without signature (up to 28 students)
+              if (remaining.length - 28 < 4) {
+                const take = Math.min(24, Math.ceil(remaining.length / 2));
+                pages.push(remaining.splice(0, take));
+              } else {
+                pages.push(remaining.splice(0, 28));
+              }
+            }
+          }
+          return pages;
+        };
 
-        <div className="text-center mb-6">
-          <h2 className="text-sm font-bold uppercase tracking-wider">
-            DAFTAR LULUSAN PESERTA DIDIK
-          </h2>
-        </div>
+        const appendixPages = getAppendixPages(sortedGraduatedStudents);
 
-        {/* Student Table */}
-        <div className="overflow-hidden min-h-[140mm] border border-black rounded-sm mb-4 print:overflow-visible print:border-none print:min-h-0 print:mb-0">
-          <table className="w-full border-collapse border border-black" style={{ fontSize: `${fontSize - 1}px` }}>
-            <thead className="bg-gray-50/10" style={{ display: 'table-header-group' }}>
-              <tr className="bg-gray-50/10">
-                <th className="border border-black py-2 px-1 text-center w-10 font-bold uppercase">NO</th>
-                <th className="border border-black py-2 px-2 text-center font-bold uppercase w-32">NISN</th>
-                <th className="border border-black py-2 px-2 text-center font-bold uppercase w-32">NIPD</th>
-                <th className="border border-black py-2 px-3 text-left font-bold uppercase">NAMA PESERTA DIDIK</th>
-                <th className="border border-black py-2 px-1 text-center w-12 font-bold uppercase">L/P</th>
-                <th className="border border-black py-2 px-2 text-center font-bold uppercase w-48">KETERANGAN VERVAL *</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sortedGraduatedStudents.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="py-24 text-center text-gray-400 font-semibold italic">
-                    Belum ada siswa yang dinyatakan LULUS dalam sistem.
-                  </td>
-                </tr>
-              ) : (
-                sortedGraduatedStudents.map((std, index) => {
-                  const getVervalValue = (val: string | undefined) => {
-                    if (!val) return 'VALiD';
-                    if (val.toUpperCase() === 'VALID') return 'VALiD';
-                    return val;
-                  };
-                  return (
-                    <tr key={std.id || index} className="align-middle">
-                      <td className="border border-black text-center py-1.5">{index + 1}</td>
-                      <td className="border border-black text-center py-1.5 font-mono">{std.nisn}</td>
-                      <td className="border border-black text-center py-1.5 font-mono">{std.nipd || '-'}</td>
-                      <td className="border border-black px-3 py-1.5 font-bold uppercase">{std.name}</td>
-                      <td className="border border-black text-center py-1.5 font-medium">{std.gender || 'L'}</td>
-                      <td className="border border-black text-center py-1.5 font-bold uppercase tracking-wide">{getVervalValue(std.verval)}</td>
+        return appendixPages.map((pageStudents, pageIdx) => {
+          const isFirstAppendixPage = pageIdx === 0;
+          const isLastAppendixPage = pageIdx === appendixPages.length - 1;
+          const previousStudentsCount = appendixPages.slice(0, pageIdx).reduce((acc, curr) => acc + curr.length, 0);
+
+          return (
+            <div
+              key={pageIdx}
+              className="bg-white shadow-2xl border print:shadow-none print:border-none print:m-0 relative page-break overflow-hidden"
+              style={{
+                ...pageStyle,
+                padding: '15mm 20mm 15mm 20mm'
+              }}
+            >
+              {isFirstAppendixPage && (
+                <div className="mb-6 select-none leading-relaxed border-b pb-3 flex justify-start">
+                  <table className="text-left font-serif w-full" style={{ fontSize: `${fontSize - 1.5}px` }}>
+                    <tbody>
+                      <tr>
+                        <td className="align-top pr-2 w-20">Lampiran</td>
+                        <td className="align-top pr-2">:</td>
+                        <td className="align-top font-bold">Surat Keputusan Penetapan Kelulusan Peserta Didik Tahun Ajaran {academicYear}</td>
+                      </tr>
+                      <tr>
+                        <td className="align-top pr-2">Nomor</td>
+                        <td className="align-top pr-2">:</td>
+                        <td className="align-top font-bold">{letterNumber || '………………..,…………….'}</td>
+                      </tr>
+                      <tr>
+                        <td className="align-top pr-2">Tanggal</td>
+                        <td className="align-top pr-2">:</td>
+                        <td className="align-top font-bold">{decisionDate}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              <div className="text-center mb-6">
+                <h2 className="text-sm font-bold uppercase tracking-wider">
+                  DAFTAR LULUSAN PESERTA DIDIK {isFirstAppendixPage ? '' : '(LANJUTAN)'}
+                </h2>
+              </div>
+
+              {/* Student Table */}
+              <div className="overflow-hidden border border-black rounded-sm mb-4 print:overflow-visible print:border-none">
+                <table className="w-full border-collapse border border-black" style={{ fontSize: `${fontSize - 1}px` }}>
+                  <thead className="bg-gray-50/10" style={{ display: 'table-header-group' }}>
+                    <tr className="bg-gray-50/10">
+                      <th className="border border-black py-2 px-1 text-center w-10 font-bold uppercase">NO</th>
+                      <th className="border border-black py-2 px-2 text-center font-bold uppercase w-32">NISN</th>
+                      <th className="border border-black py-2 px-2 text-center font-bold uppercase w-32">NIPD</th>
+                      <th className="border border-black py-2 px-3 text-left font-bold uppercase">NAMA PESERTA DIDIK</th>
+                      <th className="border border-black py-2 px-1 text-center w-12 font-bold uppercase">L/P</th>
+                      <th className="border border-black py-2 px-2 text-center font-bold uppercase w-48 font-serif leading-tight">
+                        KETERANGAN VERVAL *
+                      </th>
                     </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                  </thead>
+                  <tbody>
+                    {pageStudents.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-24 text-center text-gray-400 font-semibold italic">
+                          Belum ada siswa yang dinyatakan LULUS dalam sistem.
+                        </td>
+                      </tr>
+                    ) : (
+                      pageStudents.map((std, index) => {
+                        const globalIndex = previousStudentsCount + index;
+                        const getVervalValue = (val: string | undefined) => {
+                          if (!val) return 'VALiD';
+                          if (val.toUpperCase() === 'VALID') return 'VALiD';
+                          return val;
+                        };
+                        return (
+                          <tr key={std.id || globalIndex} className="align-middle">
+                            <td className="border border-black text-center py-1.5">{globalIndex + 1}</td>
+                            <td className="border border-black text-center py-1.5 font-mono">{std.nisn}</td>
+                            <td className="border border-black text-center py-1.5 font-mono">{std.nipd || '-'}</td>
+                            <td className="border border-black px-3 py-1.5 font-bold uppercase text-[11px] truncate" style={{ maxWidth: '280px' }}>{std.name}</td>
+                            <td className="border border-black text-center py-1.5 font-medium">{std.gender || 'L'}</td>
+                            <td className="border border-black text-center py-1.5 font-bold uppercase tracking-wide text-[10px]">{getVervalValue(std.verval)}</td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
 
-        {/* Footnote matching screenshot */}
-        <div className="text-[11px] italic text-gray-700 dark:text-gray-300 mb-6 font-serif select-none">
-          *) diisi VALID atau RESIDU, sesuai data DNS pada Manajemen Ijazah
-        </div>
+              {isLastAppendixPage && (
+                <>
+                  {/* Footnote matching screenshot */}
+                  <div className="text-[11px] italic text-gray-700 dark:text-gray-300 mb-6 font-serif select-none">
+                    *) diisi VALID atau RESIDU, sesuai data DNS pada Manajemen Ijazah
+                  </div>
 
-        {/* Footer Signature */}
-        <div className="flex justify-end p-4 mt-4">
-          <div className="text-center w-72 relative select-none" style={{ fontSize: `${fontSize}px` }}>
-            <p className="mb-14">Kepala Sekolah,</p>
+                  {/* Footer Signature */}
+                  <div className="flex justify-end p-4 mt-4">
+                    <div className="text-center w-72 relative select-none" style={{ fontSize: `${fontSize}px` }}>
+                      <p className="mb-14">Kepala Sekolah,</p>
 
-            <div className="relative mb-2 flex justify-center" style={{ height: `${school.signatureSpace ?? 64}px` }}>
-              {school.signatureUrl && (
-                <img src={school.signatureUrl} alt="Signature" className="absolute inset-0 h-full w-full object-contain z-10" />
-              )}
-              {school.stampUrl && (
-                <img src={school.stampUrl} alt="Stamp" className="absolute -left-1 opacity-75 mix-blend-multiply z-20 h-full w-28 object-contain" />
+                      <div className="relative mb-2 flex justify-center" style={{ height: `${school.signatureSpace ?? 64}px` }}>
+                        {school.signatureUrl && (
+                          <img src={school.signatureUrl} alt="Signature" className="absolute inset-0 h-full w-full object-contain z-10" />
+                        )}
+                        {school.stampUrl && (
+                          <img src={school.stampUrl} alt="Stamp" className="absolute -left-1 opacity-75 mix-blend-multiply z-20 h-full w-28 object-contain" />
+                        )}
+                      </div>
+
+                      <div className="w-fit mx-auto mt-4">
+                        <p className="font-bold underline">{school.principalName || '-'}</p>
+                      </div>
+                      <p className="text-[10px] mt-1">NIP. {school.principalNip || '-'}</p>
+                    </div>
+                  </div>
+                </>
               )}
             </div>
-
-            <div className="w-fit mx-auto mt-4">
-              <p className="font-bold underline">{school.principalName || '-'}</p>
-            </div>
-            <p className="text-[10px] mt-1">NIP. {school.principalNip || '-'}</p>
-          </div>
-        </div>
-      </div>
+          );
+        });
+      })()}
     </div>
   );
 });

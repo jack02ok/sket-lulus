@@ -196,6 +196,7 @@ export function PrintSKNR() {
           fontFamily={fontFamily}
           fontSize={fontSize}
           paperSize={paperSize}
+          logoPosition={sknrConfig?.layout?.logoPosition}
         />
       </div>
     );
@@ -258,9 +259,9 @@ export function PrintSKNR() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 print:hidden" data-html2canvas-ignore>
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 print:block print:w-full print:p-0">
         {/* Editor controls on the left */}
-        <div className="lg:col-span-1 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-5 h-fit">
+        <div className="lg:col-span-1 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-5 h-fit print:hidden" data-html2canvas-ignore>
           <h2 className="text-sm font-bold text-gray-950 uppercase tracking-wider border-b pb-2">Pengaturan Redaksi SKNR</h2>
 
           {/* Layout & Paper Config (Managed dynamically via global Settings) */}
@@ -321,8 +322,8 @@ export function PrintSKNR() {
         </div>
 
         {/* Template Preview */}
-        <div className="lg:col-span-3 flex justify-center p-4 rounded-2xl border border-dashed border-gray-200 bg-gray-50/50 overflow-x-auto">
-          <div className="py-2">
+        <div className="lg:col-span-3 flex justify-center p-4 rounded-2xl border border-dashed border-gray-200 bg-gray-50/50 overflow-x-auto print:p-0 print:border-none print:shadow-none print:bg-white print:block print:w-full print:overflow-visible">
+          <div className="py-2 print:p-0 print:w-full">
             <SKNRTemplate
               ref={templateRef}
               student={student}
@@ -334,6 +335,7 @@ export function PrintSKNR() {
               fontFamily={fontFamily}
               fontSize={fontSize}
               paperSize={paperSize}
+              logoPosition={sknrConfig?.layout?.logoPosition}
             />
           </div>
         </div>
@@ -361,6 +363,7 @@ interface SKNRTemplateProps {
   fontFamily?: string;
   fontSize?: number;
   paperSize?: string;
+  logoPosition?: 'left' | 'right' | 'center';
 }
 
 export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
@@ -373,7 +376,8 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
   userId,
   fontFamily = 'font-serif',
   fontSize = 12,
-  paperSize = 'A4'
+  paperSize = 'A4',
+  logoPosition = 'left'
 }, ref) => {
   const ownerUid = userId || auth.currentUser?.uid || 'verify';
   const studentId = student.id || 'placeholder';
@@ -498,7 +502,12 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
           />
         </div>
       ) : (
-        <div className="flex pb-2 mb-4 border-b-4 border-double border-black items-center gap-4 text-center" style={{ borderColor: '#000000' }}>
+        <div className={cn(
+          "flex pb-2 mb-4 border-b-4 border-double border-black gap-4",
+          logoPosition === 'center' ? "flex-col items-center" :
+          logoPosition === 'right' ? "flex-row-reverse items-center" : "flex-row items-center",
+          header.alignment === 'center' ? "items-center" : "items-start"
+        )} style={{ borderColor: '#000000' }}>
           {school.logoUrl && (
             <img
               referrerPolicy="no-referrer"
@@ -508,7 +517,10 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
               className="print:block shrink-0"
             />
           )}
-          <div className="flex-1 mt-1" style={{ fontFamily: fontStyle }}>
+          <div className={cn(
+            "flex-1 mt-1",
+            (logoPosition === 'center' || header.alignment === 'center') ? "text-center" : "text-left"
+          )} style={{ fontFamily: fontStyle }}>
             <div style={{ fontSize: `${header.fontSizeKab}px` }} className="font-bold uppercase leading-tight">
               PEMERINTAH {(school.kabupaten || '').toUpperCase()}
             </div>
@@ -525,7 +537,10 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
               {school.address} - Kodepos {school.zipCode}
             </div>
             {school.npsn || school.email ? (
-              <div className="flex justify-center text-[10px] mt-0.5 font-sans gap-4 border-t border-black/10 pt-0.5" style={{ borderTopColor: 'rgba(0,0,0,0.1)' }}>
+              <div className={cn(
+                "flex text-[10px] mt-0.5 font-sans gap-4 border-t border-black/10 pt-0.5",
+                (logoPosition === 'center' || header.alignment === 'center') ? "justify-center" : "justify-start"
+              )} style={{ borderTopColor: 'rgba(0,0,0,0.1)' }}>
                 {school?.nss && <span>NSS : {school.nss}</span>}
                 <span>NPSN : {school.npsn}</span>
                 <span>Pos-el : {school.email}</span>
