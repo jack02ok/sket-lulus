@@ -317,8 +317,17 @@ export class PDFGenerator {
       // @ts-ignore
       window.getComputedStyle = function (elt: Element, pseudoElt?: string | null) {
         const style = originalGetComputedStyle.call(window, elt, pseudoElt);
+        
+        // Avoid proxying for elements outside our PDF target container to prevent side-effects on other UI/React components
+        if (elt && !element.contains(elt) && element !== elt) {
+          return style;
+        }
+
         return new Proxy(style, {
           get(target, prop, receiver) {
+            if (typeof prop !== 'string') {
+              return Reflect.get(target, prop);
+            }
             if (prop === 'getPropertyValue') {
               const origMethod = target[prop as keyof typeof target];
               return function(propertyName: string) {

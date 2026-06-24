@@ -67,11 +67,11 @@ export function Students() {
       (doc) => ({ id: doc.id, ...doc.data() }) as Student,
     ) || []).sort((a, b) => (a.name || "").localeCompare(b.name || "", "id", { sensitivity: "base" }));
   const filteredStudents = students.filter((s) => {
-    const searchLower = searchTerm.toLowerCase();
+    const searchLower = searchTerm.trim().toLowerCase();
     const matchesSearch =
-      s.name.toLowerCase().includes(searchLower) ||
-      s.nisn.includes(searchTerm) ||
-      (s.nipd && s.nipd.includes(searchTerm));
+      (s.name || "").toLowerCase().includes(searchLower) ||
+      (s.nisn || "").toString().toLowerCase().includes(searchLower) ||
+      (s.nipd || "").toString().toLowerCase().includes(searchLower);
     const matchesStatus =
       graduationFilter === "ALL" || s.graduated === graduationFilter;
     return matchesSearch && matchesStatus;
@@ -329,12 +329,22 @@ export function Students() {
             <div className="relative w-full max-w-sm">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
               <input
+                id="student-search-input"
                 type="text"
                 placeholder="Cari nama atau NISN..."
-                className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 py-2 pl-10 pr-4 text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 py-2 pl-10 pr-10 text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:border-blue-500 focus:outline-none"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
+              {searchTerm && (
+                <button
+                  id="student-search-clear-button"
+                  onClick={() => setSearchTerm("")}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
             </div>
 
             <div className="flex items-center gap-2 w-full md:w-auto">
