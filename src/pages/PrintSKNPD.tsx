@@ -432,12 +432,12 @@ export const SKNPDTemplate = forwardRef<HTMLDivElement, SKNPDTemplateProps>(({
   const getPaperDimensions = (size: string) => {
     switch (size) {
       case 'F4':
-        return { width: '215mm', height: '330mm' };
+        return { width: '215mm', height: '328mm' };
       case 'Letter':
-        return { width: '215.9mm', height: '279.4mm' };
+        return { width: '215.9mm', height: '277.4mm' };
       case 'A4':
       default:
-        return { width: '210mm', height: '297mm' };
+        return { width: '210mm', height: '295mm' };
     }
   };
   const dims = getPaperDimensions(paperSize);
@@ -445,7 +445,7 @@ export const SKNPDTemplate = forwardRef<HTMLDivElement, SKNPDTemplateProps>(({
   const pageStyle = {
     width: dims.width,
     height: dims.height,
-    padding: '12mm 15mm 12mm 15mm', // Slightly more compact padding to prevent page overflow
+    padding: '10mm 15mm 10mm 15mm', // Slightly more compact padding to prevent page overflow
     fontFamily: fontStyle,
     boxSizing: 'border-box' as const,
     color: '#000000',
@@ -472,7 +472,7 @@ export const SKNPDTemplate = forwardRef<HTMLDivElement, SKNPDTemplateProps>(({
 
       {/* School Header with borderline */}
       {school.useFullHeaderImage && school.fullHeaderUrl ? (
-        <div className="mb-3 pb-1 border-b-4 border-double border-black" style={{ borderColor: '#000000' }}>
+        <div className="mb-2 pb-0.5 border-b-4 border-double border-black" style={{ borderColor: '#000000' }}>
           <img
             referrerPolicy="no-referrer"
             src={school.fullHeaderUrl}
@@ -483,7 +483,7 @@ export const SKNPDTemplate = forwardRef<HTMLDivElement, SKNPDTemplateProps>(({
         </div>
       ) : (
         <div className={cn(
-          "flex pb-1 mb-3 border-b-4 border-double border-black gap-4",
+          "flex pb-0.5 mb-2 border-b-4 border-double border-black gap-4",
           logoPosition === 'center' ? "flex-col items-center" :
           logoPosition === 'right' ? "flex-row-reverse items-center" : "flex-row items-center",
           header.alignment === 'center' ? "items-center" : "items-start"
@@ -531,131 +531,131 @@ export const SKNPDTemplate = forwardRef<HTMLDivElement, SKNPDTemplateProps>(({
       )}
 
       {/* Title */}
-      <div className="text-center mb-3">
+      <div className="text-center mb-2">
         <h2 className="font-bold uppercase underline decoration-1.5 underline-offset-4 tracking-wide" style={{ fontSize: `${fontSize + 1}px` }}>SURAT KETERANGAN NILAI PESERTA DIDIK</h2>
         <p className="font-medium" style={{ fontSize: `${fontSize}px` }}>Nomor : {letterNumber || '-'}</p>
       </div>
 
       {/* Opening statement */}
-      <div className="mb-2 leading-relaxed text-justify" style={{ fontSize: `${fontSize}px` }}>
+      <div className="mb-1.5 leading-relaxed text-justify" style={{ fontSize: `${fontSize}px` }}>
         Yang bertanda tangan di bawah ini, Kepala {school.schoolName} Kecamatan {school.kecamatan} {school.kabupaten} Provinsi Jawa Barat, menerangkan bahwa :
       </div>
 
       {/* Meta profile */}
-      <div className="pl-6 mb-3" style={{ fontSize: `${fontSize}px` }}>
+      <div className="pl-6 mb-2" style={{ fontSize: `${fontSize}px` }}>
         <table className="w-full">
           <tbody>
             <tr className="align-top">
-              <td className="w-56 py-0.5">Nama</td>
-              <td className="w-4 py-0.5">:</td>
-              <td className="py-0.5 font-bold uppercase">{student.name}</td>
+              <td className="w-56 py-[1px]">Nama</td>
+              <td className="w-4 py-[1px]">:</td>
+              <td className="py-[1px] font-bold uppercase">{student.name}</td>
             </tr>
             <tr className="align-top">
-              <td className="py-0.5">Tempat, Tanggal Lahir</td>
-              <td className="py-0.5">:</td>
-              <td className="py-0.5">{student.birthPlace}, {student.birthDate}</td>
+              <td className="py-[1px]">Tempat, Tanggal Lahir</td>
+              <td className="py-[1px]">:</td>
+              <td className="py-[1px]">{student.birthPlace}, {student.birthDate}</td>
             </tr>
             <tr className="align-top">
-              <td className="py-0.5">Nama Orang tua / wali</td>
-              <td className="py-0.5">:</td>
-              <td className="py-0.5">{student.parentName || parentName || '-'}</td>
+              <td className="py-[1px]">Nama Orang tua / wali</td>
+              <td className="py-[1px]">:</td>
+              <td className="py-[1px]">{student.parentName || parentName || '-'}</td>
             </tr>
             <tr className="align-top">
-              <td className="py-0.5">Nomor Induk Siswa (NIS)</td>
-              <td className="py-0.5">:</td>
-              <td className="py-0.5">{student.nipd || '-'}</td>
+              <td className="py-[1px]">Nomor Induk Siswa (NIS)</td>
+              <td className="py-[1px]">:</td>
+              <td className="py-[1px]">{student.nipd || '-'}</td>
             </tr>
             <tr className="align-top">
-              <td className="py-0.5">Nomor Induk Siswa Nasional (NISN)</td>
-              <td className="py-0.5">:</td>
-              <td className="py-0.5 font-mono">{student.nisn}</td>
+              <td className="py-[1px]">Nomor Induk Siswa Nasional (NISN)</td>
+              <td className="py-[1px]">:</td>
+              <td className="py-[1px] font-mono">{student.nisn}</td>
             </tr>
           </tbody>
         </table>
       </div>
 
       {/* Mid statement */}
-      <div className="mb-2 font-semibold" style={{ fontSize: `${fontSize}px` }}>
+      <div className="mb-1.5 font-semibold" style={{ fontSize: `${fontSize}px` }}>
         Menerangkan bahwa hasil nilai rapor {semesterText} dan nilai Tes Kemampuan Akademik (TKA) sebagai berikut:
       </div>
 
       {/* Rapor grade table */}
-      <table className="w-full border-collapse border border-black mb-3" style={{ fontSize: `${fontSize - 1.5}px` }}>
+      <table className="w-full border-collapse border border-black mb-1.5" style={{ fontSize: `${fontSize - 1.5}px` }}>
         <thead>
           <tr className="bg-gray-50/10">
-            <th rowSpan={2} className="border border-black px-1.5 py-0.5 text-center w-8">No</th>
-            <th rowSpan={2} className="border border-black px-3 py-0.5 text-center font-bold">Mata Pelajaran</th>
-            <th colSpan={totalSemesters} className="border border-black px-2 py-0.5 text-center font-bold">Nilai Rapor</th>
-            <th rowSpan={2} className="border border-black px-2 py-1 text-center w-20 font-bold">Jumlah</th>
-            <th rowSpan={2} className="border border-black px-2 py-1 text-center w-20 font-bold">Rata-rata</th>
+            <th rowSpan={2} className="border border-black px-1.5 py-[1px] text-center w-8">No</th>
+            <th rowSpan={2} className="border border-black px-3 py-[1px] text-center font-bold">Mata Pelajaran</th>
+            <th colSpan={totalSemesters} className="border border-black px-2 py-[1px] text-center font-bold">Nilai Rapor</th>
+            <th rowSpan={2} className="border border-black px-2 py-[1px] text-center w-20 font-bold">Jumlah</th>
+            <th rowSpan={2} className="border border-black px-2 py-[1px] text-center w-20 font-bold">Rata-rata</th>
           </tr>
           <tr className="bg-gray-50/10">
             {semesters.map(num => (
-              <th key={num} className="border border-black py-0.5 px-1 text-center w-12 font-bold">{num}</th>
+              <th key={num} className="border border-black py-[1px] px-1 text-center w-12 font-bold">{num}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {gradesData.map((row, idx) => (
             <tr key={row.key} className="align-middle">
-              <td className="border border-black text-center py-0.5">{idx + 1}</td>
-              <td className="border border-black px-2 py-0.5 font-medium">{row.label}</td>
+              <td className="border border-black text-center py-[1px]">{idx + 1}</td>
+              <td className="border border-black px-2 py-[1px] font-medium">{row.label}</td>
               {row.semValues.map((val, cellIdx) => (
-                <td key={cellIdx} className="border border-black text-center py-0.5 font-mono">{formatWithComma(val)}</td>
+                <td key={cellIdx} className="border border-black text-center py-[1px] font-mono">{formatWithComma(val)}</td>
               ))}
-              <td className="border border-black text-center font-bold py-0.5 font-mono">{formatWithComma(row.sum)}</td>
-              <td className="border border-black text-center font-bold py-0.5 font-mono">{formatWithComma(row.avg)}</td>
+              <td className="border border-black text-center font-bold py-[1px] font-mono">{formatWithComma(row.sum)}</td>
+              <td className="border border-black text-center font-bold py-[1px] font-mono">{formatWithComma(row.avg)}</td>
             </tr>
           ))}
 
           {/* Bottom Total Rows */}
           <tr className="font-bold">
-            <td colSpan={2} className="border border-black text-center py-0.5 uppercase tracking-wider">Total</td>
+            <td colSpan={2} className="border border-black text-center py-[1px] uppercase tracking-wider">Total</td>
             {colSums.map((sumVal, cellIdx) => (
-              <td key={cellIdx} className="border border-black text-center py-0.5 font-mono">{formatWithComma(sumVal)}</td>
+              <td key={cellIdx} className="border border-black text-center py-[1px] font-mono">{formatWithComma(sumVal)}</td>
             ))}
-            <td className="border border-black text-center font-mono py-0.5">{grandSumTotal > 0 ? formatWithComma(grandSumTotal) : '0'}</td>
-            <td className="border border-black text-center font-mono py-0.5">{grandAvgSum > 0 ? formatWithComma(grandAvgSum) : '0,00'}</td>
+            <td className="border border-black text-center font-mono py-[1px]">{grandSumTotal > 0 ? formatWithComma(grandSumTotal) : '0'}</td>
+            <td className="border border-black text-center font-mono py-[1px]">{grandAvgSum > 0 ? formatWithComma(grandAvgSum) : '0,00'}</td>
           </tr>
           <tr className="font-bold">
-            <td colSpan={2} className="border border-black text-center py-0.5 uppercase tracking-wider">Total Rata-rata</td>
+            <td colSpan={2} className="border border-black text-center py-[1px] uppercase tracking-wider">Total Rata-rata</td>
             {colAverages.map((avgVal, cellIdx) => (
-              <td key={cellIdx} className="border border-black text-center py-0.5 font-mono">{formatWithComma(avgVal)}</td>
+              <td key={cellIdx} className="border border-black text-center py-[1px] font-mono">{formatWithComma(avgVal)}</td>
             ))}
-            <td className="border border-black text-center font-mono py-0.5">{grandSumTotal > 0 ? formatWithComma(grandSumTotal / semesters.length) : '0'}</td>
-            <td className="border border-black text-center font-mono py-0.5">{grandAverageSumOfAverages > 0 ? formatWithComma(grandAverageSumOfAverages) : '0,00'}</td>
+            <td className="border border-black text-center font-mono py-[1px]">{grandSumTotal > 0 ? formatWithComma(grandSumTotal / semesters.length) : '0'}</td>
+            <td className="border border-black text-center font-mono py-[1px]">{grandAverageSumOfAverages > 0 ? formatWithComma(grandAverageSumOfAverages) : '0,00'}</td>
           </tr>
         </tbody>
       </table>
 
       {/* TKA Scores Table */}
-      <div className="mb-3">
-        <p className="font-bold mb-1" style={{ fontSize: `${fontSize}px` }}>Nilai Tes Kemampuan Akademik (TKA):</p>
+      <div className="mb-2">
+        <p className="font-bold mb-0.5" style={{ fontSize: `${fontSize}px` }}>Nilai Tes Kemampuan Akademik (TKA):</p>
         <table className="w-80 border-collapse border border-black" style={{ fontSize: `${fontSize - 1}px` }}>
           <thead>
             <tr className="bg-gray-55/10">
-              <th className="border border-black px-2 py-0.5 text-center w-12 font-bold">No</th>
-              <th className="border border-black px-3 py-0.5 text-left font-bold">Bidang Tes / Kemampuan</th>
-              <th className="border border-black px-2 py-0.5 text-center w-24 font-bold">Skor Nilai</th>
+              <th className="border border-black px-2 py-[1px] text-center w-12 font-bold">No</th>
+              <th className="border border-black px-3 py-[1px] text-left font-bold">Bidang Tes / Kemampuan</th>
+              <th className="border border-black px-2 py-[1px] text-center w-24 font-bold">Skor Nilai</th>
             </tr>
           </thead>
           <tbody>
             <tr className="align-middle">
-              <td className="border border-black text-center py-0.5">1</td>
-              <td className="border border-black px-3 py-0.5 font-semibold">TKA Literasi</td>
-              <td className="border border-black text-center font-mono font-bold py-0.5 text-pink-600">{formatWithComma(student.tkaLiterasi ?? 0)}</td>
+              <td className="border border-black text-center py-[1px]">1</td>
+              <td className="border border-black px-3 py-[1px] font-semibold">TKA Literasi</td>
+              <td className="border border-black text-center font-mono font-bold py-[1px] text-pink-600">{formatWithComma(student.tkaLiterasi ?? 0)}</td>
             </tr>
             <tr className="align-middle">
-              <td className="border border-black text-center py-0.5">2</td>
-              <td className="border border-black px-3 py-0.5 font-semibold">TKA Numerasi</td>
-              <td className="border border-black text-center font-mono font-bold py-0.5 text-pink-600">{formatWithComma(student.tkaNumerasi ?? 0)}</td>
+              <td className="border border-black text-center py-[1px]">2</td>
+              <td className="border border-black px-3 py-[1px] font-semibold">TKA Numerasi</td>
+              <td className="border border-black text-center font-mono font-bold py-[1px] text-pink-600">{formatWithComma(student.tkaNumerasi ?? 0)}</td>
             </tr>
           </tbody>
         </table>
       </div>
 
       {/* Closing Statement */}
-      <div className="mb-4 leading-relaxed text-justify" style={{ fontSize: `${fontSize}px` }}>
+      <div className="mb-2.5 leading-relaxed text-justify" style={{ fontSize: `${fontSize}px` }}>
         Demikian Surat Keterangan ini dibuat dengan sebenarnya agar dapat dipergunakan sebagaimana mestinya.
       </div>
 

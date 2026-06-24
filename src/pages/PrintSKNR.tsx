@@ -4,7 +4,7 @@ import { db, getUserDoc, auth } from '../lib/firebase';
 import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, SKNRConfig } from '../types';
 import { ChevronLeft, Printer, Download, Loader2, ExternalLink, RefreshCw, Eye } from 'lucide-react';
-import { cn, safeGeneratePDF, getActiveSubjects } from '../lib/utils';
+import { cn, safeGeneratePDF, getActiveSubjects, formatGrade } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
 import { useRef, useState, forwardRef, useEffect } from 'react';
 import { GoogleDriveUploadButton } from '../components/GoogleDriveUploadButton';
@@ -445,7 +445,7 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
   const grandAverageSumOfAverages = gradesData.length > 0 ? grandAvgSum / gradesData.length : 0;
 
   const formatWithComma = (num: number) => {
-    return num.toFixed(2).replace('.', ',');
+    return formatGrade(num);
   };
 
   const fontStyle = fontFamily === 'font-sans' ? 'sans-serif' : fontFamily === 'font-mono' ? 'monospace' : 'serif';
@@ -607,7 +607,7 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
             <th rowSpan={2} className="border border-black px-4 py-1 text-center font-bold">Mata Pelajaran</th>
             <th colSpan={totalSemesters} className="border border-black px-2 py-0.5 text-center font-bold">Nilai Rapor</th>
             <th rowSpan={2} className="border border-black px-2 py-1 text-center w-20 font-bold">Jumlah</th>
-            <th rowSpan={2} className="border border-black px-2 py-1 text-center w-20 font-bold">Rata-rata</th>
+            <th rowSpan={2} className="border border-black px-2 py-1 text-center w-24 font-bold">Rataan Nilai Rapor</th>
           </tr>
           <tr className="bg-gray-50/10">
             {semesters.map(num => (
@@ -638,7 +638,7 @@ export const SKNRTemplate = forwardRef<HTMLDivElement, SKNRTemplateProps>(({
             <td className="border border-black text-center font-mono py-1">{grandAvgSum > 0 ? formatWithComma(grandAvgSum) : '0,00'}</td>
           </tr>
           <tr className="font-bold">
-            <td colSpan={2} className="border border-black text-center py-1 uppercase tracking-wider">Total Rata-rata</td>
+            <td colSpan={2} className="border border-black text-center py-1 uppercase tracking-wider">Total Rataan Nilai Rapor</td>
             {colAverages.map((avgVal, cellIdx) => (
               <td key={cellIdx} className="border border-black text-center py-1 font-mono">{formatWithComma(avgVal)}</td>
             ))}

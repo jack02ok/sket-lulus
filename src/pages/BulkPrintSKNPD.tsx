@@ -224,7 +224,7 @@ export function BulkPrintSKNPD() {
     return (
       <div ref={printRef} className="bg-white block">
         {selectedStudents.map((student, idx) => (
-          <div key={student.id} className={cn("relative break-before-page break-inside-avoid bg-white", idx === 0 ? "mt-0" : "")}>
+          <div key={student.id} className={cn("relative break-inside-avoid bg-white", idx > 0 ? "break-before-page" : "mt-0")}>
             {school ? (
               <SKNPDTemplate 
                 student={student} 
@@ -431,7 +431,7 @@ export function BulkPrintSKNPD() {
       <div className="absolute -left-[9999px] top-0 bg-white pointer-events-none select-none" style={{ width: '210mm' }}>
         <div ref={pdfExportRef} className="bg-white block">
           {selectedStudents.map((student, idx) => (
-            <div key={student.id} className={cn("relative break-before-page break-inside-avoid bg-white", idx === 0 ? "mt-0" : "")}>
+            <div key={student.id} className={cn("relative break-inside-avoid bg-white", idx > 0 ? "break-before-page" : "mt-0")}>
               <SKNPDTemplate 
                 student={student} 
                 school={school} 
