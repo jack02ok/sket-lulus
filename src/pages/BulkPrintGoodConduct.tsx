@@ -8,6 +8,7 @@ import { Printer, Loader2, Search, CheckCircle2, Circle, GraduationCap, ShieldCh
 import { cn, safeGeneratePDF, generateBulkPDFsToZip } from '../lib/utils';
 import { useSearchParams, useLocation } from 'react-router-dom';
 import { GoogleDriveUploadButton } from '../components/GoogleDriveUploadButton';
+import { addActivityLog } from '../lib/activity';
 
 export function BulkPrintGoodConduct() {
   const [searchParams] = useSearchParams();

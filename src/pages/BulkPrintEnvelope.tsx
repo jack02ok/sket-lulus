@@ -8,6 +8,7 @@ import { useRef, useState, useEffect, forwardRef, useMemo } from 'react';
 import { cn, safeGeneratePDF, generateBulkPDFsToZip } from '../lib/utils';
 
 import { DEFAULT_ENVELOPE_CONFIG } from './PrintEnvelope';
+import { addActivityLog } from '../lib/activity';
 
 export function BulkPrintEnvelope() {
   const [searchParams] = useSearchParams();
