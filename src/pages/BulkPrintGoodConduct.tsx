@@ -49,6 +49,41 @@ export function BulkPrintGoodConduct() {
 
   const selectedStudents = students.filter(s => selectedIds.has(s.id!));
 
+  const renderedTemplates = React.useMemo(() => {
+    if (!school || !config) return null;
+    return selectedStudents.map((student, idx) => (
+      <div key={student.id} className={cn(
+          "bg-white",
+          idx > 0 && "break-before-page"
+      )}>
+        <SKKBTemplate 
+          student={student} 
+          school={school} 
+          config={config} 
+        />
+      </div>
+    ));
+  }, [selectedStudents, school, config]);
+
+  const renderedPreviewTemplates = React.useMemo(() => {
+    if (!school || !config) return null;
+    return selectedStudents.map((student, idx) => (
+      <div key={student.id} className={cn(
+        "relative shadow-2xl print:shadow-none bg-white",
+        idx > 0 && "break-before-page print:mt-0"
+      )}>
+        <SKKBTemplate 
+          student={student} 
+          school={school} 
+          config={config} 
+        />
+        <div className="preview-only absolute -top-6 -right-6 h-12 w-12 flex items-center justify-center rounded-full bg-white shadow-xl text-xs font-black text-gray-900 ring-4 ring-gray-100 print:hidden" data-html2canvas-ignore>
+          {idx + 1}
+        </div>
+      </div>
+    ));
+  }, [selectedStudents, school, config]);
+
   React.useEffect(() => {
     if (isRaw && !loading && !schoolLoading && !skkbLoading && school && config && selectedIds.size > 0) {
       const timer = setTimeout(() => {
@@ -306,13 +341,7 @@ export function BulkPrintGoodConduct() {
 
       {selectedStudents.length > 0 && config && (
         <div ref={printRef} className="hidden print:block">
-          {selectedStudents.map((student, idx) => (
-            <div key={student.id} className={cn(
-               idx > 0 && "break-before-page"
-            )}>
-              <SKKBTemplate student={student} school={school} config={config} />
-            </div>
-          ))}
+          {renderedTemplates}
         </div>
       )}
 
@@ -323,11 +352,7 @@ export function BulkPrintGoodConduct() {
           className="bg-white block"
           style={{ width: '794px' }}
         >
-          {selectedStudents.map((student, idx) => (
-            <div key={student.id} className={cn("relative bg-white break-before-page break-inside-avoid")}>
-              <SKKBTemplate student={student} school={school} config={config} />
-            </div>
-          ))}
+          {renderedTemplates}
         </div>
       </div>
     </div>

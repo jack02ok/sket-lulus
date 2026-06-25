@@ -111,6 +111,23 @@ export function BulkPrintSKNR() {
   const selectedStudents = students.filter(s => selectedIds.has(s.id!));
 
   const paperSizeLayout = sknrConfig?.layout?.paperSize || 'A4';
+
+  const renderedTemplates = React.useMemo(() => {
+    if (!school) return null;
+    return selectedStudents.map((student, idx) => (
+      <div key={student.id} className={cn("relative break-inside-avoid bg-white", idx > 0 ? "break-before-page" : "mt-0")}>
+        <SKNRTemplate 
+          student={student} 
+          school={school} 
+          letterNumber={letterNumber} 
+          parentName={parentName} 
+          letterDate={letterDate} 
+          placeName={placeName} 
+        />
+      </div>
+    ));
+  }, [selectedStudents, school, letterNumber, parentName, letterDate, placeName]);
+
   const pdfOptions = {
     margin: 0,
     filename: `SKNR_Masal_${new Date().toLocaleDateString('id-ID')}.pdf`,
@@ -449,20 +466,7 @@ export function BulkPrintSKNR() {
           className="bg-white block"
           style={{ width: paperSizeLayout === 'F4' || paperSizeLayout === 'Letter' ? '816px' : '794px' }}
         >
-          {selectedStudents.map((student, idx) => (
-            <div key={student.id} className={cn("relative break-before-page break-inside-avoid bg-white")}>
-              {school ? (
-                <SKNRTemplate 
-                  student={student} 
-                  school={school} 
-                  letterNumber={letterNumber} 
-                  parentName={parentName} 
-                  letterDate={letterDate} 
-                  placeName={placeName} 
-                />
-              ) : null}
-            </div>
-          ))}
+          {renderedTemplates}
         </div>
       </div>
     </div>

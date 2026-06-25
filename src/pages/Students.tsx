@@ -517,12 +517,12 @@ export function Students() {
                                 )
                               }
                               className="flex items-center justify-center w-8 h-8 rounded-lg text-gray-400 dark:text-gray-500 hover:text-blue-600 hover:bg-blue-50/50 dark:hover:bg-blue-950/30 transition-all cursor-pointer"
-                              title="Cetak SKL (Tab Baru)"
+                              title="Cetak Langsung SKL (Tab Baru)"
                             >
                               <Printer className="h-4.5 w-4.5" />
                             </button>
                             <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-800 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-20">
-                              SKL
+                              Cetak Langsung
                             </span>
                           </div>
 
@@ -535,12 +535,12 @@ export function Students() {
                                 )
                               }
                               className="flex items-center justify-center w-8 h-8 rounded-lg text-gray-400 dark:text-gray-500 hover:text-green-600 hover:bg-green-50/50 dark:hover:bg-green-950/30 transition-all cursor-pointer"
-                              title="Cetak Transkrip (Tab Baru)"
+                              title="Cetak Langsung Transkrip (Tab Baru)"
                             >
                               <FileUp className="h-4.5 w-4.5" />
                             </button>
                             <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-800 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-20">
-                              Transkrip
+                              Cetak Langsung
                             </span>
                           </div>
 
@@ -548,13 +548,13 @@ export function Students() {
                             <Link
                               to={`/print-skl/${student.id}`}
                               className="relative flex items-center justify-center w-8 h-8 rounded-lg text-gray-400 dark:text-gray-500 hover:text-blue-600 hover:bg-blue-50/50 dark:hover:bg-blue-950/30 transition-all cursor-pointer pb-1.5"
-                              title="Detail Cetak SKL"
+                              title="Pratinjau & Edit SKL"
                             >
                               <Printer className="h-4.5 w-4.5" />
                               <span className="absolute bottom-1 left-1.5 right-1.5 h-0.5 rounded bg-blue-600 dark:bg-blue-500" />
                             </Link>
                             <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-800 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-20">
-                              Preview SKL
+                              Pratinjau & Edit SKL
                             </span>
                           </div>
 
@@ -562,13 +562,13 @@ export function Students() {
                             <Link
                               to={`/print-transcript/${student.id}`}
                               className="relative flex items-center justify-center w-8 h-8 rounded-lg text-gray-400 dark:text-gray-500 hover:text-green-600 hover:bg-green-50/50 dark:hover:bg-green-950/30 transition-all cursor-pointer pb-1.5"
-                              title="Detail Cetak Transkrip"
+                              title="Pratinjau & Edit Transkrip"
                             >
                               <FileUp className="h-4.5 w-4.5 rotate-180" />
                               <span className="absolute bottom-1 left-1.5 right-1.5 h-0.5 rounded bg-green-600 dark:bg-green-500" />
                             </Link>
                             <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-gray-800 text-white text-[10px] rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-20">
-                              Preview Transkrip
+                              Pratinjau & Edit Transkrip
                             </span>
                           </div>
                           

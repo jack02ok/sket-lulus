@@ -68,6 +68,28 @@ export function BulkPrintTranscript() {
   const selectedStudents = students.filter(s => selectedIds.has(s.id!));
 
   const layout = transcript?.layout || { paperSize: 'A4', orientation: 'portrait' };
+
+  const renderedTemplates = React.useMemo(() => {
+    if (!school || !transcript) return null;
+    return selectedStudents.map((student, idx) => (
+      <div key={student.id} className={cn("relative break-before-page break-inside-avoid bg-white")}>
+        <TranscriptTemplate student={student} school={school} transcript={transcript} />
+      </div>
+    ));
+  }, [selectedStudents, school, transcript]);
+
+  const renderedPreviewTemplates = React.useMemo(() => {
+    if (!school || !transcript) return null;
+    return selectedStudents.map((student, idx) => (
+      <div key={student.id} className={cn("relative shadow-2xl print:shadow-none bg-white break-before-page break-inside-avoid", idx > 0 ? "" : "")}>
+        <TranscriptTemplate student={student} school={school} transcript={transcript} />
+        <div className="preview-only absolute -top-6 -right-6 h-12 w-12 flex items-center justify-center rounded-full bg-white shadow-xl text-xs font-black text-gray-900 ring-4 ring-gray-100 print:hidden" data-html2canvas-ignore>
+          {idx + 1}
+        </div>
+      </div>
+    ));
+  }, [selectedStudents, school, transcript]);
+
   const pdfOptions = {
     margin: 0,
     filename: `Transkrip_Masal_${new Date().toLocaleDateString('id-ID')}.pdf`,
@@ -305,18 +327,7 @@ export function BulkPrintTranscript() {
                 <div className="mb-4 text-xs font-bold uppercase tracking-widest text-green-500 print:hidden px-4 py-2 rounded-full border border-green-100 shadow-sm" style={{ backgroundColor: 'rgba(240, 253, 244, 1)' }} data-html2canvas-ignore>
                   Pratinjau Dokumen ({selectedIds.size} Lembar)
                 </div>
-                {selectedStudents.map((student, idx) => (
-                  <div key={student.id} className={cn("relative shadow-2xl print:shadow-none bg-white break-before-page break-inside-avoid", idx > 0 ? "" : "")}>
-                    {school && transcript ? (
-                      <TranscriptTemplate student={student} school={school} transcript={transcript} />
-                    ) : (
-                      <div className="p-8 text-red-500">Mohon lengkapi pengaturan sekolah.</div>
-                    )}
-                    <div className="preview-only absolute -top-6 -right-6 h-12 w-12 flex items-center justify-center rounded-full bg-white shadow-xl text-xs font-black text-gray-900 ring-4 ring-gray-100 print:hidden" data-html2canvas-ignore>
-                      {idx + 1}
-                    </div>
-                  </div>
-                ))}
+                {renderedPreviewTemplates || <div className="p-8 text-red-500">Mohon lengkapi pengaturan sekolah.</div>}
               </div>
           )}
         </div>
@@ -329,13 +340,7 @@ export function BulkPrintTranscript() {
           className="bg-white block"
           style={{ width: layout?.paperSize === 'F4' ? '816px' : '794px' }}
         >
-          {selectedStudents.map((student, idx) => (
-            <div key={student.id} className={cn("relative break-before-page break-inside-avoid bg-white")}>
-              {school && transcript ? (
-                <TranscriptTemplate student={student} school={school} transcript={transcript} />
-              ) : null}
-            </div>
-          ))}
+          {renderedTemplates}
         </div>
       </div>
     </div>

@@ -4,7 +4,7 @@ import { query, orderBy } from 'firebase/firestore';
 import { db, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, EnvelopeConfig } from '../types';
 import { ChevronLeft, Printer, Download, Search, Loader2, FileJson, ExternalLink, Archive } from 'lucide-react';
-import { useRef, useState, useEffect, forwardRef } from 'react';
+import { useRef, useState, useEffect, forwardRef, useMemo } from 'react';
 import { cn, safeGeneratePDF, generateBulkPDFsToZip } from '../lib/utils';
 
 import { DEFAULT_ENVELOPE_CONFIG } from './PrintEnvelope';
@@ -55,6 +55,15 @@ export function BulkPrintEnvelope() {
   };
 
   const selectedStudents = students.filter(s => selectedIds.has(s.id!));
+
+  const renderedTemplates = useMemo(() => {
+    if (!school || !envelope) return null;
+    return selectedStudents.map((student, idx) => (
+      <div key={student.id} className={cn("relative break-inside-avoid bg-white", idx > 0 ? "break-before-page" : "mt-0")}>
+        <EnvelopeTemplate student={student} school={school} config={envelope} />
+      </div>
+    ));
+  }, [selectedStudents, school, envelope]);
 
   useEffect(() => {
     if (isRaw && !loading && !schoolLoading && !envLoading && school && envelope && selectedIds.size > 0) {
@@ -278,14 +287,7 @@ export function BulkPrintEnvelope() {
             </div>
           ) : (
             <div ref={printRef} className="mx-auto space-y-8 flex flex-col items-center">
-              {selectedStudents.map((student, idx) => (
-                <div key={student.id} className={cn(
-                  "print:m-0",
-                  idx > 0 && "break-before-page"
-                )}>
-                  <EnvelopeTemplate student={student} school={school} config={envelope} />
-                </div>
-              ))}
+              {renderedTemplates}
             </div>
           )}
         </div>
@@ -298,11 +300,7 @@ export function BulkPrintEnvelope() {
           className="bg-white block"
           style={{ width: envelope?.layout?.paperSize === '230x110' ? '869px' : (envelope?.layout?.paperSize === 'A4' ? '794px' : '816px') }}
         >
-          {selectedStudents.map((student, idx) => (
-            <div key={student.id} className={cn("relative bg-white break-before-page break-inside-avoid")}>
-              <EnvelopeTemplate student={student} school={school} config={envelope} />
-            </div>
-          ))}
+          {renderedTemplates}
         </div>
       </div>
     </div>

@@ -111,6 +111,23 @@ export function BulkPrintSKNPD() {
   const selectedStudents = students.filter(s => selectedIds.has(s.id!));
 
   const paperSizeLayout = sknpdConfig?.layout?.paperSize || 'A4';
+
+  const renderedTemplates = React.useMemo(() => {
+    if (!school) return null;
+    return selectedStudents.map((student, idx) => (
+      <div key={student.id} className={cn("relative break-inside-avoid bg-white", idx > 0 ? "break-before-page" : "mt-0")}>
+        <SKNPDTemplate 
+          student={student} 
+          school={school} 
+          letterNumber={letterNumber} 
+          parentName={student.parentName || ''} 
+          letterDate={letterDate} 
+          placeName={placeName} 
+        />
+      </div>
+    ));
+  }, [selectedStudents, school, letterNumber, letterDate, placeName]);
+
   const pdfOptions = {
     margin: 0,
     filename: `SKNPD_Masal_${new Date().toLocaleDateString('id-ID')}.pdf`,
@@ -430,18 +447,7 @@ export function BulkPrintSKNPD() {
       {/* Target element containing all pages bound sequentially for PDF rendering & zip exports */}
       <div className="absolute -left-[9999px] top-0 bg-white pointer-events-none select-none" style={{ width: '210mm' }}>
         <div ref={pdfExportRef} className="bg-white block">
-          {selectedStudents.map((student, idx) => (
-            <div key={student.id} className={cn("relative break-inside-avoid bg-white", idx > 0 ? "break-before-page" : "mt-0")}>
-              <SKNPDTemplate 
-                student={student} 
-                school={school} 
-                letterNumber={letterNumber} 
-                parentName={student.parentName || ''} 
-                letterDate={letterDate} 
-                placeName={placeName} 
-              />
-            </div>
-          ))}
+          {renderedTemplates}
         </div>
       </div>
     </div>

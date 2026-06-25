@@ -160,7 +160,8 @@ function oklchToOklab(l: number, c: number, h: number): [number, number, number]
 
 function colorSpaceReplacer(str: string): string {
   if (typeof str !== 'string') return str;
-  if (!str.includes('oklch') && !str.includes('oklab')) return str;
+  const lower = str.toLowerCase();
+  if (!lower.includes('oklch') && !lower.includes('oklab')) return str;
 
   let resolved = str;
 
@@ -284,45 +285,58 @@ export class PDFGenerator {
     // 3. A standard 350ms delay to allow DOM calculations, reflows, and lazy assets to settle perfectly
     await new Promise(resolve => setTimeout(resolve, 350));
 
-    const oklabRules: SavedRule[] = [];
     const originalGetComputedStyle = window.getComputedStyle;
 
-    // 4. Pre-process stylesheets (strip rule patterns with lab/lch gradients that html2pdf cannot render)
+    // 4. Pre-process stylesheets (recursively translate oklab/oklch colors directly in active CSSRules without deleting/breaking layers or media queries)
     try {
-      for (let i = 0; i < document.styleSheets.length; i++) {
-        const sheet = document.styleSheets[i];
-        try {
-          if (!sheet.cssRules) continue;
-          for (let j = sheet.cssRules.length - 1; j >= 0; j--) {
-            const rule = sheet.cssRules[j];
-            if (rule.cssText.includes('oklab') || rule.cssText.includes('oklch')) {
-              oklabRules.push({
-                sheet,
-                index: j,
-                cssText: rule.cssText
-              });
-              sheet.deleteRule(j);
+      if (!(window as any).__oklabPatched) {
+        const processRules = (rules: CSSRuleList) => {
+          for (let j = 0; j < rules.length; j++) {
+            const rule = rules[j];
+            if (rule instanceof CSSStyleRule) {
+              try {
+                const style = rule.style;
+                for (let k = 0; k < style.length; k++) {
+                  const propName = style[k];
+                  const val = style.getPropertyValue(propName);
+                  if (val && (val.toLowerCase().includes('oklab') || val.toLowerCase().includes('oklch'))) {
+                    style.setProperty(propName, colorSpaceReplacer(val));
+                  }
+                }
+              } catch (e) {
+                // Ignore individual rule errors
+              }
+            } else if ('cssRules' in rule && rule.cssRules) {
+              try {
+                processRules(rule.cssRules as CSSRuleList);
+              } catch (e) {
+                // Ignore group rule errors
+              }
             }
           }
-        } catch (e) {
-          // Ignored for restricted cross-origin sheets
+        };
+
+        for (let i = 0; i < document.styleSheets.length; i++) {
+          const sheet = document.styleSheets[i];
+          try {
+            if (sheet.cssRules) {
+              processRules(sheet.cssRules);
+            }
+          } catch (e) {
+            // Ignored for cross-origin sheets
+          }
         }
+        (window as any).__oklabPatched = true;
       }
     } catch (e) {
       console.error('PDFGenerator: Error pre-processing stylesheets:', e);
     }
 
-    // 5. Monkey-patch getComputedStyle to substitute lab/lch colors dynamically
+    // 5. Monkey-patch getComputedStyle to substitute oklab/oklch colors dynamically globally for all queried elements (cloned or main)
     try {
       // @ts-ignore
       window.getComputedStyle = function (elt: Element, pseudoElt?: string | null) {
         const style = originalGetComputedStyle.call(window, elt, pseudoElt);
-        
-        // Avoid proxying for elements outside our PDF target container to prevent side-effects on other UI/React components
-        if (elt && !element.contains(elt) && element !== elt) {
-          return style;
-        }
-
         return new Proxy(style, {
           get(target, prop, receiver) {
             if (typeof prop !== 'string') {
@@ -399,14 +413,6 @@ export class PDFGenerator {
         item.el.style.boxShadow = item.shadow;
         item.el.style.border = item.border;
         item.el.style.outline = item.outline;
-      }
-
-      for (const saved of oklabRules.reverse()) {
-        try {
-          saved.sheet.insertRule(saved.cssText, saved.index);
-        } catch (e) {
-          // Ignored
-        }
       }
     };
   }

@@ -68,6 +68,29 @@ export function BulkPrint() {
   const selectedStudents = students.filter(s => selectedIds.has(s.id!));
 
   const layout = grad?.layout || { paperSize: 'A4', orientation: 'portrait' };
+
+  // Memoize rendered templates to prevent heavy re-rendering during bulk export progress updates
+  const renderedTemplates = React.useMemo(() => {
+    if (!school || !grad) return null;
+    return selectedStudents.map((student, idx) => (
+      <div key={student.id} className={cn("relative break-before-page break-inside-avoid bg-white")}>
+        <SKLTemplate student={student} school={school} grad={grad} />
+      </div>
+    ));
+  }, [selectedStudents, school, grad]);
+
+  const renderedPreviewTemplates = React.useMemo(() => {
+    if (!school || !grad) return null;
+    return selectedStudents.map((student, idx) => (
+      <div key={student.id} className={cn("relative shadow-2xl print:shadow-none bg-white break-before-page break-inside-avoid", idx > 0 ? "" : "")}>
+        <SKLTemplate student={student} school={school} grad={grad} />
+        {/* Page indicator for preview only */}
+        <div className="preview-only absolute -top-6 -right-6 h-12 w-12 flex items-center justify-center rounded-full bg-white shadow-xl text-xs font-black text-gray-900 ring-4 ring-gray-100 print:hidden" data-html2canvas-ignore>
+          {idx + 1}
+        </div>
+      </div>
+    ));
+  }, [selectedStudents, school, grad]);
   const pdfOptions = {
     margin: 0,
     filename: `SKL_Masal_${new Date().toLocaleDateString('id-ID')}.pdf`,
@@ -320,19 +343,7 @@ export function BulkPrint() {
                 <div className="mb-4 text-xs font-bold uppercase tracking-widest text-blue-500 print:hidden px-4 py-2 rounded-full border border-blue-100 shadow-sm" style={{ backgroundColor: 'rgba(239, 246, 255, 1)' }} data-html2canvas-ignore>
                   Pratinjau Dokumen ({selectedIds.size} Lembar)
                 </div>
-                {selectedStudents.map((student, idx) => (
-                  <div key={student.id} className={cn("relative shadow-2xl print:shadow-none bg-white break-before-page break-inside-avoid", idx > 0 ? "" : "")}>
-                    {school && grad ? (
-                      <SKLTemplate student={student} school={school} grad={grad} />
-                    ) : (
-                      <div className="p-8 text-red-500">Mohon lengkapi pengaturan sekolah.</div>
-                    )}
-                    {/* Page indicator for preview only */}
-                    <div className="preview-only absolute -top-6 -right-6 h-12 w-12 flex items-center justify-center rounded-full bg-white shadow-xl text-xs font-black text-gray-900 ring-4 ring-gray-100 print:hidden" data-html2canvas-ignore>
-                      {idx + 1}
-                    </div>
-                  </div>
-                ))}
+                {renderedPreviewTemplates || <div className="p-8 text-red-500">Mohon lengkapi pengaturan sekolah.</div>}
               </div>
           )}
         </div>
@@ -345,13 +356,7 @@ export function BulkPrint() {
           className="bg-white block"
           style={{ width: layout?.paperSize === 'F4' ? '816px' : '794px' }}
         >
-          {selectedStudents.map((student, idx) => (
-            <div key={student.id} className={cn("relative break-before-page break-inside-avoid bg-white")}>
-              {school && grad ? (
-                <SKLTemplate student={student} school={school} grad={grad} />
-              ) : null}
-            </div>
-          ))}
+          {renderedTemplates}
         </div>
       </div>
     </div>

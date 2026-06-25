@@ -119,70 +119,136 @@ export function PrintSKL() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 print:hidden" data-html2canvas-ignore>
-        <Link to="/students" className="flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-gray-900 transition-colors">
+      {/* Breadcrumb back link */}
+      <div className="print:hidden" data-html2canvas-ignore>
+        <Link to="/students" className="inline-flex items-center gap-2 text-sm font-semibold text-gray-500 hover:text-gray-900 transition-colors">
           <ChevronLeft className="h-4 w-4" />
           Kembali ke Data Siswa
         </Link>
-        <div className="flex flex-wrap gap-2">
-          <button 
-            onClick={() => setIsEditModalOpen(true)}
-            className="flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 shadow-sm transition-colors border-gray-200"
-          >
-            <Edit className="h-4 w-4" />
-            Edit
-          </button>
-          <button 
-            onClick={() => navigate(`/print-envelope/${id}`)}
-            className="flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100 shadow-sm transition-colors"
-          >
-            <Mail className="h-4 w-4" />
-            Cetak Amplop
-          </button>
-          <button 
-            onClick={() => setIsPreviewOpen(true)}
-            className="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100 shadow-sm transition-colors"
-          >
-            <Eye className="h-4 w-4" />
-            Pratinjau PDF
-          </button>
-          <button 
-            onClick={handleDownloadPDF}
-            disabled={isExporting}
-            className={cn(
-              "flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-4 py-2 text-sm font-semibold text-orange-700 hover:bg-orange-100 shadow-sm transition-colors",
-              isExporting && "opacity-50 cursor-not-allowed"
-            )}
-          >
-            {isExporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-            {isExporting ? 'Memproses...' : 'Simpan PDF'}
-          </button>
-          <GoogleDriveUploadButton
-            elementRef={templateRef}
-            filename={`SKL_${student.name.replace(/\s+/g, '_')}.pdf`}
-            pdfOptions={pdfOptions}
-            studentName={student.name}
-            nisn={student.nisn}
-            documentType="SKL"
-          />
-          <button 
-            onClick={handleOpenNewTab}
-            className="flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50 shadow-sm transition-colors"
-          >
-            <ExternalLink className="h-4 w-4" />
-            Preview Tab Baru
-          </button>
-          <button 
-            onClick={handlePrint}
-            className="flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-2 text-sm font-semibold text-white hover:bg-blue-700 shadow-md transition-all active:scale-95"
-          >
-            <Printer className="h-4 w-4" />
-            Cetak SKL
-          </button>
+      </div>
+
+      {/* Control Panel Card for SKL Preview */}
+      <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-2xl p-6 shadow-sm print:hidden" data-html2canvas-ignore>
+        <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-6">
+          <div className="space-y-4 max-w-2xl flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
+                Mode Pratinjau Aktif
+              </span>
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300">
+                SKL Kelas 6 SD
+              </span>
+            </div>
+            
+            <div>
+              <h1 className="text-xl font-bold text-gray-900 dark:text-white">
+                Pratinjau Kelulusan (SKL) — {student?.name}
+              </h1>
+              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 leading-relaxed">
+                Silakan periksa tampilan akhir SKL di bawah ini sebelum proses pencetakan dimulai. Anda dapat mengubah data langsung melalui tombol <strong>Edit Data</strong> apabila ditemukan kesalahan.
+              </p>
+            </div>
+
+            {/* Checklist Verifikasi Mandiri */}
+            <div className="bg-gray-50 dark:bg-gray-900/50 rounded-xl p-4 border border-gray-100 dark:border-gray-800">
+              <span className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 block mb-2.5">
+                Daftar Periksa Kelayakan Dokumen (Verifikasi Mandiri):
+              </span>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <label className="flex items-start gap-2.5 text-xs text-gray-600 dark:text-gray-300 cursor-pointer select-none">
+                  <input type="checkbox" className="mt-0.5 h-3.5 w-3.5 rounded border-gray-300 dark:border-gray-700 text-blue-600 focus:ring-blue-500 dark:bg-gray-800" />
+                  <span>Biodata Siswa (Nama Kapital, TTL, NISN, NIPD)</span>
+                </label>
+                <label className="flex items-start gap-2.5 text-xs text-gray-600 dark:text-gray-300 cursor-pointer select-none">
+                  <input type="checkbox" className="mt-0.5 h-3.5 w-3.5 rounded border-gray-300 dark:border-gray-700 text-blue-600 focus:ring-blue-500 dark:bg-gray-800" />
+                  <span>Nilai Tiap Mata Pelajaran & Rata-rata SKL</span>
+                </label>
+                <label className="flex items-start gap-2.5 text-xs text-gray-600 dark:text-gray-300 cursor-pointer select-none">
+                  <input type="checkbox" className="mt-0.5 h-3.5 w-3.5 rounded border-gray-300 dark:border-gray-700 text-blue-600 focus:ring-blue-500 dark:bg-gray-800" />
+                  <span>Kop Surat, No. SK, & Tanggal Terbit SKL</span>
+                </label>
+                <label className="flex items-start gap-2.5 text-xs text-gray-600 dark:text-gray-300 cursor-pointer select-none">
+                  <input type="checkbox" className="mt-0.5 h-3.5 w-3.5 rounded border-gray-300 dark:border-gray-700 text-blue-600 focus:ring-blue-500 dark:bg-gray-800" />
+                  <span>Tanda Tangan & Stempel Kepala Sekolah / QR Code</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2 w-full lg:w-72">
+            {/* Main Actions */}
+            <div className="grid grid-cols-2 gap-2">
+              <button 
+                onClick={() => setIsEditModalOpen(true)}
+                className="flex items-center justify-center gap-2 rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/20 px-4 py-2.5 text-sm font-semibold text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-950/40 shadow-sm transition-colors cursor-pointer"
+                title="Kembali ke formulir edit jika terdapat kesalahan data"
+              >
+                <Edit className="h-4 w-4" />
+                Edit Data
+              </button>
+              <button 
+                onClick={handlePrint}
+                className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 shadow-md transition-all active:scale-95 cursor-pointer"
+              >
+                <Printer className="h-4 w-4" />
+                Cetak SKL
+              </button>
+            </div>
+
+            {/* Secondary Actions */}
+            <div className="grid grid-cols-2 gap-2">
+              <button 
+                onClick={() => setIsPreviewOpen(true)}
+                className="flex items-center justify-center gap-2 rounded-xl border border-blue-200 dark:border-blue-900/50 bg-blue-50/50 dark:bg-blue-950/10 px-3 py-2 text-xs font-semibold text-blue-700 dark:text-blue-400 hover:bg-blue-100/50 dark:hover:bg-blue-950/30 transition-colors cursor-pointer"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                Pratinjau PDF
+              </button>
+              <button 
+                onClick={handleDownloadPDF}
+                disabled={isExporting}
+                className={cn(
+                  "flex items-center justify-center gap-2 rounded-xl border border-orange-200 dark:border-orange-900/50 bg-orange-50/50 dark:bg-orange-950/10 px-3 py-2 text-xs font-semibold text-orange-700 dark:text-orange-400 hover:bg-orange-100/50 dark:hover:bg-orange-950/30 transition-colors cursor-pointer",
+                  isExporting && "opacity-50 cursor-not-allowed"
+                )}
+              >
+                {isExporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+                Simpan PDF
+              </button>
+            </div>
+
+            {/* Utility Actions */}
+            <div className="grid grid-cols-2 gap-2">
+              <button 
+                onClick={() => navigate(`/print-envelope/${id}`)}
+                className="flex items-center justify-center gap-2 rounded-xl border border-indigo-100 dark:border-indigo-900/30 bg-indigo-50/30 dark:bg-indigo-950/10 px-3 py-2 text-xs font-semibold text-indigo-700 dark:text-indigo-400 hover:bg-indigo-100/30 dark:hover:bg-indigo-950/20 transition-colors cursor-pointer"
+              >
+                <Mail className="h-3.5 w-3.5" />
+                Cetak Amplop
+              </button>
+              <GoogleDriveUploadButton
+                elementRef={templateRef}
+                filename={`SKL_${student.name.replace(/\s+/g, '_')}.pdf`}
+                pdfOptions={pdfOptions}
+                studentName={student.name}
+                nisn={student.nisn}
+                documentType="SKL"
+              />
+            </div>
+
+            <button 
+              onClick={handleOpenNewTab}
+              className="flex items-center justify-center gap-2 rounded-xl border border-gray-250 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              Preview Tab Baru
+            </button>
+          </div>
         </div>
       </div>
 
-      <div className="flex justify-center p-4 min-h-[11in] print:p-0 print:m-0 rounded-2xl border border-dashed border-gray-200 overflow-x-auto" style={{ backgroundColor: 'rgba(243, 244, 246, 0.5)' }}>
+      {/* Visual Canvas containing the document sheet */}
+      <div className="flex justify-center p-4 min-h-[11in] print:p-0 print:m-0 rounded-2xl border border-dashed border-gray-200 dark:border-gray-750 overflow-x-auto bg-gray-50/50 dark:bg-gray-900/20">
          <div className="py-8">
             <SKLTemplate ref={templateRef} student={student} school={school} grad={grad} />
          </div>
