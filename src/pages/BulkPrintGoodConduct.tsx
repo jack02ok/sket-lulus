@@ -93,8 +93,23 @@ export function BulkPrintGoodConduct() {
     }
   }, [isRaw, loading, schoolLoading, skkbLoading, school, config, selectedIds.size]);
 
+  const handleOpenNewTab = () => {
+    const params = new URLSearchParams({
+      ids: Array.from(selectedIds).join(',')
+    }).toString();
+    window.open(`/print/skkb-bulk?${params}`, '_blank');
+  };
+
   const handlePrint = () => {
-    window.print();
+    if (selectedStudents.length > 0) {
+      addActivityLog(
+        'PRINT_SKKB_BULK',
+        'print',
+        `Mencetak SKKB Massal`,
+        `Sebanyak ${selectedStudents.length} siswa.`
+      );
+    }
+    handleOpenNewTab();
   };
 
   const pdfOptions = {

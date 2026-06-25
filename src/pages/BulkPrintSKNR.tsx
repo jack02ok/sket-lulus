@@ -216,7 +216,7 @@ export function BulkPrintSKNR() {
         `Sebanyak ${selectedStudents.length} siswa.`
       );
     }
-    window.print();
+    handleOpenNewTab();
   };
 
   const handleOpenNewTab = () => {
@@ -431,7 +431,7 @@ export function BulkPrintSKNR() {
               <p className="max-w-xs text-sm text-gray-400 mt-2">Pilih daftar siswa di sebelah kiri untuk melihat pratinjau SKNR yang akan dicetak.</p>
             </div>
           ) : (
-              <div ref={printRef} className="space-y-8 flex flex-col items-center p-8 rounded-3xl border print:border-none print:p-0 print:bg-white print:block" style={{ backgroundColor: 'rgba(243, 244, 246, 0.1)' }}>
+              <div ref={printRef} className="space-y-8 flex flex-col items-center p-8 rounded-3xl border print:border-none print:p-0 print:bg-white print:hidden" style={{ backgroundColor: 'rgba(243, 244, 246, 0.1)' }}>
                 <div className="mb-4 text-xs font-bold uppercase tracking-widest text-blue-500 print:hidden px-4 py-2 rounded-full border border-blue-100 shadow-sm" style={{ backgroundColor: 'rgba(239, 246, 255, 1)' }} data-html2canvas-ignore>
                   Pratinjau Dokumen ({selectedIds.size} Lembar)
                 </div>
@@ -460,7 +460,7 @@ export function BulkPrintSKNR() {
       </div>
 
       {/* Hidden container specifically for clean combined PDF export */}
-      <div className="fixed left-0 top-0 w-0 h-0 overflow-hidden pointer-events-none" data-html2canvas-ignore="true">
+      <div className="fixed left-0 top-0 w-0 h-0 overflow-hidden pointer-events-none print:static print:w-auto print:h-auto print:overflow-visible print:pointer-events-auto" data-html2canvas-ignore="true">
         <div 
           ref={pdfExportRef} 
           className="bg-white block"

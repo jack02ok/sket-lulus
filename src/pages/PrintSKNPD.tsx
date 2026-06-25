@@ -598,32 +598,32 @@ export const SKNPDTemplate = forwardRef<HTMLDivElement, SKNPDTemplateProps>(({
         <tbody>
           {gradesData.map((row, idx) => (
             <tr key={row.key} className="align-middle">
-              <td className="border border-black text-center py-[1px]">{idx + 1}</td>
-              <td className="border border-black px-2 py-[1px] font-medium">{row.label}</td>
+              <td className="border border-black text-center py-1">{idx + 1}</td>
+              <td className="border border-black px-2 py-1 font-medium">{row.label}</td>
               {row.semValues.map((val, cellIdx) => (
-                <td key={cellIdx} className="border border-black text-center py-[1px] font-mono">{formatWithComma(val)}</td>
+                <td key={cellIdx} className="border border-black text-center py-1 font-mono">{formatWithComma(val)}</td>
               ))}
-              <td className="border border-black text-center font-bold py-[1px] font-mono">{formatWithComma(row.sum)}</td>
-              <td className="border border-black text-center font-bold py-[1px] font-mono">{formatWithComma(row.avg)}</td>
+              <td className="border border-black text-center font-bold py-1 font-mono">{formatWithComma(row.sum)}</td>
+              <td className="border border-black text-center font-bold py-1 font-mono">{formatWithComma(row.avg)}</td>
             </tr>
           ))}
 
           {/* Bottom Total Rows */}
           <tr className="font-bold">
-            <td colSpan={2} className="border border-black text-center py-[1px] uppercase tracking-wider">Total</td>
+            <td colSpan={2} className="border border-black text-center py-1 uppercase tracking-wider">Total</td>
             {colSums.map((sumVal, cellIdx) => (
-              <td key={cellIdx} className="border border-black text-center py-[1px] font-mono">{formatWithComma(sumVal)}</td>
+              <td key={cellIdx} className="border border-black text-center py-1 font-mono">{formatWithComma(sumVal)}</td>
             ))}
-            <td className="border border-black text-center font-mono py-[1px]">{grandSumTotal > 0 ? formatWithComma(grandSumTotal) : '0'}</td>
-            <td className="border border-black text-center font-mono py-[1px]">{grandAvgSum > 0 ? formatWithComma(grandAvgSum) : '0,00'}</td>
+            <td className="border border-black text-center font-mono py-1">{grandSumTotal > 0 ? formatWithComma(grandSumTotal) : '0'}</td>
+            <td className="border border-black text-center font-mono py-1">{grandAvgSum > 0 ? formatWithComma(grandAvgSum) : '0,00'}</td>
           </tr>
           <tr className="font-bold">
-            <td colSpan={2} className="border border-black text-center py-[1px] uppercase tracking-wider">Total Rata-rata</td>
+            <td colSpan={2} className="border border-black text-center py-1 uppercase tracking-wider">Total Rata-rata</td>
             {colAverages.map((avgVal, cellIdx) => (
-              <td key={cellIdx} className="border border-black text-center py-[1px] font-mono">{formatWithComma(avgVal)}</td>
+              <td key={cellIdx} className="border border-black text-center py-1 font-mono">{formatWithComma(avgVal)}</td>
             ))}
-            <td className="border border-black text-center font-mono py-[1px]">{grandSumTotal > 0 ? formatWithComma(grandSumTotal / semesters.length) : '0'}</td>
-            <td className="border border-black text-center font-mono py-[1px]">{grandAverageSumOfAverages > 0 ? formatWithComma(grandAverageSumOfAverages) : '0,00'}</td>
+            <td className="border border-black text-center font-mono py-1">{grandSumTotal > 0 ? formatWithComma(grandSumTotal / semesters.length) : '0'}</td>
+            <td className="border border-black text-center font-mono py-1">{grandAverageSumOfAverages > 0 ? formatWithComma(grandAverageSumOfAverages) : '0,00'}</td>
           </tr>
         </tbody>
       </table>
@@ -641,14 +641,14 @@ export const SKNPDTemplate = forwardRef<HTMLDivElement, SKNPDTemplateProps>(({
           </thead>
           <tbody>
             <tr className="align-middle">
-              <td className="border border-black text-center py-[1px]">1</td>
-              <td className="border border-black px-3 py-[1px] font-semibold">TKA Literasi</td>
-              <td className="border border-black text-center font-mono font-bold py-[1px] text-pink-600">{formatWithComma(student.tkaLiterasi ?? 0)}</td>
+              <td className="border border-black text-center py-1">1</td>
+              <td className="border border-black px-3 py-1 font-semibold">TKA Literasi</td>
+              <td className="border border-black text-center font-mono font-bold py-1 text-pink-600">{formatWithComma(student.tkaLiterasi ?? 0)}</td>
             </tr>
             <tr className="align-middle">
-              <td className="border border-black text-center py-[1px]">2</td>
-              <td className="border border-black px-3 py-[1px] font-semibold">TKA Numerasi</td>
-              <td className="border border-black text-center font-mono font-bold py-[1px] text-pink-600">{formatWithComma(student.tkaNumerasi ?? 0)}</td>
+              <td className="border border-black text-center py-1">2</td>
+              <td className="border border-black px-3 py-1 font-semibold">TKA Numerasi</td>
+              <td className="border border-black text-center font-mono font-bold py-1 text-pink-600">{formatWithComma(student.tkaNumerasi ?? 0)}</td>
             </tr>
           </tbody>
         </table>

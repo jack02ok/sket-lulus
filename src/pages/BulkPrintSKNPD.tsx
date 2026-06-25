@@ -216,7 +216,7 @@ export function BulkPrintSKNPD() {
         `Sebanyak ${selectedStudents.length} siswa.`
       );
     }
-    window.print();
+    handleOpenNewTab();
   };
 
   const handleOpenNewTab = () => {
@@ -416,7 +416,7 @@ export function BulkPrintSKNPD() {
         </div>
 
         {/* Right Preview area */}
-        <div className="lg:col-span-3 flex justify-center p-4 rounded-3xl border border-dashed border-slate-200 bg-slate-50/50 max-h-screen overflow-y-auto print:p-0 print:border-none print:shadow-none print:bg-white print:block print:w-full">
+        <div className="lg:col-span-3 flex justify-center p-4 rounded-3xl border border-dashed border-slate-200 bg-slate-50/50 max-h-screen overflow-y-auto print:hidden">
           {selectedStudents.length > 0 ? (
             <div className="relative pointer-events-none select-none print:w-full">
               <SKNPDTemplate 
@@ -445,7 +445,7 @@ export function BulkPrintSKNPD() {
       </div>
 
       {/* Target element containing all pages bound sequentially for PDF rendering & zip exports */}
-      <div className="absolute -left-[9999px] top-0 bg-white pointer-events-none select-none" style={{ width: '210mm' }}>
+      <div className="absolute -left-[9999px] top-0 bg-white pointer-events-none select-none print:static print:left-auto print:top-auto print:w-auto print:pointer-events-auto print:select-auto" style={{ width: '210mm' }}>
         <div ref={pdfExportRef} className="bg-white block">
           {renderedTemplates}
         </div>

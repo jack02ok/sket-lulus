@@ -155,8 +155,23 @@ export function BulkPrintEnvelope() {
     }
   };
 
+  const handleOpenNewTab = () => {
+    const params = new URLSearchParams({
+      ids: Array.from(selectedIds).join(',')
+    }).toString();
+    window.open(`/print/envelope-bulk?${params}`, '_blank');
+  };
+
   const handlePrint = () => {
-    window.print();
+    if (selectedStudents.length > 0) {
+      addActivityLog(
+        'PRINT_ENVELOPE_BULK',
+        'print',
+        `Mencetak Amplop Massal`,
+        `Sebanyak ${selectedStudents.length} siswa.`
+      );
+    }
+    handleOpenNewTab();
   };
 
   const idsParam = Array.from(selectedIds).join(',');
