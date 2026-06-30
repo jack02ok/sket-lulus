@@ -19,6 +19,7 @@ export function BulkPrintTranscript() {
   const [studentsValue, loading] = useCollection(query(getUserCollection('students'), orderBy('name', 'asc')));
   const [schoolDoc, schoolLoading] = useDocument(getUserDoc('settings', 'school'));
   const [transDoc, transLoading] = useDocument(getUserDoc('settings', 'transcript'));
+  const [gradDoc, gradLoading] = useDocument(getUserDoc('settings', 'graduation'));
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set(idsFromUrl));
   const [searchTerm, setSearchTerm] = useState('');
@@ -35,15 +36,16 @@ export function BulkPrintTranscript() {
   const students = studentsValue?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Student)) || [];
   const school = schoolDoc?.data() as SchoolConfig;
   const transcript = transDoc?.data() as TranscriptConfig;
+  const grad = gradDoc?.data() as GraduationConfig;
 
   useEffect(() => {
-    if (isRaw && !loading && !schoolLoading && !transLoading && school && transcript && selectedIds.size > 0) {
+    if (isRaw && !loading && !schoolLoading && !transLoading && !gradLoading && school && transcript && grad && selectedIds.size > 0) {
       const timer = setTimeout(() => {
         window.print();
       }, 1500);
       return () => clearTimeout(timer);
     }
-  }, [isRaw, loading, schoolLoading, transLoading, school, transcript, selectedIds.size]);
+  }, [isRaw, loading, schoolLoading, transLoading, gradLoading, school, transcript, grad, selectedIds.size]);
 
   const filteredStudents = students.filter(s => 
     s.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
@@ -202,7 +204,7 @@ export function BulkPrintTranscript() {
         {selectedStudents.map((student, idx) => (
           <div key={student.id} className={cn("relative break-before-page break-inside-avoid", idx === 0 ? "mt-0" : "")}>
             {school && transcript ? (
-              <TranscriptTemplate student={student} school={school} transcript={transcript} />
+              <TranscriptTemplate student={student} school={school} transcript={transcript} grad={grad} />
             ) : null}
           </div>
         ))}

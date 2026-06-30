@@ -22,6 +22,7 @@ export function PrintTranscript() {
   const [studentDoc, studentLoading] = useDocument(id ? getUserDoc('students', id) : null);
   const [schoolDoc, schoolLoading] = useDocument(getUserDoc('settings', 'school'));
   const [transDoc, transLoading] = useDocument(getUserDoc('settings', 'transcript'));
+  const [gradDoc, gradLoading] = useDocument(getUserDoc('settings', 'graduation'));
   
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -31,15 +32,16 @@ export function PrintTranscript() {
   const student = studentDoc?.data() as Student;
   const school = schoolDoc?.data() as SchoolConfig;
   const transcript = transDoc?.data() as TranscriptConfig;
+  const grad = gradDoc?.data() as GraduationConfig;
 
   useEffect(() => {
-    if (isRaw && !studentLoading && !schoolLoading && !transLoading && student && school && transcript) {
+    if (isRaw && !studentLoading && !schoolLoading && !transLoading && !gradLoading && student && school && transcript && grad) {
       const timer = setTimeout(() => {
         window.print();
       }, 1000);
       return () => clearTimeout(timer);
     }
-  }, [isRaw, studentLoading, schoolLoading, transLoading, student, school, transcript]);
+  }, [isRaw, studentLoading, schoolLoading, transLoading, gradLoading, student, school, transcript, grad]);
 
   if (student) {
     student.id = id;
@@ -105,13 +107,13 @@ export function PrintTranscript() {
   };
 
   if (!id) return <div>Invalid ID</div>;
-  if (studentLoading || schoolLoading || transLoading) return <div className="flex h-screen items-center justify-center">Loading...</div>;
+  if (studentLoading || schoolLoading || transLoading || gradLoading) return <div className="flex h-screen items-center justify-center">Loading...</div>;
   if (!student || !school || !transcript) return <div>Data tidak ditemukan atau belum dikonfigurasi di Pengaturan.</div>;
 
   if (isRaw) {
     return (
       <div className="flex justify-center bg-gray-50 min-h-screen">
-        <TranscriptTemplate ref={templateRef} student={student} school={school} transcript={transcript} />
+        <TranscriptTemplate ref={templateRef} student={student} school={school} transcript={transcript} grad={grad} />
       </div>
     );
   }
@@ -183,7 +185,7 @@ export function PrintTranscript() {
 
       <div className="flex justify-center p-4 min-h-[11in] print:p-0 print:m-0 rounded-2xl border border-dashed border-gray-200 overflow-x-auto" style={{ backgroundColor: 'rgba(243, 244, 246, 0.5)' }}>
          <div className="py-8">
-            <TranscriptTemplate ref={templateRef} student={student} school={school} transcript={transcript} />
+            <TranscriptTemplate ref={templateRef} student={student} school={school} transcript={transcript} grad={grad} />
          </div>
       </div>
 
@@ -202,7 +204,7 @@ export function PrintTranscript() {
   );
 }
 
-export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student, school: SchoolConfig, transcript: TranscriptConfig, userId?: string }>(({ student, school, transcript, userId }, ref) => {
+export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student, school: SchoolConfig, transcript: TranscriptConfig, grad?: GraduationConfig, userId?: string }>(({ student, school, transcript, grad, userId }, ref) => {
   const activeSubjects = getActiveSubjects(school);
   const ownerUid = userId || auth.currentUser?.uid || 'verify';
   const studentId = student.id || 'placeholder';
@@ -403,7 +405,7 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
           <tr>
             <td className="py-1" style={{ width: '260px' }}>Tanggal Kelulusan</td>
             <td className="py-1">:</td>
-            <td className="py-1">{transcript?.transcriptDate || '2 Juni 2026'}</td>
+            <td className="py-1">{grad?.sklDate || '2 Juni 2026'}</td>
           </tr>
         </tbody>
       </table>

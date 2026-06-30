@@ -1575,7 +1575,7 @@ export function Settings() {
               </div>
               <div className="flex justify-center bg-gray-100/30 p-6 rounded-xl overflow-hidden min-h-[400px]">
                 <div className="scale-[0.4] origin-top shadow-2xl relative">
-                  <TranscriptTemplate student={dummyStudent} school={schoolState} transcript={transState} />
+                  <TranscriptTemplate student={dummyStudent} school={schoolState} transcript={transState} grad={gradState} />
                   {showMarginOverlay && (
                     <VisualMarginOverlay 
                       margins={transState.layout?.margins} 

@@ -17,10 +17,22 @@ interface UpdateItem {
 
 const UPDATE_LOGS: UpdateItem[] = [
   {
-    version: "v3.9.1-Release",
+    version: "v3.9.2-Release",
     date: "30 Juni 2026",
     type: "patch",
     status: "active",
+    title: "Pembedaan Tanggal Kelulusan & Transkrip",
+    description: "Pemisahan tanggal kelulusan formal dan tanggal penandatanganan transkrip nilai sesuai dengan preferensi tata usaha.",
+    changes: [
+      { category: 'fitur', text: 'Pembedaan eksplisit antara Tanggal Kelulusan (mengikuti Tanggal Terbit SKL di pangkalan data kelulusan) dan Tanggal Transkrip (mengikuti tanggal cetak dokumen transkrip yang diatur di Pengaturan Transkrip Nilai).' },
+      { category: 'optimasi', text: 'Pembaruan render real-time di Tab Pengaturan, Cetak Satuan, dan Cetak Massal Transkrip untuk menyelaraskan pemisahan kedua tanggal ini secara akurat.' }
+    ]
+  },
+  {
+    version: "v3.9.1-Release",
+    date: "30 Juni 2026",
+    type: "patch",
+    status: "previous",
     title: "Pembaruan Transkrip & Layout",
     description: "Kustomisasi tambahan pada spasi tanda tangan Kepala Sekolah di dokumen transkrip dan penyelarasan format transkrip sesuai regulasi.",
     changes: [

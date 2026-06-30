@@ -114,7 +114,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   <Info className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="text-[11px] font-black text-gray-850 dark:text-gray-200">SKL Pro v3.9.1</p>
+                  <p className="text-[11px] font-black text-gray-850 dark:text-gray-200">SKL Pro v3.9.2</p>
                   <p className="text-[9px] font-semibold text-gray-450 dark:text-gray-550 mt-0.5">Rilis Teraktif</p>
                 </div>
               </div>
