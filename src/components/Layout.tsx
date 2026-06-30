@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, Settings, GraduationCap, Printer, LogOut, Menu, X, FileText, Mail, ShieldCheck, Sun, Moon, Bell, Clock, User, Trash, PlusCircle, Edit, Info, Activity } from 'lucide-react';
+import { Home, Settings, GraduationCap, Printer, LogOut, Menu, X, FileText, Mail, ShieldCheck, Sun, Moon, Bell, Clock, User, Trash, PlusCircle, Edit, Info, Activity, ChevronRight } from 'lucide-react';
 import { auth, signOut, getUserCollection } from '../lib/firebase';
 import { cn } from '../lib/utils';
 import { useTheme } from './ThemeContext';
@@ -49,6 +49,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
     { name: 'Masal SKKB', path: '/bulk-print-skkb', icon: ShieldCheck },
     { name: 'SK Kelulusan', path: '/print-sk', icon: FileText },
     { name: 'Pengaturan', path: '/settings', icon: Settings },
+    { name: 'Versi & Pembaruan', path: '/updates', icon: Info },
   ];
 
   return (
@@ -105,6 +106,21 @@ export function Layout({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
+          {/* Sidebar Footer / Version Info */}
+          <div className="p-4 border-t border-gray-100 dark:border-gray-800 bg-gray-55/40 dark:bg-gray-950/20">
+            <Link to="/updates" className="flex items-center justify-between rounded-xl p-3 hover:bg-gray-100 dark:hover:bg-gray-800/60 transition-all border border-transparent hover:border-gray-200/20 group">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 group-hover:bg-blue-600 group-hover:text-white transition-all">
+                  <Info className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="text-[11px] font-black text-gray-850 dark:text-gray-200">SKL Pro v3.9.1</p>
+                  <p className="text-[9px] font-semibold text-gray-450 dark:text-gray-550 mt-0.5">Rilis Teraktif</p>
+                </div>
+              </div>
+              <ChevronRight className="h-4 w-4 text-gray-300 group-hover:text-gray-550 dark:group-hover:text-gray-450 group-hover:translate-x-0.5 transition-all" />
+            </Link>
+          </div>
 
         </div>
       </aside>

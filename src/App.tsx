@@ -24,6 +24,7 @@ import { PrintEnvelope } from './pages/PrintEnvelope';
 import { PrintGoodConduct } from './pages/PrintGoodConduct';
 import { BulkPrintGoodConduct } from './pages/BulkPrintGoodConduct';
 import { VerifySKL } from './pages/Verify';
+import { Updates } from './pages/Updates';
 import { Toaster } from 'react-hot-toast';
 import { ThemeProvider } from './components/ThemeContext';
 
@@ -43,6 +44,7 @@ export default function App() {
                 <Route path="/" element={<Layout><Dashboard /></Layout>} />
                 <Route path="/students" element={<Layout><Students /></Layout>} />
                 <Route path="/settings" element={<Layout><Settings /></Layout>} />
+                <Route path="/updates" element={<Layout><Updates /></Layout>} />
                 <Route path="/print-skl/:id" element={<Layout><PrintSKL /></Layout>} />
                 <Route path="/print-transcript/:id" element={<Layout><PrintTranscript /></Layout>} />
                 <Route path="/print-sknr/:id" element={<Layout><PrintSKNR /></Layout>} />

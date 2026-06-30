@@ -157,6 +157,7 @@ export interface TranscriptConfig {
     };
     fontFamily: string;
     showQrCode?: boolean;
+    signatureSpace?: number;
   };
 }
 

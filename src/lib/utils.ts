@@ -4,13 +4,13 @@ import { twMerge } from 'tailwind-merge';
 import { SubjectGrade, CustomSubject, SchoolConfig } from '../types';
 
 export const DEFAULT_SUBJECTS: CustomSubject[] = [
-  { key: 'pabp', label: 'Pendidikan Agama & Budi Pekerti', isMulok: false },
+  { key: 'pabp', label: 'Pendidikan Agama dan Budi Pekerti', isMulok: false },
   { key: 'pancasila', label: 'Pendidikan Pancasila', isMulok: false },
   { key: 'indonesia', label: 'Bahasa Indonesia', isMulok: false },
   { key: 'matematika', label: 'Matematika', isMulok: false },
-  { key: 'ipas', label: 'IPAS (IPA & IPS)', isMulok: false },
-  { key: 'pjok', label: 'PJOK', isMulok: false },
-  { key: 'seni', label: 'Seni Budaya', isMulok: false },
+  { key: 'ipas', label: 'Ilmu Pengetahuan Alam dan Sosial', isMulok: false },
+  { key: 'pjok', label: 'Pendidikan Jasmani Olahraga dan Kesehatan', isMulok: false },
+  { key: 'seni', label: 'Seni dan Budaya', isMulok: false },
   { key: 'inggris', label: 'Bahasa Inggris', isMulok: false },
   { key: 'mulok', label: 'Muatan Lokal Bahasa Sunda', isMulok: true }
 ];

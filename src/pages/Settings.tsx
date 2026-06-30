@@ -1531,6 +1531,26 @@ export function Settings() {
                   </div>
 
                   <FontSlider label="Ukuran Huruf" value={transState.layout?.fontSize || 14} min={10} max={24} onChange={v => setTransState({...transState, layout: {...transState.layout!, fontSize: v}})} />
+
+                  <div className="space-y-1 pt-4 border-t">
+                    <div className="flex justify-between items-center">
+                      <label className="text-xs font-bold uppercase tracking-widest text-gray-500">Jarak Tanda Tangan Kepala (Transkrip)</label>
+                      <span className="text-xs font-black text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">{transState.layout?.signatureSpace ?? schoolState.signatureSpace ?? 96} px</span>
+                    </div>
+                    <input 
+                      type="range" min="20" max="240" step="4"
+                      value={transState.layout?.signatureSpace ?? schoolState.signatureSpace ?? 96}
+                      onChange={e => setTransState({
+                        ...transState,
+                        layout: {
+                          ...transState.layout!,
+                          signatureSpace: parseInt(e.target.value) || 96
+                        }
+                      })}
+                      className="w-full h-1.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                    />
+                    <p className="text-[10px] text-gray-500">Mengatur area tinggi ruang tanda tangan Kepala Sekolah khusus pada dokumen Transkrip Nilai.</p>
+                  </div>
                 </div>
               </div>
             </div>

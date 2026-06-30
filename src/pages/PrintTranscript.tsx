@@ -243,7 +243,16 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
 
   const scheme = school?.semesterScheme || '9-12';
 
-  const renderGradeRow = (id: number, label: string, subjectKey: string) => {
+  const renderGradeRow = (id: number, label: string, subjectKey?: string) => {
+    if (!subjectKey) {
+      return (
+        <tr key={`empty-${id}`}>
+          <td className="border border-black p-1.5 text-center" style={{ borderColor: '#000000' }}>{id}</td>
+          <td className="border border-black px-4 py-1.5 text-left" style={{ borderColor: '#000000' }}>{label}</td>
+          <td className="border border-black text-center font-bold" style={{ borderColor: '#000000' }}></td>
+        </tr>
+      );
+    }
     const grade = student.grades[subjectKey];
     const final = (typeof grade === 'number') ? grade : calculateSubjectFinal(grade, transcript?.weighting, scheme);
     return (
@@ -254,6 +263,27 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
       </tr>
     );
   };
+
+  const rowsToRender = [...activeSubjects];
+  while (rowsToRender.length < 11) {
+    rowsToRender.push({
+      key: '',
+      label: 'Muatan Lokal :',
+      isMulok: true
+    });
+  }
+
+  const actualScores = activeSubjects
+    .map(sub => {
+      const grade = student.grades[sub.key];
+      if (grade === undefined) return null;
+      return (typeof grade === 'number') ? grade : calculateSubjectFinal(grade, transcript?.weighting, scheme);
+    })
+    .filter((score): score is number => score !== null);
+
+  const averageScore = actualScores.length > 0
+    ? actualScores.reduce((sum, score) => sum + score, 0) / actualScores.length
+    : 0;
 
   return (
     <div 
@@ -290,7 +320,7 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
       
       {/* HEADER SECTION (Same as SKL) */}
       {school.useFullHeaderImage && school.fullHeaderUrl ? (
-        <div className="mb-6 border-b-4 border-double border-black pb-2" style={{ borderColor: '#000000' }}>
+        <div className="mb-6 border-b-4 border-black pb-2" style={{ borderColor: '#000000' }}>
           <img 
             src={school.fullHeaderUrl} 
             alt="Kop Surat" 
@@ -300,7 +330,7 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
         </div>
       ) : (
         <div className={cn(
-          "flex border-b-4 border-double border-black pb-2 mb-6 gap-4",
+          "flex border-b-4 border-black pb-2 mb-6 gap-4",
           (layout?.logoPosition || 'left') === 'center' ? "flex-col items-center" :
           (layout?.logoPosition || 'left') === 'right' ? "flex-row-reverse items-center" : "flex-row items-center",
           header.alignment === 'center' ? "items-center" : "items-start"
@@ -332,53 +362,48 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
       )}
 
       {/* TRANSCRIPT TITLE */}
-      <div className="text-center mb-6">
-        <h3 className="text-lg font-bold border-b border-black pb-1.5 w-fit mx-auto uppercase" style={{ borderBottomColor: '#000000' }}>TRANSKRIP NILAI</h3>
-        <p className="text-sm font-medium">Nomor : {transcript?.skNumber || '-'}</p>
+      <div className="text-center mb-4">
+        <h3 className="text-xl font-bold uppercase tracking-wider">TRANSKRIP NILAI</h3>
+        <p className="text-sm font-medium">Nomor : {transcript?.skNumber || '..............................................'}</p>
       </div>
 
       {/* TRANSCRIPT METADATA TABLE */}
       <table className="w-full mb-6 text-sm">
         <tbody>
           <tr>
-            <td className="w-64 py-1">Satuan Pendidikan</td>
+            <td className="py-1" style={{ width: '260px' }}>Satuan Pendidikan</td>
             <td className="w-4 py-1">:</td>
             <td className="py-1">{school.schoolName}</td>
           </tr>
           <tr>
-            <td className="py-1">Nomor Pokok Sekolah Nasional</td>
+            <td className="py-1" style={{ width: '260px' }}>Nomor Pokok Sekolah Nasional</td>
             <td className="py-1">:</td>
             <td className="py-1">{school.npsn}</td>
           </tr>
           <tr>
-            <td className="py-1">Nama Lengkap</td>
+            <td className="py-1" style={{ width: '260px' }}>Nama Lengkap</td>
             <td className="py-1">:</td>
             <td className="py-1 font-bold">{student.name.toUpperCase()}</td>
           </tr>
           <tr>
-            <td className="py-1">Tempat, Tanggal Lahir</td>
+            <td className="py-1" style={{ width: '260px' }}>Tempat, Tanggal Lahir</td>
             <td className="py-1">:</td>
             <td className="py-1">{student.birthPlace}, {student.birthDate}</td>
           </tr>
           <tr>
-            <td className="py-1">Nomor Induk Siswa Nasional</td>
+            <td className="py-1" style={{ width: '260px' }}>Nomor Induk Siswa Nasional</td>
             <td className="py-1">:</td>
             <td className="py-1">{student.nisn}</td>
           </tr>
           <tr>
-            <td className="py-1">Nomor Induk Peserta Didik (NIPD)</td>
+            <td className="py-1" style={{ width: '260px' }}>Nomor Ijazah</td>
             <td className="py-1">:</td>
-            <td className="py-1">{student.nipd || '-'}</td>
+            <td className="py-1">{student.diplomaNumber || '......................................................................'}</td>
           </tr>
           <tr>
-            <td className="py-1">Nomor Ijazah</td>
+            <td className="py-1" style={{ width: '260px' }}>Tanggal Kelulusan</td>
             <td className="py-1">:</td>
-            <td className="py-1">{student.diplomaNumber || '-'}</td>
-          </tr>
-          <tr>
-            <td className="py-1">Tanggal Kelulusan</td>
-            <td className="py-1">:</td>
-            <td className="py-1">{transcript?.transcriptDate || '-'}</td>
+            <td className="py-1">{transcript?.transcriptDate || '2 Juni 2026'}</td>
           </tr>
         </tbody>
       </table>
@@ -393,7 +418,12 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
           </tr>
         </thead>
         <tbody>
-          {activeSubjects.map((sub, idx) => renderGradeRow(idx + 1, sub.label, sub.key))}
+          {rowsToRender.map((sub, idx) => renderGradeRow(idx + 1, sub.label, sub.key))}
+          <tr className="font-bold">
+            <td className="border border-black p-1.5 text-center" style={{ borderColor: '#000000' }}></td>
+            <td className="border border-black px-4 py-1.5 text-right font-bold" style={{ borderColor: '#000000' }}>Rata - rata</td>
+            <td className="border border-black text-center font-black" style={{ borderColor: '#000000' }}>{formatGrade(averageScore)}</td>
+          </tr>
         </tbody>
       </table>
 
@@ -418,9 +448,9 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
         {/* Signature */}
         <div className="text-center w-72 relative select-none">
           <p>{transcript?.location || '-'}, {transcript?.transcriptDate || '-'}</p>
-          <p className="mb-4">Kepala Sekolah,</p>
+          <p className="mb-4">Kepala,</p>
           
-          <div className="relative mb-4 flex justify-center" style={{ height: `${school.signatureSpace ?? 96}px` }}>
+          <div className="relative mb-4 flex justify-center" style={{ height: `${transcript?.layout?.signatureSpace ?? school.signatureSpace ?? 96}px` }}>
             {school.signatureUrl && (
               <img src={school.signatureUrl} alt="Signature" className="absolute inset-0 h-full w-full object-contain z-10" />
             )}
@@ -430,7 +460,7 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
           </div>
 
           <div className="w-fit mx-auto mt-6">
-            <p className="font-bold underline">{school.principalName || '-'}</p>
+            <p className="font-bold">{school.principalName || '-'}</p>
           </div>
           <p className="mt-1">NIP. {school.principalNip || '-'}</p>
         </div>
