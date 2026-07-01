@@ -409,7 +409,7 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
           <tr>
             <td className="py-1" style={{ width: '260px' }}>Tanggal Kelulusan</td>
             <td className="py-1">:</td>
-            <td className="py-1">{grad?.sklDate || '2 Juni 2026'}</td>
+            <td className="py-1">{transcript?.transcriptDate || '30 Juni 2025'}</td>
           </tr>
         </tbody>
       </table>
