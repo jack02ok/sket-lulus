@@ -319,14 +319,10 @@ export function Settings() {
     setNewSubIsMulok(false);
   };
 
-  const handleDeleteSubject = (key: string) => {
-    if (confirm('Apakah Anda yakin ingin menghapus mata pelajaran ini?')) {
-      const currentList = getSubjectsList().filter(s => s.key !== key);
-      setSchoolState(prev => ({ ...prev, customSubjects: currentList }));
-      if (editingSubKey === key) {
-        handleCancelEdit();
-      }
-    }
+  const [subjectToDelete, setSubjectToDelete] = useState<CustomSubject | null>(null);
+
+  const handleDeleteSubject = (sub: CustomSubject) => {
+    setSubjectToDelete(sub);
   };
 
   const handleMoveSubject = (index: number, direction: 'up' | 'down') => {
@@ -1062,7 +1058,7 @@ export function Settings() {
                             <Pencil className="h-3.5 w-3.5" />
                           </button>
                           <button
-                            onClick={() => handleDeleteSubject(sub.key)}
+                            onClick={() => handleDeleteSubject(sub)}
                             className="p-1 text-gray-400 hover:text-red-500 dark:hover:text-red-400 transition-all cursor-pointer"
                             title="Hapus Mata Pelajaran"
                           >
@@ -2970,6 +2966,43 @@ export function Settings() {
                 className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 transition-colors"
               >
                 Ya, Reset ke Default
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {subjectToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+          <div className="w-full max-w-md rounded-2xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400">
+              <Trash2 className="h-6 w-6" />
+            </div>
+            <h3 className="text-lg font-bold text-gray-905 dark:text-white mb-2">
+              Hapus Mata Pelajaran
+            </h3>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mb-6 leading-relaxed">
+              Apakah Anda yakin ingin menghapus mata pelajaran <span className="font-bold text-gray-900 dark:text-white">"{subjectToDelete.label}"</span>? Nilai siswa untuk mata pelajaran ini tidak akan ditampilkan pada dokumen cetak.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button 
+                onClick={() => setSubjectToDelete(null)}
+                className="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+              >
+                Batal
+              </button>
+              <button 
+                onClick={() => {
+                  const currentList = getSubjectsList().filter(s => s.key !== subjectToDelete.key);
+                  setSchoolState(prev => ({ ...prev, customSubjects: currentList }));
+                  if (editingSubKey === subjectToDelete.key) {
+                    handleCancelEdit();
+                  }
+                  setSubjectToDelete(null);
+                }}
+                className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 transition-colors"
+              >
+                Ya, Hapus
               </button>
             </div>
           </div>
