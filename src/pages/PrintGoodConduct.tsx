@@ -10,6 +10,7 @@ import { addActivityLog } from '../lib/activity';
 import { useRef, useState, forwardRef, useEffect } from 'react';
 import { GoogleDriveUploadButton } from '../components/GoogleDriveUploadButton';
 import { PDFPreviewModal } from '../components/PDFPreviewModal';
+import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
 
 export function PrintGoodConduct() {
   const { id } = useParams<{ id: string }>();
@@ -81,6 +82,16 @@ export function PrintGoodConduct() {
       setIsExporting(false);
     }
   };
+
+  useKeyboardShortcut(['ctrl', 'p'], (e) => {
+    e.preventDefault();
+    handlePrint();
+  });
+
+  useKeyboardShortcut(['ctrl', 's'], (e) => {
+    e.preventDefault();
+    handleDownloadPDF();
+  }, isExporting);
 
   if (studentLoading || schoolLoading || skkbLoading) return (
     <div className="flex h-64 items-center justify-center text-gray-400">

@@ -9,6 +9,7 @@ import { addActivityLog } from '../lib/activity';
 import { useRef, useState, forwardRef, useEffect } from 'react';
 import { GoogleDriveUploadButton } from '../components/GoogleDriveUploadButton';
 import { PDFPreviewModal } from '../components/PDFPreviewModal';
+import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
 
 export function PrintSKNPD() {
   const { id } = useParams<{ id: string }>();
@@ -146,6 +147,16 @@ export function PrintSKNPD() {
       setIsExporting(false);
     }
   };
+
+  useKeyboardShortcut(['ctrl', 'p'], (e) => {
+    e.preventDefault();
+    handlePrint();
+  });
+
+  useKeyboardShortcut(['ctrl', 's'], (e) => {
+    e.preventDefault();
+    handleDownloadPDF();
+  }, isExporting);
 
   // Handle parameters from URL query when opened in a new tab (raw print)
   useEffect(() => {

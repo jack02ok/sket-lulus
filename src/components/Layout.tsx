@@ -114,7 +114,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   <Info className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="text-[11px] font-black text-gray-850 dark:text-gray-200">SKL Pro v3.9.2</p>
+                  <p className="text-[11px] font-black text-gray-850 dark:text-gray-200">SKL Pro v3.9.3</p>
                   <p className="text-[9px] font-semibold text-gray-450 dark:text-gray-550 mt-0.5">Rilis Teraktif</p>
                 </div>
               </div>
@@ -230,12 +230,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
                       <div className="space-y-3.5 max-h-[340px] overflow-y-auto pr-1">
                         <div className="rounded-xl bg-blue-50/50 dark:bg-blue-950/20 p-3.5 border border-blue-100/50 dark:border-blue-900/40">
                           <div className="flex items-center justify-between mb-1.5">
-                            <span className="text-xs font-black text-blue-700 dark:text-blue-300">v3.9.0-Release (Rilis Terbaru)</span>
+                            <span className="text-xs font-black text-blue-700 dark:text-blue-300">v3.9.3-Release (Rilis Terbaru)</span>
                             <span className="text-[9px] bg-emerald-500/10 px-2 py-0.5 rounded text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-black uppercase tracking-wider">Aktif</span>
                           </div>
                           <ul className="text-[11px] text-gray-600 dark:text-gray-400 list-disc list-inside space-y-1 font-medium leading-relaxed">
-                            <li><b>Perbaikan Cetak Masal Baru:</b> Sistem sekarang secara otomatis mengalihkan aksi cetak langsung ke tab browser baru demi keandalan memori browser dan mencegah lembar kosong (Anti-Blank) saat melakukan pencetakan massal.</li>
-                            <li><b>Koreksi Letak Tabel SKNPD:</b> Penyesuaian ruang padding sel tabel (py-1) agar teks tidak menempel pada garis sel ketika dicetak maupun diekspor ke format PDF.</li>
+                            <li><b>Pintasan Keyboard Global:</b> Tambahan pintasan <code>Ctrl + P</code> untuk cetak dan <code>Ctrl + S</code> untuk simpan/unduh PDF atau ZIP di seluruh menu cetak satuan maupun massal.</li>
+                            <li><b>Pencarian Cepat Dasbor:</b> Tekan <code>Ctrl + S</code> di dasbor siswa untuk menyorot kolom pencarian secara instan.</li>
+                            <li><b>Keselarasan Transkrip:</b> Perbaikan layout tabel transkrip nilai agar menyajikan daftar mata pelajaran secara presisi sesuai dengan pengaturan mata pelajaran aktif tanpa memaksakan baris kosong tambahan.</li>
                           </ul>
                         </div>
 

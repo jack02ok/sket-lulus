@@ -12,6 +12,7 @@ import { useRef, useEffect, useState } from 'react';
 import { StudentModal } from '../components/StudentModal';
 import { GoogleDriveUploadButton } from '../components/GoogleDriveUploadButton';
 import { PDFPreviewModal } from '../components/PDFPreviewModal';
+import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
 
 export function PrintSKL() {
   const { id } = useParams<{ id: string }>();
@@ -104,6 +105,16 @@ export function PrintSKL() {
       setIsExporting(false);
     }
   };
+
+  useKeyboardShortcut(['ctrl', 'p'], (e) => {
+    e.preventDefault();
+    handlePrint();
+  }, isEditModalOpen);
+
+  useKeyboardShortcut(['ctrl', 's'], (e) => {
+    e.preventDefault();
+    handleDownloadPDF();
+  }, isEditModalOpen || isExporting);
 
   if (!id) return <div>Invalid ID</div>;
   if (studentLoading) return <div>Loading...</div>;

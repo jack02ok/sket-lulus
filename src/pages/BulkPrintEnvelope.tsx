@@ -9,6 +9,7 @@ import { cn, safeGeneratePDF, generateBulkPDFsToZip } from '../lib/utils';
 
 import { DEFAULT_ENVELOPE_CONFIG } from './PrintEnvelope';
 import { addActivityLog } from '../lib/activity';
+import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
 
 export function BulkPrintEnvelope() {
   const [searchParams] = useSearchParams();
@@ -174,6 +175,20 @@ export function BulkPrintEnvelope() {
     }
     handleOpenNewTab();
   };
+
+  useKeyboardShortcut(['ctrl', 'p'], (e) => {
+    e.preventDefault();
+    if (selectedIds.size > 0) {
+      handlePrint();
+    }
+  });
+
+  useKeyboardShortcut(['ctrl', 's'], (e) => {
+    e.preventDefault();
+    if (selectedIds.size > 0 && !isExportingZip) {
+      handleDownloadZIP();
+    }
+  });
 
   const idsParam = Array.from(selectedIds).join(',');
 

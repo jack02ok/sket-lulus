@@ -9,6 +9,7 @@ import { cn, safeGeneratePDF, generateBulkPDFsToZip } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { GoogleDriveUploadButton } from '../components/GoogleDriveUploadButton';
+import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
 
 export function BulkPrintSKNPD() {
   const [searchParams] = useSearchParams();
@@ -218,6 +219,20 @@ export function BulkPrintSKNPD() {
     }
     handleOpenNewTab();
   };
+
+  useKeyboardShortcut(['ctrl', 'p'], (e) => {
+    e.preventDefault();
+    if (selectedIds.size > 0) {
+      handlePrint();
+    }
+  });
+
+  useKeyboardShortcut(['ctrl', 's'], (e) => {
+    e.preventDefault();
+    if (selectedIds.size > 0 && !isExportingZip) {
+      handleDownloadZIP();
+    }
+  });
 
   const handleOpenNewTab = () => {
     const params = new URLSearchParams({

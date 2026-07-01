@@ -42,6 +42,8 @@ import {
 } from "../lib/utils";
 import { addActivityLog } from "../lib/activity";
 import * as XLSX from "xlsx";
+import toast from "react-hot-toast";
+import { useKeyboardShortcut } from "../hooks/useKeyboardShortcut";
 
 export function Students() {
   const navigate = useNavigate();
@@ -61,6 +63,26 @@ export function Students() {
 
   const [isExcelModalOpen, setIsExcelModalOpen] = useState(false);
   const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
+  const [isBulkPrintModalOpen, setIsBulkPrintModalOpen] = useState(false);
+
+  useKeyboardShortcut(["ctrl", "p"], (e) => {
+    e.preventDefault();
+    if (selectedIds.size > 0) {
+      setIsBulkPrintModalOpen(true);
+    } else {
+      toast.error("Pilih minimal 1 siswa di tabel terlebih dahulu untuk cetak massal.");
+    }
+  }, isModalOpen || isExcelModalOpen || isBulkDeleteModalOpen);
+
+  useKeyboardShortcut(["ctrl", "s"], (e) => {
+    e.preventDefault();
+    const searchInput = document.getElementById("student-search-input") as HTMLInputElement;
+    if (searchInput) {
+      searchInput.focus();
+      searchInput.select();
+      toast.success("Pencarian difokuskan!");
+    }
+  }, isModalOpen || isExcelModalOpen || isBulkDeleteModalOpen || isBulkPrintModalOpen);
 
   const students =
     (studentsValue?.docs.map(
@@ -277,6 +299,13 @@ export function Students() {
               >
                 <ShieldCheck className="h-4 w-4" />
                 Cetak SKKB ({selectedIds.size})
+              </button>
+              <button
+                onClick={() => setIsBulkPrintModalOpen(true)}
+                className="flex items-center gap-2 rounded-lg bg-blue-50 dark:bg-blue-950/40 px-4 py-2 text-sm font-medium text-blue-600 dark:text-blue-450 border border-blue-200 dark:border-blue-900 shadow-sm transition-all hover:bg-blue-100 dark:hover:bg-blue-900/40 animate-in zoom-in duration-200"
+              >
+                <Printer className="h-4 w-4" />
+                Cetak Massal ({selectedIds.size})
               </button>
               <button
                 onClick={handleBulkDelete}
@@ -716,6 +745,14 @@ export function Students() {
           onClose={() => setIsBulkDeleteModalOpen(false)}
           onConfirm={executeBulkDelete}
           selectedStudents={students.filter((s) => selectedIds.has(s.id!))}
+        />
+      )}
+
+      {isBulkPrintModalOpen && (
+        <BulkPrintModal
+          isOpen={isBulkPrintModalOpen}
+          onClose={() => setIsBulkPrintModalOpen(false)}
+          selectedIds={selectedIds}
         />
       )}
     </div>
@@ -1376,3 +1413,122 @@ const getStudentIssues = (
 
   return list;
 };
+
+interface BulkPrintModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  selectedIds: Set<string>;
+}
+
+function BulkPrintModal({ isOpen, onClose, selectedIds }: BulkPrintModalProps) {
+  const navigate = useNavigate();
+  if (!isOpen) return null;
+
+  const idsParam = Array.from(selectedIds).join(",");
+
+  const printOptions = [
+    {
+      title: "Surat Keterangan Lulus (SKL)",
+      desc: "Cetak dokumen kelulusan utama berisi status kelulusan siswa.",
+      path: `/bulk-print?ids=${idsParam}`,
+      color: "border-blue-150 dark:border-blue-900 bg-blue-50/40 dark:bg-blue-950/10 hover:bg-blue-100/50 dark:hover:bg-blue-950/20 text-blue-600 dark:text-blue-400",
+      icon: Printer,
+    },
+    {
+      title: "Transkrip Nilai",
+      desc: "Cetak transkrip nilai akumulatif rata-rata rapor dan ujian sekolah.",
+      path: `/bulk-print-transcript?ids=${idsParam}`,
+      color: "border-green-150 dark:border-green-900 bg-green-50/40 dark:bg-green-950/10 hover:bg-green-100/50 dark:hover:bg-green-950/20 text-green-600 dark:text-green-400",
+      icon: FileText,
+    },
+    {
+      title: "Surat Keterangan Nilai Rapor (SKNR)",
+      desc: "Cetak lampiran nilai rapor semester siswa per mata pelajaran.",
+      path: `/bulk-print-sknr?ids=${idsParam}`,
+      color: "border-purple-150 dark:border-purple-900 bg-purple-50/40 dark:bg-purple-950/10 hover:bg-purple-100/50 dark:hover:bg-purple-950/20 text-purple-600 dark:text-purple-400",
+      icon: Table,
+    },
+    {
+      title: "Surat Keterangan Nilai Peserta Didik (SKNPD)",
+      desc: "Cetak rekap nilai ujian sekolah dan nilai rata-rata peserta didik.",
+      path: `/bulk-print-sknpd?ids=${idsParam}`,
+      color: "border-pink-150 dark:border-pink-900 bg-pink-50/40 dark:bg-pink-950/10 hover:bg-pink-100/50 dark:hover:bg-pink-950/20 text-pink-600 dark:text-pink-400",
+      icon: Check,
+    },
+    {
+      title: "Amplop Kelulusan",
+      desc: "Cetak amplop surat kelulusan resmi dengan kop surat sekolah.",
+      path: `/bulk-print-envelope?ids=${idsParam}`,
+      color: "border-indigo-150 dark:border-indigo-900 bg-indigo-50/40 dark:bg-indigo-950/10 hover:bg-indigo-100/50 dark:hover:bg-indigo-950/20 text-indigo-600 dark:text-indigo-400",
+      icon: Mail,
+    },
+    {
+      title: "Surat Keterangan Kelakuan Baik (SKKB)",
+      desc: "Cetak surat rekomendasi kelakuan baik siswa untuk jenjang berikutnya.",
+      path: `/bulk-print-skkb?ids=${idsParam}`,
+      color: "border-amber-150 dark:border-amber-900 bg-amber-50/40 dark:bg-amber-950/10 hover:bg-amber-100/50 dark:hover:bg-amber-950/20 text-amber-600 dark:text-amber-450",
+      icon: ShieldCheck,
+    },
+  ];
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+      <div className="w-full max-w-2xl rounded-2xl border border-gray-150 dark:border-gray-800 bg-white dark:bg-gray-900 p-6 shadow-2xl animate-in zoom-in-95 duration-200">
+        <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 pb-3 mb-4">
+          <div>
+            <h3 className="text-lg font-black text-gray-900 dark:text-white">
+              Pilihan Cetak Massal Dokumen
+            </h3>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+              Mencetak dokumen untuk <span className="font-bold text-gray-700 dark:text-gray-300">{selectedIds.size} siswa</span> yang dipilih.
+            </p>
+          </div>
+          <button
+            onClick={onClose}
+            className="rounded-full p-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-400 hover:text-gray-600 transition-colors"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[60vh] overflow-y-auto pr-1">
+          {printOptions.map((opt, idx) => {
+            const Icon = opt.icon;
+            return (
+              <button
+                key={idx}
+                onClick={() => {
+                  navigate(opt.path);
+                  onClose();
+                }}
+                className={`flex items-start gap-3 p-3 text-left rounded-xl border transition-all cursor-pointer ${opt.color}`}
+              >
+                <div className="p-2 rounded-lg bg-white dark:bg-gray-800 shadow-sm border border-gray-100 dark:border-gray-700 shrink-0 mt-0.5">
+                  <Icon className="h-5 w-5" />
+                </div>
+                <div className="space-y-0.5">
+                  <h4 className="text-xs font-bold text-gray-800 dark:text-gray-200">
+                    {opt.title}
+                  </h4>
+                  <p className="text-[10px] text-gray-500 dark:text-gray-400 leading-normal">
+                    {opt.desc}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-5 pt-3 border-t border-gray-100 dark:border-gray-800 flex justify-between items-center text-[10px] text-gray-400 dark:text-gray-500 font-sans">
+          <span>* Pilih opsi dokumen untuk mengarahkan ke halaman cetak massal khusus.</span>
+          <button
+            onClick={onClose}
+            className="rounded-lg border border-gray-200 dark:border-gray-800 px-4 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+          >
+            Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

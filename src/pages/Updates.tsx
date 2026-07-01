@@ -17,10 +17,24 @@ interface UpdateItem {
 
 const UPDATE_LOGS: UpdateItem[] = [
   {
-    version: "v3.9.2-Release",
+    version: "v3.9.3-Release",
     date: "30 Juni 2026",
     type: "patch",
     status: "active",
+    title: "Integrasi Pintasan Keyboard & Sinkronisasi Transkrip",
+    description: "Implementasi pintasan keyboard global untuk mempercepat alur kerja pencetakan serta perbaikan keselarasan baris transkrip nilai.",
+    changes: [
+      { category: 'fitur', text: 'Penerapan pintasan keyboard Ctrl + P (Cetak) dan Ctrl + S (Simpan/Unduh PDF atau ZIP) di semua modul pencetakan satuan maupun cetak massal.' },
+      { category: 'fitur', text: 'Penerapan pintasan Ctrl + S di dasbor siswa untuk menyorot kolom pencarian secara instan.' },
+      { category: 'perbaikan', text: 'Perbaikan baris tabel Transkrip Nilai agar menyajikan daftar mata pelajaran secara presisi sesuai dengan pengaturan mata pelajaran aktif tanpa memaksakan baris kosong tambahan.' },
+      { category: 'optimasi', text: 'Penyediaan modal cetak massal terpadu langsung dari tabel siswa utama untuk mempercepat akses cetak berbagai format dokumen.' }
+    ]
+  },
+  {
+    version: "v3.9.2-Release",
+    date: "30 Juni 2026",
+    type: "patch",
+    status: "previous",
     title: "Pembedaan Tanggal Kelulusan & Transkrip",
     description: "Pemisahan tanggal kelulusan formal dan tanggal penandatanganan transkrip nilai sesuai dengan preferensi tata usaha.",
     changes: [

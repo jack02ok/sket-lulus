@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import { OperationType, handleFirestoreError, calculateSubjectFinal, cn, getActiveSubjects } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
 import { SKLTemplate } from '../pages/PrintSKL';
+import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
 
 const initialSubjectGrade = (): SubjectGrade => ({
   rapor: { s7: 0, s8: 0, s9: 0, s10: 0, s11: 0, s12: 0 },
@@ -151,6 +152,12 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
       handleFirestoreError(err, student ? OperationType.UPDATE : OperationType.CREATE, 'students', auth);
     }
   };
+
+  useKeyboardShortcut(['ctrl', 's'], (e) => {
+    e.preventDefault();
+    const fakeEvent = { preventDefault: () => {} } as React.FormEvent;
+    handleSubmit(fakeEvent);
+  });
 
   const handleGradeChange = (subject: string, field: 'us' | 's7' | 's8' | 's9' | 's10' | 's11' | 's12', value: number) => {
     const subjectGrade = { ...(initializedGrades[subject] || initialSubjectGrade()) };

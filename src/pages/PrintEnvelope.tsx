@@ -9,6 +9,7 @@ import { addActivityLog } from '../lib/activity';
 import { cn, safeGeneratePDF } from '../lib/utils';
 import { GoogleDriveUploadButton } from '../components/GoogleDriveUploadButton';
 import { PDFPreviewModal } from '../components/PDFPreviewModal';
+import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
 
 export const DEFAULT_ENVELOPE_CONFIG: EnvelopeConfig = {
   layout: {
@@ -102,6 +103,16 @@ export function PrintEnvelope() {
       setIsExporting(false);
     }
   };
+
+  useKeyboardShortcut(['ctrl', 'p'], (e) => {
+    e.preventDefault();
+    handlePrint();
+  });
+
+  useKeyboardShortcut(['ctrl', 's'], (e) => {
+    e.preventDefault();
+    handleDownloadPDF();
+  }, isExporting);
 
   return (
     <div className="min-h-screen bg-gray-50 pb-20">
