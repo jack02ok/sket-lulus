@@ -76,22 +76,22 @@ export function BulkPrintTranscript() {
     if (!school || !transcript) return null;
     return selectedStudents.map((student, idx) => (
       <div key={student.id} className={cn("relative break-before-page break-inside-avoid bg-white")}>
-        <TranscriptTemplate student={student} school={school} transcript={transcript} />
+        <TranscriptTemplate student={student} school={school} transcript={transcript} grad={grad} />
       </div>
     ));
-  }, [selectedStudents, school, transcript]);
+  }, [selectedStudents, school, transcript, grad]);
 
   const renderedPreviewTemplates = React.useMemo(() => {
     if (!school || !transcript) return null;
     return selectedStudents.map((student, idx) => (
       <div key={student.id} className={cn("relative shadow-2xl print:shadow-none bg-white break-before-page break-inside-avoid", idx > 0 ? "" : "")}>
-        <TranscriptTemplate student={student} school={school} transcript={transcript} />
+        <TranscriptTemplate student={student} school={school} transcript={transcript} grad={grad} />
         <div className="preview-only absolute -top-6 -right-6 h-12 w-12 flex items-center justify-center rounded-full bg-white shadow-xl text-xs font-black text-gray-900 ring-4 ring-gray-100 print:hidden" data-html2canvas-ignore>
           {idx + 1}
         </div>
       </div>
     ));
-  }, [selectedStudents, school, transcript]);
+  }, [selectedStudents, school, transcript, grad]);
 
   const pdfOptions = {
     margin: 0,
@@ -207,7 +207,7 @@ export function BulkPrintTranscript() {
 
   const idsParam = Array.from(selectedIds).join(',');
 
-  if (loading || schoolLoading || transLoading) return (
+  if (loading || schoolLoading || transLoading || gradLoading) return (
     <div className="flex h-64 items-center justify-center text-gray-400">
       <Loader2 className="h-8 w-8 animate-spin" />
     </div>
