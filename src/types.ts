@@ -32,6 +32,7 @@ export interface Student {
   graduated: 'LULUS' | 'TIDAK LULUS';
   tkaLiterasi?: number;
   tkaNumerasi?: number;
+  isDraft?: boolean;
   grades: {
     pabp: SubjectGrade;
     pancasila: SubjectGrade;

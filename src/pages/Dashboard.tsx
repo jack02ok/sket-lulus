@@ -84,6 +84,9 @@ export function Dashboard() {
   const getStudentIssues = (student: Student, scheme: '7-11' | '7-12' | '9-12') => {
     const list: { type: 'bio' | 'grade'; msg: string }[] = [];
     
+    if (student.isDraft) {
+      list.push({ type: 'bio', msg: 'Siswa dalam status DRAF' });
+    }
     // Bio
     if (!student.name?.trim()) list.push({ type: 'bio', msg: 'Nama Kosong' });
     if (!student.nisn?.trim()) list.push({ type: 'bio', msg: 'NISN Kosong' });

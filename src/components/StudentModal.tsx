@@ -106,12 +106,23 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
     }
   });
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent, asDraft: boolean) => {
     e.preventDefault();
     if (!auth.currentUser) {
       toast.error('Anda harus masuk terlebih dahulu.');
       return;
     }
+
+    if (!formData.name?.trim()) {
+      toast.error('Nama lengkap minimal harus diisi.');
+      return;
+    }
+
+    if (!asDraft && !formData.nisn?.trim()) {
+      toast.error('NISN harus diisi untuk menyimpan data lengkap.');
+      return;
+    }
+
     try {
       const { id, ...dataToSave } = formData as any;
       const finalGrades = { ...initializedGrades };
@@ -124,6 +135,7 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
       const finalData = {
         ...dataToSave,
         grades: finalGrades,
+        isDraft: asDraft,
         updatedAt: serverTimestamp()
       };
 
@@ -132,7 +144,7 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
         await addActivityLog(
           'STUDENT_UPDATE',
           'student',
-          `Mengubah data siswa: ${formData.name}`,
+          `Mengubah data siswa: ${formData.name}${asDraft ? ' (Draf)' : ''}`,
           `NISN: ${formData.nisn || '-'}`
         );
       } else {
@@ -143,20 +155,24 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
         await addActivityLog(
           'STUDENT_CREATE',
           'student',
-          `Menambah siswa baru: ${formData.name}`,
+          `Menambah siswa baru: ${formData.name}${asDraft ? ' (Draf)' : ''}`,
           `NISN: ${formData.nisn || '-'}`
         );
       }
+      toast.success(asDraft ? 'Progres draf berhasil disimpan!' : 'Data siswa berhasil disimpan!');
       onClose();
     } catch (err) {
       handleFirestoreError(err, student ? OperationType.UPDATE : OperationType.CREATE, 'students', auth);
     }
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    handleSave(e, false);
+  };
+
   useKeyboardShortcut(['ctrl', 's'], (e) => {
     e.preventDefault();
-    const fakeEvent = { preventDefault: () => {} } as React.FormEvent;
-    handleSubmit(fakeEvent);
+    handleSave(e, false);
   });
 
   const handleGradeChange = (subject: string, field: 'us' | 's7' | 's8' | 's9' | 's10' | 's11' | 's12', value: number) => {
@@ -230,7 +246,6 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">Nama Lengkap</label>
                     <input 
-                      required
                       type="text" 
                       className="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-2 text-sm font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
                       value={formData.name || ''}
@@ -240,7 +255,6 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">NISN</label>
                     <input 
-                      required
                       type="text" 
                       className="w-full rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-3 py-2 text-sm font-semibold focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all"
                       value={formData.nisn || ''}
@@ -482,13 +496,20 @@ export function StudentModal({ student, onClose }: { student: Student | null, on
                 <button 
                   type="button" 
                   onClick={onClose}
-                  className="rounded-lg border border-gray-200 dark:border-gray-710 text-gray-600 dark:text-gray-350 hover:bg-gray-50 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white px-8 py-3 text-sm font-extrabold transition-all uppercase tracking-widest"
+                  className="rounded-lg border border-gray-200 dark:border-gray-710 text-gray-600 dark:text-gray-350 hover:bg-gray-50 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white px-6 py-3 text-sm font-extrabold transition-all uppercase tracking-widest"
                 >
                   Batal
                 </button>
                 <button 
+                  type="button" 
+                  onClick={(e) => handleSave(e, true)}
+                  className="rounded-lg border border-blue-600 text-blue-600 dark:border-blue-500 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/20 px-6 py-3 text-sm font-bold active:scale-95 transition-all uppercase tracking-widest"
+                >
+                  Simpan sebagai Draf
+                </button>
+                <button 
                   type="submit"
-                  className="rounded-lg bg-blue-600 px-10 py-3 text-sm font-bold text-white shadow-lg shadow-blue-200/40 dark:shadow-none hover:bg-blue-700 active:scale-95 transition-all uppercase tracking-widest"
+                  className="rounded-lg bg-blue-600 px-8 py-3 text-sm font-bold text-white shadow-lg shadow-blue-200/40 dark:shadow-none hover:bg-blue-700 active:scale-95 transition-all uppercase tracking-widest"
                 >
                   Simpan Data
                 </button>

@@ -33,7 +33,7 @@ export function BulkPrintSKNR() {
   const [letterDate, setLetterDate] = useState('');
   const [placeName, setPlaceName] = useState('');
 
-  const students = studentsValue?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Student)) || [];
+  const students = (studentsValue?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Student)) || []).filter(s => s.isDraft !== true);
   const school = schoolDoc?.data() as SchoolConfig;
   const sknrConfig = sknrDoc?.data() as SKNRConfig;
 

@@ -29,7 +29,7 @@ export function BulkPrintGoodConduct() {
   const location = useLocation();
   const isRaw = location.pathname.startsWith('/print/skkb-bulk');
 
-  const students = studentsSnapshot?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Student)) || [];
+  const students = (studentsSnapshot?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Student)) || []).filter(s => s.isDraft !== true);
   const school = schoolDoc?.data() as SchoolConfig;
   const config = skkbDoc?.data() as GoodConductConfig;
 

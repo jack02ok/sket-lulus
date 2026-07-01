@@ -27,7 +27,7 @@ export function PrintSK() {
   const school = schoolDoc?.data() as SchoolConfig;
   const graduation = gradDoc?.data() as GraduationConfig;
   const skDecisionConfig = skDecisionDoc?.data() as SKDecisionConfig;
-  const students = studentsValue?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Student)) || [];
+  const students = (studentsValue?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Student)) || []).filter(s => s.isDraft !== true);
   const graduatedStudents = students.filter(s => s.graduated === 'LULUS');
 
   // Customizable fields

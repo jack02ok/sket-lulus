@@ -95,7 +95,10 @@ export function Students() {
       (s.nisn || "").toString().toLowerCase().includes(searchLower) ||
       (s.nipd || "").toString().toLowerCase().includes(searchLower);
     const matchesStatus =
-      graduationFilter === "ALL" || s.graduated === graduationFilter;
+      graduationFilter === "ALL" ||
+      (graduationFilter === "DRAF"
+        ? s.isDraft === true
+        : s.graduated === graduationFilter && !s.isDraft);
     return matchesSearch && matchesStatus;
   });
 
@@ -388,6 +391,7 @@ export function Students() {
                 <option value="ALL">Semua Status</option>
                 <option value="LULUS">LULUS</option>
                 <option value="TIDAK LULUS">TIDAK LULUS</option>
+                <option value="DRAF">DRAF (Belum Lengkap)</option>
               </select>
             </div>
           </div>
@@ -469,6 +473,11 @@ export function Students() {
                           <span className="font-semibold text-gray-900 dark:text-white not-italic font-sans">
                             {student.name || "(Nama Kosong)"}
                           </span>
+                          {student.isDraft && (
+                            <span className="inline-flex items-center rounded-md bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-widest border border-gray-200 dark:border-gray-700">
+                              Draf
+                            </span>
+                          )}
                           {issues.length > 0 && (
                             <div className="group relative z-10 inline-block shrink-0">
                               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-50 dark:bg-amber-950/60 cursor-pointer hover:bg-amber-100 dark:hover:bg-amber-900 transition-colors">
@@ -1356,6 +1365,9 @@ const getStudentIssues = (
 ) => {
   const list: { type: "bio" | "grade"; msg: string }[] = [];
 
+  if (student.isDraft) {
+    list.push({ type: "bio", msg: "Siswa dalam status DRAF" });
+  }
   if (!student.name?.trim()) list.push({ type: "bio", msg: "Nama Kosong" });
   if (!student.nisn?.trim()) list.push({ type: "bio", msg: "NISN Kosong" });
   if (!student.birthPlace?.trim())

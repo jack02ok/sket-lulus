@@ -33,7 +33,7 @@ export function BulkPrint() {
     }
   }, [searchParams.get('ids')]);
 
-  const students = studentsValue?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Student)) || [];
+  const students = (studentsValue?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Student)) || []).filter(s => s.isDraft !== true);
   const school = schoolDoc?.data() as SchoolConfig;
   const grad = gradDoc?.data() as GraduationConfig;
 
