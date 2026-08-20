@@ -461,70 +461,74 @@ export function Settings() {
 
     try {
       const ts = serverTimestamp();
+      const restorePromises: Promise<any>[] = [];
 
       // 1. Restore School settings if available
       if (parsedBackup.settings.school) {
-        await setDoc(getUserDoc('settings', 'school'), { ...parsedBackup.settings.school, updatedAt: ts });
+        restorePromises.push(setDoc(getUserDoc('settings', 'school'), { ...parsedBackup.settings.school, updatedAt: ts }));
         setSchoolState(parsedBackup.settings.school);
       }
 
       // 2. Restore Graduation settings if available
       if (parsedBackup.settings.graduation) {
-        await setDoc(getUserDoc('settings', 'graduation'), { ...parsedBackup.settings.graduation, updatedAt: ts });
+        restorePromises.push(setDoc(getUserDoc('settings', 'graduation'), { ...parsedBackup.settings.graduation, updatedAt: ts }));
         setGradState(parsedBackup.settings.graduation);
       }
 
       // 3. Restore Transcript settings if available
       if (parsedBackup.settings.transcript) {
-        await setDoc(getUserDoc('settings', 'transcript'), { ...parsedBackup.settings.transcript, updatedAt: ts });
+        restorePromises.push(setDoc(getUserDoc('settings', 'transcript'), { ...parsedBackup.settings.transcript, updatedAt: ts }));
         setTransState(parsedBackup.settings.transcript);
       }
 
       // 4. Restore Envelope settings if available
       if (parsedBackup.settings.envelope) {
-        await setDoc(getUserDoc('settings', 'envelope'), { ...parsedBackup.settings.envelope, updatedAt: ts });
+        restorePromises.push(setDoc(getUserDoc('settings', 'envelope'), { ...parsedBackup.settings.envelope, updatedAt: ts }));
         setEnvState(parsedBackup.settings.envelope);
       }
 
       // 5. Restore Good Conduct settings if available
       if (parsedBackup.settings.good_conduct) {
-        await setDoc(getUserDoc('settings', 'good_conduct'), { ...parsedBackup.settings.good_conduct, updatedAt: ts });
+        restorePromises.push(setDoc(getUserDoc('settings', 'good_conduct'), { ...parsedBackup.settings.good_conduct, updatedAt: ts }));
         setSkkbState(parsedBackup.settings.good_conduct);
       }
 
       // 6. Restore SK Decision settings if available
       if (parsedBackup.settings.sk_decision) {
-        await setDoc(getUserDoc('settings', 'sk_decision'), { ...parsedBackup.settings.sk_decision, updatedAt: ts });
+        restorePromises.push(setDoc(getUserDoc('settings', 'sk_decision'), { ...parsedBackup.settings.sk_decision, updatedAt: ts }));
         setSkDecisionState(parsedBackup.settings.sk_decision);
       }
 
       // 7. Restore SKNR settings if available
       if (parsedBackup.settings.sknr) {
-        await setDoc(getUserDoc('settings', 'sknr'), { ...parsedBackup.settings.sknr, updatedAt: ts });
+        restorePromises.push(setDoc(getUserDoc('settings', 'sknr'), { ...parsedBackup.settings.sknr, updatedAt: ts }));
         setSknrState(parsedBackup.settings.sknr);
       }
 
       // 8. Restore SKNPD settings if available
       if (parsedBackup.settings.sknpd) {
-        await setDoc(getUserDoc('settings', 'sknpd'), { ...parsedBackup.settings.sknpd, updatedAt: ts });
+        restorePromises.push(setDoc(getUserDoc('settings', 'sknpd'), { ...parsedBackup.settings.sknpd, updatedAt: ts }));
         setSknpdState(parsedBackup.settings.sknpd);
       }
 
       // 9. Restore Student records if available
       if (parsedBackup.students && parsedBackup.students.length > 0) {
-        const promises = parsedBackup.students.map(async (student: any) => {
+        parsedBackup.students.forEach((student: any) => {
           const studentId = student.id;
           if (!studentId) {
             const newDocRef = doc(getUserCollection('students'));
             const cleanStudent = { ...student, updatedAt: ts };
             delete cleanStudent.id;
-            await setDoc(newDocRef, cleanStudent);
+            restorePromises.push(setDoc(newDocRef, cleanStudent));
           } else {
             const studentDocRef = doc(db, 'users', auth.currentUser!.uid, 'students', studentId);
-            await setDoc(studentDocRef, { ...student, updatedAt: ts });
+            restorePromises.push(setDoc(studentDocRef, { ...student, updatedAt: ts }));
           }
         });
-        await Promise.all(promises);
+      }
+
+      if (restorePromises.length > 0) {
+        await Promise.all(restorePromises);
       }
 
       setRestoreSuccess(true);
@@ -681,14 +685,16 @@ export function Settings() {
         academicYear: skDecisionState.academicYear || ''
       };
 
-      await setDoc(getUserDoc('settings', 'school'), { ...schoolState, updatedAt: ts });
-      await setDoc(getUserDoc('settings', 'graduation'), { ...updatedGradState, updatedAt: ts });
-      await setDoc(getUserDoc('settings', 'transcript'), { ...transState, updatedAt: ts });
-      await setDoc(getUserDoc('settings', 'envelope'), { ...envState, updatedAt: ts });
-      await setDoc(getUserDoc('settings', 'good_conduct'), { ...skkbState, updatedAt: ts });
-      await setDoc(getUserDoc('settings', 'sk_decision'), { ...skDecisionState, updatedAt: ts });
-      await setDoc(getUserDoc('settings', 'sknr'), { ...sknrState, updatedAt: ts });
-      await setDoc(getUserDoc('settings', 'sknpd'), { ...sknpdState, updatedAt: ts });
+      await Promise.all([
+        setDoc(getUserDoc('settings', 'school'), { ...schoolState, updatedAt: ts }),
+        setDoc(getUserDoc('settings', 'graduation'), { ...updatedGradState, updatedAt: ts }),
+        setDoc(getUserDoc('settings', 'transcript'), { ...transState, updatedAt: ts }),
+        setDoc(getUserDoc('settings', 'envelope'), { ...envState, updatedAt: ts }),
+        setDoc(getUserDoc('settings', 'good_conduct'), { ...skkbState, updatedAt: ts }),
+        setDoc(getUserDoc('settings', 'sk_decision'), { ...skDecisionState, updatedAt: ts }),
+        setDoc(getUserDoc('settings', 'sknr'), { ...sknrState, updatedAt: ts }),
+        setDoc(getUserDoc('settings', 'sknpd'), { ...sknpdState, updatedAt: ts })
+      ]);
       
       setGradState(updatedGradState);
       setShowToast(true);
