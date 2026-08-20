@@ -10,6 +10,7 @@ import {
   serverTimestamp,
   query,
   orderBy,
+  writeBatch,
 } from "firebase/firestore";
 import { db, auth, getUserCollection, getUserDoc } from "../lib/firebase";
 import { Student } from "../types";
@@ -880,6 +881,10 @@ function ExcelImportModal({
       return nameA.localeCompare(nameB, "id", { sensitivity: "base" });
     });
 
+    let batch = writeBatch(db);
+    let operationCount = 0;
+    const MAX_BATCH_SIZE = 500;
+
     for (const row of sortedFileData) {
       try {
         const getVal = (key: string) => row[mapping[key]];
@@ -1037,7 +1042,7 @@ function ExcelImportModal({
             updatedAt: serverTimestamp(),
           };
 
-          await updateDoc(getUserDoc("students", existingStudent.id), payload);
+          batch.update(getUserDoc("students", existingStudent.id), payload);
         } else {
             const gradesPayload: Record<string, any> = {};
             activeSubjects.forEach(sub => {
@@ -1064,9 +1069,23 @@ function ExcelImportModal({
               updatedAt: serverTimestamp(),
             };
 
-          await addDoc(getUserCollection("students"), payload);
+          const newDocRef = doc(getUserCollection("students"));
+          batch.set(newDocRef, payload);
         }
-        successCount++;
+
+        operationCount++;
+
+        if (operationCount >= MAX_BATCH_SIZE) {
+          try {
+            await batch.commit();
+            successCount += operationCount;
+          } catch (commitErr: any) {
+            console.error("Batch commit error:", commitErr);
+            errorCount += operationCount;
+          }
+          batch = writeBatch(db);
+          operationCount = 0;
+        }
       } catch (err: any) {
         console.error(
           "Error importing row:",
@@ -1079,6 +1098,18 @@ function ExcelImportModal({
         errorCount++;
       }
     }
+
+    // Commit any remaining operations
+    if (operationCount > 0) {
+      try {
+        await batch.commit();
+        successCount += operationCount;
+      } catch (err: any) {
+        console.error("Error committing final batch:", err);
+        errorCount += operationCount;
+      }
+    }
+
     await addActivityLog(
       "STUDENT_IMPORT",
       "student",
