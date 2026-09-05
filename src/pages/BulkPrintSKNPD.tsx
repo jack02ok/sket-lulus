@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useCollection, useDocument } from 'react-firebase-hooks/firestore';
 import { query, orderBy } from 'firebase/firestore';
-import { db, getUserCollection, getUserDoc } from '../lib/firebase';
+import { getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, SKNPDConfig } from '../types';
 import { SKNPDTemplate } from './PrintSKNPD';
 import { Printer, Loader2, Search, CheckCircle2, Circle, FileText, ExternalLink, Download, RefreshCw, Archive } from 'lucide-react';
