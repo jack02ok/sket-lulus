@@ -1,7 +1,6 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useDocument } from 'react-firebase-hooks/firestore';
-import { doc } from 'firebase/firestore';
-import { db, getUserDoc } from '../lib/firebase';
+import { getUserDoc } from '../lib/firebase';
 import { Student, SchoolConfig, EnvelopeConfig } from '../types';
 import { ChevronLeft, Printer, Download, Loader2, Eye } from 'lucide-react';
 import { useRef, useState, forwardRef } from 'react';
