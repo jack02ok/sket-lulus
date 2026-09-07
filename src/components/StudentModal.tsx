@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useDocument } from 'react-firebase-hooks/firestore';
-import { addDoc, doc, updateDoc, serverTimestamp, collection } from 'firebase/firestore';
+import { addDoc, updateDoc, serverTimestamp, collection } from 'firebase/firestore';
 import { db, auth, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student, SubjectGrade } from '../types';
 import { X } from 'lucide-react';
