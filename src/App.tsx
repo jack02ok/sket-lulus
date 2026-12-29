@@ -36,6 +36,7 @@ export default function App() {
         <Routes>
           {/* Public verification route bypassing AuthGuard */}
           <Route path="/verify/:userId/:studentId" element={<VerifySKL />} />
+          <Route path="/verify/:token" element={<VerifySKL />} />
 
           {/* All other routes are protected */}
           <Route path="/*" element={

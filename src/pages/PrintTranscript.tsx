@@ -1,7 +1,6 @@
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { getUserDoc, auth } from '../lib/firebase';
-import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, GraduationConfig, TranscriptConfig } from '../types';
 import { ChevronLeft, Printer, Download, Edit, ExternalLink, Loader2, Eye, Mail } from 'lucide-react';
 import { formatGrade, calculateSubjectFinal, cn, safeGeneratePDF, getActiveSubjects } from '../lib/utils';
@@ -216,10 +215,6 @@ export function PrintTranscript() {
 
 export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student, school: SchoolConfig, transcript: TranscriptConfig, grad?: GraduationConfig, userId?: string }>(({ student, school, transcript, grad, userId }, ref) => {
   const activeSubjects = getActiveSubjects(school);
-  const ownerUid = userId || auth.currentUser?.uid || 'verify';
-  const studentId = student.id || 'placeholder';
-  const verificationUrl = `${window.location.origin}/verify/${ownerUid}/${studentId}`;
-  const qrValue = `NISN: ${student.nisn || ''}\nVerifikasi: ${verificationUrl}`;
 
   const layout = transcript?.layout || { 
     fontSize: 14, 
@@ -437,14 +432,7 @@ export const TranscriptTemplate = forwardRef<HTMLDivElement, { student: Student,
         {/* QR Code Verification */}
         {layout?.showQrCode !== false ? (
           <div className="flex flex-col items-center text-center gap-1.5" style={{ minWidth: '100px' }}>
-            <QRCodeSVG 
-              value={qrValue} 
-              size={72} 
-              level="M" 
-            />
-            <span className="text-[9px] text-gray-400 leading-tight">
-              Verifikasi Transkrip<br />NISN: {student.nisn}
-            </span>
+            <span className="text-[9px] text-gray-500 leading-tight">Verifikasi melalui sekolah penerbit</span>
           </div>
         ) : (
           <div style={{ minWidth: '100px' }}></div>

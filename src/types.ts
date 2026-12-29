@@ -5,7 +5,7 @@ export interface SubjectGrade {
     s9: number;
     s10: number;
     s11: number;
-    s12: number;
+    s12?: number;
   };
   us: number;
 }

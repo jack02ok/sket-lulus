@@ -1,0 +1,26 @@
+name: SKL checks
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm run lint
+      - run: npx --no-install tsc --noEmit --strict --skipLibCheck --target ES2022 --lib ES2022,DOM,DOM.Iterable --module ESNext --moduleResolution bundler --allowImportingTsExtensions src/lib/graduationImport.ts src/lib/integration/adapter.ts src/lib/integration/protocol.ts src/lib/verification.ts
+      - run: npx --no-install vitest run src/lib/utils.test.ts
+      - run: node --test tests/integration/graduation.test.mjs
+      - run: npx --yes firebase-tools@15.0.0 emulators:exec --only firestore --project demo-skl-integration --config firebase.integration.json "node --test tests/integration/firestore-rules.test.mjs"
+      - run: npm run build

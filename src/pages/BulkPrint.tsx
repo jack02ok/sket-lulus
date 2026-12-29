@@ -1,3 +1,4 @@
+import { canPrintSkl } from '../lib/graduationImport';
 import React, { useState, useEffect, useRef } from 'react';
 import { useCollection, useDocument } from 'react-firebase-hooks/firestore';
 import { query, orderBy } from 'firebase/firestore';
@@ -33,7 +34,7 @@ export function BulkPrint() {
     }
   }, [searchParams.get('ids')]);
 
-  const students = (studentsValue?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Student)) || []).filter(s => s.isDraft !== true);
+  const students = (studentsValue?.docs.map(doc => ({ id: doc.id, ...doc.data() } as Student)) || []).filter(canPrintSkl);
   const school = schoolDoc?.data() as SchoolConfig;
   const grad = gradDoc?.data() as GraduationConfig;
 

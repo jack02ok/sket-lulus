@@ -1,35 +1,38 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Helper to check if user is signed in
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    // Helper to check if user is accessing their own data
     function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+      return request.auth != null && request.auth.uid == userId;
     }
-
-    // Default deny
-    match /{document=**} {
-      allow read, write: if false;
-    }
-
-    // Secure user-specific data
     match /users/{userId}/{allPaths=**} {
       allow read, write: if isOwner(userId);
     }
-
-    // Public read for verification purposes
-    match /users/{userId}/students/{studentId} {
-      allow read: if true;
+    function validToken(token) {
+      return token.matches('^[0-9a-f]{64}$');
     }
-    match /users/{userId}/settings/school {
-      allow read: if true;
+    // Admin SDK only: public verification records must be redacted, not copies
+    // of student docs. No list, public write, or signed-in client write.
+    match /publicSklVerification/{token} {
+      allow get: if validToken(token)
+        && resource.data.keys().hasAll(['version','schoolNpsn','kind','issuedDate','state'])
+        && resource.data.keys().hasOnly(['version','schoolNpsn','kind','issuedDate','state'])
+        && resource.data.version == 1
+        && resource.data.schoolNpsn is string
+        && resource.data.schoolNpsn.matches('^[0-9]{8}$')
+        && resource.data.kind == 'SKL'
+        && resource.data.issuedDate is string
+        && resource.data.issuedDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && resource.data.state == 'ACTIVE';
     }
-    match /users/{userId}/settings/graduation {
-      allow read: if true;
+    // Legacy QR resolution only after an authorized operator backfills a verified
+    // issuance. Never fall back to reading /users/.../students or settings.
+    match /legacySklVerification/{ownerId}/students/{studentId} {
+      allow get: if resource.data.keys().hasAll(['token'])
+        && resource.data.keys().hasOnly(['token'])
+        && resource.data.token is string && validToken(resource.data.token);
+    }
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

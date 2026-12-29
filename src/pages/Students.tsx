@@ -13,6 +13,7 @@ import {
 } from "firebase/firestore";
 import { db, auth, getUserCollection, getUserDoc } from "../lib/firebase";
 import { Student } from "../types";
+import { readGraduationStatus, importSubjectGrade, optionalGrade } from "../lib/graduationImport";
 import {
   Trash2,
   Edit,
@@ -850,12 +851,9 @@ function ExcelImportModal({
         // Auto-mapping logic
         const initialMapping: Record<string, string> = {};
         requiredFields.forEach((field) => {
-          const match = fileHeaders.find(
-            (h) =>
-              h.toLowerCase().includes(field.label.toLowerCase()) ||
-              h.toLowerCase().includes(field.key.toLowerCase()),
-          );
-          if (match) initialMapping[field.key] = match;
+          const normalized = (v: string) => v.trim().toLowerCase().replace(/\s+/g, " ");
+          const matches = fileHeaders.filter(h => [normalized(field.label), normalized(field.key)].includes(normalized(h)));
+          if (matches.length === 1) initialMapping[field.key] = matches[0];
         });
         setMapping(initialMapping);
         setStep("mapping");
@@ -874,29 +872,29 @@ function ExcelImportModal({
     let successCount = 0;
     let errorCount = 0;
 
-    const sortedFileData = [...fileData].sort((a, b) => {
-      const nameA = String(a[mapping["name"]] || "").trim();
-      const nameB = String(b[mapping["name"]] || "").trim();
-      return nameA.localeCompare(nameB, "id", { sensitivity: "base" });
-    });
-
-    for (const row of sortedFileData) {
+    // Validate mapping and duplicate identities before any write.
+    const mapped = Object.values(mapping).filter(Boolean);
+    if (new Set(mapped).size !== mapped.length) {
+      alert("Satu kolom tidak boleh dipetakan ke beberapa bidang.");
+      setStep("mapping");
+      return;
+    }
+    const counts = new Map<string, number>();
+    for (const row of fileData) {
+      const nisn = String(row[mapping.nisn] ?? "").trim();
+      counts.set(nisn, (counts.get(nisn) || 0) + 1);
+    }
+    const issues: string[] = [];
+    for (const [index, row] of fileData.entries()) {
       try {
         const getVal = (key: string) => row[mapping[key]];
-
-        const studentNisn = String(getVal("nisn") || "").trim();
-        const studentName = String(getVal("name") || "").trim();
-
-        if (!studentNisn) {
-          console.warn("Skipping row due to missing NISN:", row);
-          errorCount++;
-          continue;
-        }
-
-        // Check if student exists
-        const existingStudent = existingStudents.find(
-          (s) => s.nisn === studentNisn,
-        );
+        const studentNisn = String(getVal("nisn") ?? "").trim();
+        const studentName = String(getVal("name") ?? "").trim();
+        if (!/^\d{10}$/.test(studentNisn)) throw new Error("NISN wajib 10 digit.");
+        if (counts.get(studentNisn) !== 1) throw new Error("NISN duplikat dalam berkas.");
+        const matches = existingStudents.filter(s => s.nisn === studentNisn);
+        if (matches.length > 1) throw new Error("NISN ambigu pada data sekolah.");
+        const existingStudent = matches[0];
 
         const getMergedValue = (key: string, existingVal: string) => {
           const rowVal = getVal(key);
@@ -910,84 +908,23 @@ function ExcelImportModal({
           return String(rowVal).trim();
         };
 
-        const getMergedGradeValue = (fieldKey: string, existingVal: number) => {
-          const rowVal = getVal(fieldKey);
-          if (
-            rowVal === undefined ||
-            rowVal === null ||
-            String(rowVal).trim() === ""
-          ) {
-            return existingVal;
-          }
-          const num = parseFloat(String(rowVal).replace(",", "."));
-          return isNaN(num) ? 0 : num;
-        };
-
-        const createGradeObj = (subKey: string, existingGradObj?: any) => {
-          const defaultRapor = existingGradObj?.rapor || {};
-          const defaultUs =
-            existingGradObj?.us !== undefined ? existingGradObj.us : 0;
-
-          const s7 =
-            semesterScheme === "7-12" || semesterScheme === "7-11"
-              ? getMergedGradeValue(`${subKey}_s7`, defaultRapor.s7 || 0)
-              : 0;
-          const s8 =
-            semesterScheme === "7-12" || semesterScheme === "7-11"
-              ? getMergedGradeValue(`${subKey}_s8`, defaultRapor.s8 || 0)
-              : 0;
-          const s9 = getMergedGradeValue(`${subKey}_s9`, defaultRapor.s9 || 0);
-          const s10 = getMergedGradeValue(
-            `${subKey}_s10`,
-            defaultRapor.s10 || 0,
-          );
-          const s11 = getMergedGradeValue(
-            `${subKey}_s11`,
-            defaultRapor.s11 || 0,
-          );
-          const s12 =
-            semesterScheme !== "7-11"
-              ? getMergedGradeValue(`${subKey}_s12`, defaultRapor.s12 || 0)
-              : 0;
-          const us = getMergedGradeValue(`${subKey}_us`, defaultUs);
-          return {
-            rapor: { s7, s8, s9, s10, s11, s12 },
-            us,
-          };
-        };
-
         const finalName = existingStudent
           ? getMergedValue("name", existingStudent.name)
           : studentName;
-        if (!finalName) {
-          console.warn("Skipping row due to missing name:", row);
-          errorCount++;
-          continue;
-        }
-
-        let graduatedStatus = "LULUS";
-        const graduatedVal = getVal("graduated");
-        if (
-          graduatedVal !== undefined &&
-          graduatedVal !== null &&
-          String(graduatedVal).trim() !== ""
-        ) {
-          graduatedStatus = String(graduatedVal)
-            .trim()
-            .toUpperCase()
-            .includes("TIDAK")
-            ? "TIDAK LULUS"
-            : "LULUS";
-        } else if (existingStudent) {
-          graduatedStatus = existingStudent.graduated;
-        }
+        if (!finalName) throw new Error("Nama wajib diisi.");
+        const graduatedStatus = readGraduationStatus(getVal("graduated"), existingStudent?.graduated);
+        const tkaLiterasi = optionalGrade(getVal("tkaLiterasi"), existingStudent?.tkaLiterasi);
+        const tkaNumerasi = optionalGrade(getVal("tkaNumerasi"), existingStudent?.tkaNumerasi);
+        const optionalTka = {
+          ...(tkaLiterasi !== undefined ? { tkaLiterasi } : {}),
+          ...(tkaNumerasi !== undefined ? { tkaNumerasi } : {}),
+        };
+        const gradesPayload = { ...existingStudent?.grades };
+        activeSubjects.forEach(sub => {
+          gradesPayload[sub.key] = importSubjectGrade(sub.key, semesterScheme, getVal, existingStudent?.grades?.[sub.key]);
+        });
 
         if (existingStudent) {
-          const gradesPayload: Record<string, any> = {};
-          activeSubjects.forEach(sub => {
-            gradesPayload[sub.key] = createGradeObj(sub.key, existingStudent.grades?.[sub.key]);
-          });
-
           const payload = {
             name: finalName,
             nisn: studentNisn,
@@ -1025,25 +962,14 @@ function ExcelImportModal({
               "sklNumber",
               existingStudent.sklNumber || "",
             ),
-            tkaLiterasi: getMergedGradeValue(
-              "tkaLiterasi",
-              existingStudent.tkaLiterasi !== undefined ? existingStudent.tkaLiterasi : 0
-            ),
-            tkaNumerasi: getMergedGradeValue(
-              "tkaNumerasi",
-              existingStudent.tkaNumerasi !== undefined ? existingStudent.tkaNumerasi : 0
-            ),
+            ...optionalTka,
             grades: gradesPayload,
+            isDraft: true,
             updatedAt: serverTimestamp(),
           };
 
           await updateDoc(getUserDoc("students", existingStudent.id), payload);
         } else {
-            const gradesPayload: Record<string, any> = {};
-            activeSubjects.forEach(sub => {
-              gradesPayload[sub.key] = createGradeObj(sub.key);
-            });
-
             const payload = {
               name: finalName,
               nisn: studentNisn,
@@ -1057,9 +983,9 @@ function ExcelImportModal({
               examNumber: String(getVal("examNumber") || "").trim(),
               diplomaNumber: String(getVal("diplomaNumber") || "").trim(),
               sklNumber: String(getVal("sklNumber") || "").trim(),
-              tkaLiterasi: getMergedGradeValue("tkaLiterasi", 0),
-              tkaNumerasi: getMergedGradeValue("tkaNumerasi", 0),
+              ...optionalTka,
               grades: gradesPayload,
+              isDraft: true,
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp(),
             };
@@ -1068,24 +994,19 @@ function ExcelImportModal({
         }
         successCount++;
       } catch (err: any) {
-        console.error(
-          "Error importing row:",
-          row,
-          "Error:",
-          err.message,
-          "Code:",
-          err.code,
-        );
+        // No raw spreadsheet content/PII in logs or error messages.
+        const message = err?.code ? "Penyimpanan gagal." : (err?.message || "Data tidak valid.");
+        issues.push("Data ke-" + (index + 1) + ": " + message);
         errorCount++;
       }
     }
     await addActivityLog(
       "STUDENT_IMPORT",
       "student",
-      `Mengimpor ${successCount} data siswa baru`,
+      `Mengimpor ${successCount} data siswa`,
       `Berhasil: ${successCount}, Gagal: ${errorCount}`,
     );
-    alert(`Impor selesai!\nBerhasil: ${successCount}\nGagal: ${errorCount}`);
+    alert(`Impor selesai!\nBerhasil: ${successCount}\nGagal: ${errorCount}\n${issues.slice(0,20).join("\n")}${issues.length > 20 ? "\n… periksa kembali data lainnya." : ""}`);
     onClose();
   };
 
@@ -1130,8 +1051,7 @@ function ExcelImportModal({
         {step === "mapping" && (
           <div className="space-y-6">
             <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 italic text-sm text-blue-700">
-              Sesuaikan kolom dari file Anda dengan data yang dibutuhkan
-              aplikasi.
+              Sesuaikan kolom. Data baru membutuhkan status kelulusan eksplisit dan seluruh nilai semester aktif; data yang diimpor disimpan sebagai draft. Baris tidak valid tidak disimpan.
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">

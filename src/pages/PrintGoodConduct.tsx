@@ -2,7 +2,6 @@ import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { doc } from 'firebase/firestore';
 import { db, getUserDoc, auth } from '../lib/firebase';
-import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, GoodConductConfig } from '../types';
 import { ChevronLeft, Printer, Download, Loader2, Eye } from 'lucide-react';
 import { cn, safeGeneratePDF, formatIndonesianDate } from '../lib/utils';
@@ -177,10 +176,6 @@ export function PrintGoodConduct() {
 }
 
 export const SKKBTemplate = forwardRef<HTMLDivElement, { student: Student; school: SchoolConfig; config: GoodConductConfig; userId?: string }>(({ student, school, config, userId }, ref) => {
-  const ownerUid = userId || auth.currentUser?.uid || 'verify';
-  const studentId = student.id || 'placeholder';
-  const verificationUrl = `${window.location.origin}/verify/${ownerUid}/${studentId}`;
-  const qrValue = `NISN: ${student.nisn || ''}\nVerifikasi: ${verificationUrl}`;
 
   const layout = config?.layout || {
     fontSize: 12,
@@ -335,14 +330,7 @@ export const SKKBTemplate = forwardRef<HTMLDivElement, { student: Student; schoo
         {/* QR Code Verification */}
         {layout?.showQrCode !== false ? (
           <div className="flex flex-col items-center text-center gap-1.5" style={{ minWidth: '100px' }}>
-            <QRCodeSVG 
-              value={qrValue} 
-              size={72} 
-              level="M" 
-            />
-            <span className="text-[9px] text-gray-400 leading-tight">
-              Verifikasi SKKB<br />NISN: {student.nisn}
-            </span>
+            <span className="text-[9px] text-gray-500 leading-tight">Verifikasi melalui sekolah penerbit</span>
           </div>
         ) : (
           <div style={{ minWidth: '100px' }}></div>
