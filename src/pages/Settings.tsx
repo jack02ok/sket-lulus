@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import toast from 'react-hot-toast';
 import { useSearchParams } from 'react-router-dom';
 import { useDocument } from 'react-firebase-hooks/firestore';
-import { doc, setDoc, serverTimestamp, getDoc, getDocs } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, getDoc, getDocs, writeBatch } from 'firebase/firestore';
 import { db, auth, getUserDoc, getUserCollection } from '../lib/firebase';
 import { SchoolConfig, GraduationConfig, Student, TranscriptConfig, EnvelopeConfig, GoodConductConfig, SKDecisionConfig, SKNRConfig, SKNPDConfig, CustomSubject } from '../types';
 import { Save, School, Award, CheckCircle2, Layout as LayoutIcon, Image as ImageIcon, Loader2, Maximize2, Move, Type, Paperclip, X, FileText, Mail, Settings as SettingsIcon, ShieldCheck, Plus, Trash2, Sun, Moon, ArrowUp, ArrowDown, Pencil, RotateCcw, BookOpen, User, Database, Download, Upload, AlertTriangle, FileJson, Check } from 'lucide-react';

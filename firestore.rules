@@ -23,13 +23,13 @@ service cloud.firestore {
 
     // Public read for verification purposes
     match /users/{userId}/students/{studentId} {
-      allow read: if true;
+      allow get: if true;
     }
     match /users/{userId}/settings/school {
-      allow read: if true;
+      allow get: if true;
     }
     match /users/{userId}/settings/graduation {
-      allow read: if true;
+      allow get: if true;
     }
   }
 }
