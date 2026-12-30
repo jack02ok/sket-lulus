@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { useDocument } from 'react-firebase-hooks/firestore';
-import { addDoc, doc, updateDoc, serverTimestamp, collection } from 'firebase/firestore';
+import { addDoc, updateDoc, serverTimestamp, collection } from 'firebase/firestore';
 import { db, auth, getUserCollection, getUserDoc } from '../lib/firebase';
 import { Student, SubjectGrade } from '../types';
 import { X } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { OperationType, handleFirestoreError, calculateSubjectFinal, cn, getActiveSubjects } from '../lib/utils';
+import { OperationType, handleFirestoreError, calculateSubjectFinal, getActiveSubjects } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
 import { SKLTemplate } from '../pages/PrintSKL';
 import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
