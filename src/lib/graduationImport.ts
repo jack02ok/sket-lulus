@@ -4,6 +4,11 @@ export const SEMESTERS: Record<Scheme, readonly number[]> = {
   '7-11':[7,8,9,10,11], '7-12':[7,8,9,10,11,12], '9-12':[9,10,11,12],
 };
 const blank = (v:unknown) => v == null || (typeof v === 'string' && v.trim() === '');
+
+export function isValidGrade(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100;
+}
+
 export function readGraduationStatus(value:unknown, existing?:unknown):Student['graduated'] {
   const candidate=blank(value)?existing:value;
   const status=typeof candidate==='string'?candidate.trim().toUpperCase():'';
@@ -15,7 +20,7 @@ export function readGrade(value:unknown,existing?:unknown):number {
   const normalized=typeof candidate==='string'?candidate.trim().replace(',','.'):candidate;
   if(typeof normalized==='string'&&!/^\d+(?:\.\d+)?$/.test(normalized)) throw new Error('Nilai wajib angka 0–100.');
   const grade=typeof normalized==='string'?Number(normalized):normalized;
-  if(typeof grade!=='number'||!Number.isFinite(grade)||grade<0||grade>100) throw new Error('Nilai wajib angka 0–100.');
+  if (!isValidGrade(grade)) throw new Error('Nilai wajib angka 0–100.');
   return grade;
 }
 export function optionalGrade(value:unknown,existing?:unknown):number|undefined {

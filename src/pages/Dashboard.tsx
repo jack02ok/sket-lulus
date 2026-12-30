@@ -1,3 +1,4 @@
+import { getStudentIssues } from '../lib/studentValidation';
 import { useCollection, useDocument } from 'react-firebase-hooks/firestore';
 import { collection, query, orderBy, doc, setDoc, limit } from 'firebase/firestore';
 import { db, getUserCollection, getUserDoc } from '../lib/firebase';
@@ -80,58 +81,10 @@ export function Dashboard() {
   const activeSubjects = getActiveSubjects(school);
   const activeKeys = activeSubjects.map(sub => sub.key);
 
-  // Helper to check for specific issues
-  const getStudentIssues = (student: Student, scheme: '7-11' | '7-12' | '9-12') => {
-    const list: { type: 'bio' | 'grade'; msg: string }[] = [];
-    
-    if (student.isDraft) {
-      list.push({ type: 'bio', msg: 'Siswa dalam status DRAF' });
-    }
-    // Bio
-    if (!student.name?.trim()) list.push({ type: 'bio', msg: 'Nama Kosong' });
-    if (!student.nisn?.trim()) list.push({ type: 'bio', msg: 'NISN Kosong' });
-    if (!student.birthPlace?.trim()) list.push({ type: 'bio', msg: 'Tempat Lahir Kosong' });
-    if (!student.birthDate?.trim()) list.push({ type: 'bio', msg: 'Tanggal Lahir Kosong' });
-
-    // Grades
-    if (!student.grades) {
-      list.push({ type: 'grade', msg: 'Seluruh Nilai Kosong' });
-    } else {
-      for (const sub of activeSubjects) {
-        const key = sub.key;
-        const g = student.grades[key];
-        const label = sub.label;
-        if (!g) {
-          list.push({ type: 'grade', msg: `Nilai ${label} Kosong` });
-          continue;
-        }
-
-        if (g.us === 0 || g.us === undefined || isNaN(g.us)) {
-          list.push({ type: 'grade', msg: `US ${label} 0` });
-        }
-
-        const semesters = scheme === '7-12' 
-          ? ['s7', 's8', 's9', 's10', 's11', 's12'] 
-          : scheme === '7-11'
-            ? ['s7', 's8', 's9', 's10', 's11']
-            : ['s9', 's10', 's11', 's12'];
-
-        for (const s of semesters) {
-          const val = g.rapor?.[s as keyof typeof g.rapor];
-          if (val === 0 || val === undefined || isNaN(val)) {
-            list.push({ type: 'grade', msg: `Rapor ${s.toUpperCase()} ${label} 0` });
-          }
-        }
-      }
-    }
-
-    return list;
-  };
-
   const scheme = school?.semesterScheme || '9-12';
 
   const processedIssues = students.map(s => {
-    const issuesList = getStudentIssues(s, scheme);
+    const issuesList = getStudentIssues(s, scheme, activeSubjects);
     return {
       student: s,
       issues: issuesList,
@@ -473,7 +426,7 @@ export function Dashboard() {
                         : 'border-gray-200 dark:border-gray-800 text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800/50'
                     }`}
                   >
-                    Nilai 0 / Kosong ({processedIssues.filter(i => i.gradeCount > 0).length})
+                    Nilai Kosong / Tidak Valid ({processedIssues.filter(i => i.gradeCount > 0).length})
                   </button>
                 </div>
               </div>
