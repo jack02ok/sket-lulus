@@ -3,7 +3,7 @@ import { useDocument } from 'react-firebase-hooks/firestore';
 import { getUserDoc, auth } from '../lib/firebase';
 import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, GraduationConfig, TranscriptConfig } from '../types';
-import { ChevronLeft, Printer, Download, Edit, ExternalLink, Loader2, Eye, Mail } from 'lucide-react';
+import { ChevronLeft, Printer, Download, Edit, ExternalLink, FileJson, Loader2, Eye, Mail } from 'lucide-react';
 import { formatGrade, calculateSubjectFinal, cn, safeGeneratePDF, getActiveSubjects } from '../lib/utils';
 import { addActivityLog } from '../lib/activity';
 import { useRef, useEffect, useState, forwardRef } from 'react';
