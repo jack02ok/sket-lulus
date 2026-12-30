@@ -23,4 +23,24 @@ jobs:
       - run: npx --no-install vitest run src/lib/utils.test.ts
       - run: node --test tests/integration/graduation.test.mjs
       - run: npx --yes firebase-tools@15.0.0 emulators:exec --only firestore --project demo-skl-integration --config firebase.integration.json "node --test tests/integration/firestore-rules.test.mjs"
-      - run: npm run build
+  deployment:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Check that a deployment without Firebase configuration fails
+        run: |
+          if VITE_FIREBASE_API_KEY= npm run build:deploy > deploy-check.log 2>&1; then
+            echo "Deployment build unexpectedly passed without VITE_FIREBASE_API_KEY"
+            exit 1
+          fi
+          grep -F "VITE_FIREBASE_API_KEY is required" deploy-check.log
+      - run: npm run build:deploy
+        env:
+          VITE_FIREBASE_API_KEY: synthetic-test-key
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npx --no-install playwright test
