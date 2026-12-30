@@ -15,6 +15,8 @@ import {
 import { db, auth, getUserCollection, getUserDoc } from "../lib/firebase";
 import { Student } from "../types";
 import { readGraduationStatus, importSubjectGrade, optionalGrade } from "../lib/graduationImport";
+import { getStudentExcelColumns, normalizeExcelHeader } from "../lib/studentExcel";
+import { getStudentIssues } from "../lib/studentValidation";
 import {
   Trash2,
   Edit,
@@ -189,82 +191,14 @@ export function Students() {
   };
 
   const downloadTemplate = (prefilled: boolean = false) => {
-    const subjects = activeSubjects.map(sub => ({
-      key: sub.key,
-      label: sub.label.replace("Pendidikan Agama & Budi Pekerti", "PABP").replace("Pendidikan ", "").replace("Muatan Lokal ", "")
-    }));
-
-    const sems =
-      semesterScheme === "7-12"
-        ? [7, 8, 9, 10, 11, 12]
-        : semesterScheme === "7-11"
-          ? [7, 8, 9, 10, 11]
-          : [9, 10, 11, 12];
-
-    const rows: any[] = [];
-
-    if (prefilled && students && students.length > 0) {
-      const sortedStudents = [...students].sort((a, b) => {
-        return (a.name || "").localeCompare(b.name || "", "id", { sensitivity: "base" });
-      });
-      sortedStudents.forEach((student) => {
-        const studentRow: any = {
-          "Nama Lengkap": student.name || "",
-          NISN: student.nisn || "",
-          NIPD: student.nipd || "",
-          "L/P (L/P)": student.gender || "L",
-          "Keterangan Verval": student.verval || "VALID",
-          "Tempat Lahir": student.birthPlace || "",
-          "Tanggal Lahir": student.birthDate || "",
-          "Nama Orang Tua / Wali": student.parentName || "",
-          "Status Kelulusan (LULUS/TIDAK LULUS)": student.graduated || "LULUS",
-          "Nomor Peserta Ujian": student.examNumber || "",
-          "Nomor Ijazah": student.diplomaNumber || "",
-          "Nomor SKL": student.sklNumber || "",
-          "TKA Literasi": student.tkaLiterasi ?? 0,
-          "TKA Numerasi": student.tkaNumerasi ?? 0,
-        };
-
-        subjects.forEach((sub) => {
-          const g = student.grades?.[sub.key as keyof typeof student.grades];
-          sems.forEach((sem) => {
-            studentRow[`${sub.label} SMT ${sem}`] =
-              g?.rapor?.[`s${sem}` as keyof typeof g.rapor] ?? 0;
-          });
-          studentRow[`${sub.label} US`] = g?.us ?? 0;
-        });
-
-        rows.push(studentRow);
-      });
-    } else {
-      const templateData: any = {
-        "Nama Lengkap": "AHMAD SUKRI",
-        NISN: "0123456789",
-        NIPD: "12345678",
-        "L/P (L/P)": "L",
-        "Keterangan Verval": "VALID",
-        "Tempat Lahir": "BOGOR",
-        "Tanggal Lahir": "12 MEI 2012",
-        "Nama Orang Tua / Wali": "ERIK RUSTAMAN",
-        "Status Kelulusan (LULUS/TIDAK LULUS)": "LULUS",
-        "Nomor Peserta Ujian": "1-26-02-01-0001-001",
-        "Nomor Ijazah": "DN-01/D-SD/K13/240001",
-        "Nomor SKL": "400.3.11/001/02.01-SD/2026",
-        "TKA Literasi": 75,
-        "TKA Numerasi": 82,
-      };
-
-      subjects.forEach((sub) => {
-        sems.forEach((sem) => {
-          templateData[`${sub.label} SMT ${sem}`] = 80;
-        });
-        templateData[`${sub.label} US`] = 80;
-      });
-
-      rows.push(templateData);
-    }
-
-    const worksheet = XLSX.utils.json_to_sheet(rows);
+    const columns = getStudentExcelColumns(semesterScheme, activeSubjects);
+    const selectedStudents = prefilled
+      ? [...students].sort((a, b) => (a.name || "").localeCompare(b.name || "", "id", { sensitivity: "base" }))
+      : [];
+    const worksheet = XLSX.utils.aoa_to_sheet([
+      columns.map(column => column.label),
+      ...selectedStudents.map(student => columns.map(column => column.value(student))),
+    ]);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Template Siswa");
     
@@ -457,7 +391,7 @@ export function Students() {
                   const isSelected = selectedIds.has(student.id!);
                   const issues = getStudentIssues(
                     student,
-                    semesterScheme as any,
+                    semesterScheme,
                     activeSubjects,
                   );
                   return (
@@ -750,7 +684,7 @@ export function Students() {
       {isExcelModalOpen && (
         <ExcelImportModal
           onClose={() => setIsExcelModalOpen(false)}
-          semesterScheme={semesterScheme as "7-11" | "7-12" | "9-12"}
+          semesterScheme={semesterScheme}
           existingStudents={students}
           activeSubjects={activeSubjects}
         />
@@ -785,7 +719,7 @@ function ExcelImportModal({
   onClose: () => void;
   semesterScheme: "7-11" | "7-12" | "9-12";
   existingStudents: Student[];
-  activeSubjects: any[];
+  activeSubjects: { key: string; label: string }[];
 }) {
   const [fileData, setFileData] = useState<any[]>([]);
   const [headers, setHeaders] = useState<string[]>([]);
@@ -794,48 +728,7 @@ function ExcelImportModal({
     "upload",
   );
 
-  const baseFields = [
-    { key: "name", label: "Nama Lengkap" },
-    { key: "nisn", label: "NISN" },
-    { key: "nipd", label: "NIPD" },
-    { key: "gender", label: "L/P (L/P)" },
-    { key: "verval", label: "Keterangan Verval" },
-    { key: "birthPlace", label: "Tempat Lahir" },
-    { key: "birthDate", label: "Tanggal Lahir" },
-    { key: "parentName", label: "Nama Orang Tua / Wali" },
-    { key: "graduated", label: "Status Kelulusan (LULUS/TIDAK LULUS)" },
-    { key: "examNumber", label: "Nomor Peserta Ujian" },
-    { key: "diplomaNumber", label: "Nomor Ijazah" },
-    { key: "sklNumber", label: "Nomor SKL" },
-    { key: "tkaLiterasi", label: "TKA Literasi" },
-    { key: "tkaNumerasi", label: "TKA Numerasi" },
-  ];
-
-  const subjectFields: { key: string; label: string }[] = [];
-  const subjectsMapping = activeSubjects.map(sub => ({
-    key: sub.key,
-    label: sub.label.replace("Pendidikan Agama & Budi Pekerti", "PABP").replace("Pendidikan ", "").replace("Muatan Lokal ", "")
-  }));
-
-  const semesters =
-    semesterScheme === "7-12"
-      ? ["s7", "s8", "s9", "s10", "s11", "s12"]
-      : semesterScheme === "7-11"
-        ? ["s7", "s8", "s9", "s10", "s11"]
-        : ["s9", "s10", "s11", "s12"];
-
-  subjectsMapping.forEach((sub) => {
-    semesters.forEach((sem) => {
-      const semNum = sem.substring(1);
-      subjectFields.push({
-        key: `${sub.key}_${sem}`,
-        label: `${sub.label} SMT ${semNum}`,
-      });
-    });
-    subjectFields.push({ key: `${sub.key}_us`, label: `${sub.label} US` });
-  });
-
-  const requiredFields = [...baseFields, ...subjectFields];
+  const requiredFields = getStudentExcelColumns(semesterScheme, activeSubjects);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -844,7 +737,7 @@ function ExcelImportModal({
     const reader = new FileReader();
     reader.onload = (evt) => {
       const bstr = evt.target?.result;
-      const wb = XLSX.read(bstr, { type: "binary" });
+      const wb = XLSX.read(bstr, { type: "binary", raw: true });
       const wsname = wb.SheetNames[0];
       const ws = wb.Sheets[wsname];
       const data = XLSX.utils.sheet_to_json(ws, { header: 1 }) as any[][];
@@ -858,8 +751,8 @@ function ExcelImportModal({
         // Auto-mapping logic
         const initialMapping: Record<string, string> = {};
         requiredFields.forEach((field) => {
-          const normalized = (v: string) => v.trim().toLowerCase().replace(/\s+/g, " ");
-          const matches = fileHeaders.filter(h => [normalized(field.label), normalized(field.key)].includes(normalized(h)));
+          const acceptedHeaders = [field.label, field.key].map(normalizeExcelHeader);
+          const matches = fileHeaders.filter(header => acceptedHeaders.includes(normalizeExcelHeader(header)));
           if (matches.length === 1) initialMapping[field.key] = matches[0];
         });
         setMapping(initialMapping);
@@ -892,6 +785,10 @@ function ExcelImportModal({
       counts.set(nisn, (counts.get(nisn) || 0) + 1);
     }
     const issues: string[] = [];
+    const MAX_BATCH_SIZE = 500;
+    let batch = writeBatch(db);
+    let operationCount = 0;
+
     for (const [index, row] of fileData.entries()) {
       try {
         const getVal = (key: string) => row[mapping[key]];
@@ -1084,7 +981,7 @@ function ExcelImportModal({
         {step === "mapping" && (
           <div className="space-y-6">
             <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 italic text-sm text-blue-700">
-              Sesuaikan kolom. Data baru membutuhkan status kelulusan eksplisit dan seluruh nilai semester aktif; data yang diimpor disimpan sebagai draft. Baris tidak valid tidak disimpan.
+              Isi status kelulusan, nilai semester aktif, dan nilai US untuk data baru. Untuk siswa lama, sel kosong mempertahankan data sebelumnya. Angka 0 tetap dihitung sebagai nilai. Baris valid disimpan sebagai draf.
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
@@ -1310,74 +1207,6 @@ function BulkDeleteConfirmModal({
     </div>
   );
 }
-
-const getStudentIssues = (
-  student: Student,
-  scheme: "7-11" | "7-12" | "9-12",
-  activeSubjects?: any[],
-) => {
-  const list: { type: "bio" | "grade"; msg: string }[] = [];
-
-  if (student.isDraft) {
-    list.push({ type: "bio", msg: "Siswa dalam status DRAF" });
-  }
-  if (!student.name?.trim()) list.push({ type: "bio", msg: "Nama Kosong" });
-  if (!student.nisn?.trim()) list.push({ type: "bio", msg: "NISN Kosong" });
-  if (!student.birthPlace?.trim())
-    list.push({ type: "bio", msg: "Tempat Lahir Kosong" });
-  if (!student.birthDate?.trim())
-    list.push({ type: "bio", msg: "Tanggal Lahir Kosong" });
-
-  // Grades check
-  const subjects = activeSubjects || [
-    { key: "pabp", label: "Agama" },
-    { key: "pancasila", label: "Pancasila" },
-    { key: "indonesia", label: "Indo" },
-    { key: "matematika", label: "MTK" },
-    { key: "ipas", label: "IPAS" },
-    { key: "pjok", label: "PJOK" },
-    { key: "seni", label: "Seni" },
-    { key: "inggris", label: "Inggris" },
-    { key: "mulok", label: "Mulok" }
-  ];
-
-  if (!student.grades) {
-    list.push({ type: "grade", msg: "Seluruh Nilai Kosong" });
-  } else {
-    for (const sub of subjects) {
-      const key = sub.key;
-      const g = student.grades[key as keyof typeof student.grades];
-      const label = sub.label.replace("Pendidikan Agama & Budi Pekerti", "PABP").replace("Pendidikan ", "").replace("Muatan Lokal ", "");
-      if (!g) {
-        list.push({ type: "grade", msg: `Nilai ${label} Kosong` });
-        continue;
-      }
-
-      if (g.us === 0 || g.us === undefined || isNaN(g.us)) {
-        list.push({ type: "grade", msg: `US ${label} 0` });
-      }
-
-      const semesters =
-        scheme === "7-12"
-          ? ["s7", "s8", "s9", "s10", "s11", "s12"]
-          : scheme === "7-11"
-            ? ["s7", "s8", "s9", "s10", "s11"]
-            : ["s9", "s10", "s11", "s12"];
-
-      for (const s of semesters) {
-        const val = g.rapor?.[s as keyof typeof g.rapor];
-        if (val === 0 || val === undefined || isNaN(val)) {
-          list.push({
-            type: "grade",
-            msg: `Rapor ${s.toUpperCase()} ${label} 0`,
-          });
-        }
-      }
-    }
-  }
-
-  return list;
-};
 
 interface BulkPrintModalProps {
   isOpen: boolean;

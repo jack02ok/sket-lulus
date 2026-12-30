@@ -20,7 +20,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npx --no-install tsc --noEmit --strict --skipLibCheck --target ES2022 --lib ES2022,DOM,DOM.Iterable --module ESNext --moduleResolution bundler --allowImportingTsExtensions src/lib/graduationImport.ts src/lib/integration/adapter.ts src/lib/integration/protocol.ts src/lib/verification.ts
-      - run: npx --no-install vitest run src/lib/utils.test.ts
+      - run: npm test
       - run: node --test tests/integration/graduation.test.mjs
       - run: npx --yes firebase-tools@15.0.0 emulators:exec --only firestore --project demo-skl-integration --config firebase.integration.json "node --test tests/integration/firestore-rules.test.mjs"
   deployment:
