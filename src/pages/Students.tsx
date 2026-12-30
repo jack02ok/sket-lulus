@@ -10,6 +10,7 @@ import {
   serverTimestamp,
   query,
   orderBy,
+  writeBatch,
 } from "firebase/firestore";
 import { db, auth, getUserCollection, getUserDoc } from "../lib/firebase";
 import { Student } from "../types";
@@ -134,9 +135,15 @@ export function Students() {
     );
     const count = idsToDelete.length;
     try {
-      await Promise.all(
-        idsToDelete.map((id) => deleteDoc(getUserDoc("students", id))),
-      );
+      const CHUNK_SIZE = 500; // Firestore limit for batch writes
+      for (let i = 0; i < idsToDelete.length; i += CHUNK_SIZE) {
+        const chunk = idsToDelete.slice(i, i + CHUNK_SIZE);
+        const batch = writeBatch(db);
+        chunk.forEach((id) => {
+          batch.delete(getUserDoc("students", id));
+        });
+        await batch.commit();
+      }
       await addActivityLog(
         "STUDENT_DELETE",
         "student",
