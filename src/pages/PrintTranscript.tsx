@@ -1,5 +1,6 @@
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDocument } from 'react-firebase-hooks/firestore';
+import { doc } from 'firebase/firestore';
 import { getUserDoc, auth } from '../lib/firebase';
 import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, GraduationConfig, TranscriptConfig } from '../types';
