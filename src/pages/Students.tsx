@@ -10,6 +10,7 @@ import {
   serverTimestamp,
   query,
   orderBy,
+  writeBatch,
 } from "firebase/firestore";
 import { db, auth, getUserCollection, getUserDoc } from "../lib/firebase";
 import { Student } from "../types";
@@ -135,9 +136,15 @@ export function Students() {
     );
     const count = idsToDelete.length;
     try {
-      await Promise.all(
-        idsToDelete.map((id) => deleteDoc(getUserDoc("students", id))),
-      );
+      const CHUNK_SIZE = 500; // Firestore limit for batch writes
+      for (let i = 0; i < idsToDelete.length; i += CHUNK_SIZE) {
+        const chunk = idsToDelete.slice(i, i + CHUNK_SIZE);
+        const batch = writeBatch(db);
+        chunk.forEach((id) => {
+          batch.delete(getUserDoc("students", id));
+        });
+        await batch.commit();
+      }
       await addActivityLog(
         "STUDENT_DELETE",
         "student",
@@ -968,7 +975,7 @@ function ExcelImportModal({
             updatedAt: serverTimestamp(),
           };
 
-          await updateDoc(getUserDoc("students", existingStudent.id), payload);
+          batch.update(getUserDoc("students", existingStudent.id), payload);
         } else {
             const payload = {
               name: finalName,
@@ -990,9 +997,23 @@ function ExcelImportModal({
               updatedAt: serverTimestamp(),
             };
 
-          await addDoc(getUserCollection("students"), payload);
+          const newDocRef = doc(getUserCollection("students"));
+          batch.set(newDocRef, payload);
         }
-        successCount++;
+
+        operationCount++;
+
+        if (operationCount >= MAX_BATCH_SIZE) {
+          try {
+            await batch.commit();
+            successCount += operationCount;
+          } catch (commitErr: any) {
+            console.error("Batch commit error:", commitErr);
+            errorCount += operationCount;
+          }
+          batch = writeBatch(db);
+          operationCount = 0;
+        }
       } catch (err: any) {
         // No raw spreadsheet content/PII in logs or error messages.
         const message = err?.code ? "Penyimpanan gagal." : (err?.message || "Data tidak valid.");
@@ -1000,6 +1021,18 @@ function ExcelImportModal({
         errorCount++;
       }
     }
+
+    // Commit any remaining operations
+    if (operationCount > 0) {
+      try {
+        await batch.commit();
+        successCount += operationCount;
+      } catch (err: any) {
+        console.error("Error committing final batch:", err);
+        errorCount += operationCount;
+      }
+    }
+
     await addActivityLog(
       "STUDENT_IMPORT",
       "student",
