@@ -1,7 +1,6 @@
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { getUserDoc, auth } from '../lib/firebase';
-import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, SKNPDConfig } from '../types';
 import { ChevronLeft, Printer, Download, Loader2, ExternalLink, RefreshCw, Eye } from 'lucide-react';
 import { cn, safeGeneratePDF, getActiveSubjects } from '../lib/utils';
@@ -382,10 +381,6 @@ export const SKNPDTemplate = forwardRef<HTMLDivElement, SKNPDTemplateProps>(({
   paperSize = 'A4',
   logoPosition = 'left'
 }, ref) => {
-  const ownerUid = userId || auth.currentUser?.uid || 'verify';
-  const studentId = student.id || 'placeholder';
-  const verificationUrl = `${window.location.origin}/verify/${ownerUid}/${studentId}`;
-  const qrValue = `NISN: ${student.nisn || ''}\nVerifikasi SKNPD: ${verificationUrl}`;
 
   const header = school.headerSettings || {
     fontSizeKab: 14,
@@ -674,14 +669,7 @@ export const SKNPDTemplate = forwardRef<HTMLDivElement, SKNPDTemplateProps>(({
       <div className="flex justify-between items-end mt-2 px-4">
         {/* QR Code Verification */}
         <div className="flex flex-col items-center text-center gap-1" style={{ minWidth: '90px' }}>
-          <QRCodeSVG
-            value={qrValue}
-            size={56}
-            level="M"
-          />
-          <span className="text-[7.5px] text-gray-400 font-sans leading-tight">
-            Verifikasi SKNPD<br />NISN: {student.nisn}
-          </span>
+          <span className="text-[9px] text-gray-500 leading-tight">Verifikasi melalui sekolah penerbit</span>
         </div>
 
         {/* Signature */}

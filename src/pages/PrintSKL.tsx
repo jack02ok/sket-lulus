@@ -1,8 +1,8 @@
+import { canPrintSkl } from '../lib/graduationImport';
 import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
 import { useDocument } from 'react-firebase-hooks/firestore';
 import { doc } from 'firebase/firestore';
 import { db, getUserDoc, auth } from '../lib/firebase';
-import { QRCodeSVG } from 'qrcode.react';
 import { Student, SchoolConfig, GraduationConfig, SKDecisionConfig } from '../types';
 import { ChevronLeft, Printer, Download, Edit, ExternalLink, FileJson, Loader2, Mail, Eye } from 'lucide-react';
 import { calculateAverage, formatGrade, calculateSubjectFinal, cn, safeGeneratePDF, getActiveSubjects } from '../lib/utils';
@@ -34,7 +34,7 @@ export function PrintSKL() {
   const grad = gradDoc?.data() as GraduationConfig;
 
   useEffect(() => {
-    if (isRaw && !studentLoading && student && school && grad) {
+    if (isRaw && !studentLoading && student && canPrintSkl(student) && school && grad) {
       // Small delay to ensure styles and images are loaded
       const timer = setTimeout(() => {
         window.print();
@@ -48,6 +48,7 @@ export function PrintSKL() {
   }
 
   const handlePrint = () => {
+    if (!canPrintSkl(student)) return;
     if (student) {
       addActivityLog(
         'PRINT_SKL',
@@ -60,6 +61,7 @@ export function PrintSKL() {
   };
 
   const handleOpenNewTab = () => {
+    if (!canPrintSkl(student)) return;
     window.open(`/print/skl/${id}`, '_blank');
   };
 
@@ -85,7 +87,7 @@ export function PrintSKL() {
   };
 
   const handleDownloadPDF = async () => {
-    if (!templateRef.current || !student) return;
+    if (!templateRef.current || !student || !canPrintSkl(student)) return;
     
     setIsExporting(true);
     addActivityLog(
@@ -119,6 +121,8 @@ export function PrintSKL() {
   if (!id) return <div>Invalid ID</div>;
   if (studentLoading) return <div>Loading...</div>;
   if (!student || !school || !grad) return <div>Data tidak ditemukan atau belum dikonfigurasi di Pengaturan.</div>;
+
+  if (!canPrintSkl(student)) return <div className="p-6">Data masih draft atau status kelulusan belum sah. Finalisasi melalui Data Siswa sebelum mencetak SKL.</div>;
 
   if (isRaw) {
     return (
@@ -292,9 +296,6 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
   const activeKeys = activeSubjects.map(sub => sub.key);
   const scheme = school?.semesterScheme || '9-12';
   const avg = calculateAverage(student.grades, grad?.weighting, scheme, activeKeys);
-  const studentId = student.id || 'placeholder';
-  const verificationUrl = `${window.location.origin}/verify/${ownerUid}/${studentId}`;
-  const qrValue = `NISN: ${student.nisn || ''}\nVerifikasi: ${verificationUrl}`;
   
   const displaySklNumber = student.sklNumber?.trim() || grad?.sklNumber || "...................";
 
@@ -508,14 +509,7 @@ export const SKLTemplate = forwardRef<HTMLDivElement, { student: Student, school
         {/* QR Code Verification */}
         {layout?.showQrCode !== false ? (
           <div className="flex flex-col items-center text-center gap-1.5" style={{ minWidth: '100px' }}>
-            <QRCodeSVG 
-              value={qrValue} 
-              size={72} 
-              level="M" 
-            />
-            <span className="text-[9px] text-gray-500 leading-tight">
-              Verifikasi SKL<br />NISN: {student.nisn}
-            </span>
+            <span className="text-[9px] text-gray-500 leading-tight">Verifikasi melalui sekolah penerbit</span>
           </div>
         ) : (
           <div style={{ minWidth: '100px' }}></div>
